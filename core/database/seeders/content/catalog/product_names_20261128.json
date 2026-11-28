@@ -1,51 +1,537 @@
 {
- "list": "checkpoints/2026-11-28_day/m6/M6_PRODUCT_NAMES_20261128.md",
- "built_from": "scratch_shots_day_20261128",
+ "list": "checkpoints/2026-11-28_day/m6/M6_PRODUCT_NAMES_20261128b.md",
+ "built_from": "scratch_shots_night_20261128",
  "rows": [
   {
-   "wa_code": "WAL-27W2NZ",
-   "product_id": 68,
+   "wa_code": "BF-883",
+   "product_id": 641,
    "field": "title",
    "locale": "ar",
-   "rule": "original",
-   "from": "حامل بطاقة محفظة رجالي أصلي من الجلد الأسود من Tommy Hilfiger",
-   "to": "حامل بطاقة محفظة رجالي من الجلد الأسود من Tommy Hilfiger"
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791775",
+   "to": "ساعة Tommy Hilfiger رجالي 1791775"
   },
   {
-   "wa_code": "MK6952",
-   "product_id": 479,
+   "wa_code": "BF-883",
+   "product_id": 641,
    "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ساعة مايكل كورس أصلية رن نسائية MK6952 كرونوغراف ذهبية",
-   "to": "ساعة مايكل كورس رن نسائية MK6952 كرونوغراف ذهبية"
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791775",
+   "to": "Tommy Hilfiger Watch For Men 1791775"
   },
   {
-   "wa_code": "MK4721",
-   "product_id": 482,
+   "wa_code": "BF-885",
+   "product_id": 643,
    "field": "title",
    "locale": "ar",
-   "rule": "original",
-   "from": "ساعة مايكل كورس أصلية MK Empire نسائية MK4721 بسوار جلد بني",
-   "to": "ساعة مايكل كورس MK Empire نسائية MK4721 بسوار جلد بني"
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791674",
+   "to": "ساعة Tommy Hilfiger رجالي 1791674"
   },
   {
-   "wa_code": "MK4722",
-   "product_id": 485,
+   "wa_code": "BF-885",
+   "product_id": 643,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791674",
+   "to": "Tommy Hilfiger Watch For Men 1791674"
+  },
+  {
+   "wa_code": "BF-894",
+   "product_id": 651,
    "field": "title",
    "locale": "ar",
-   "rule": "original",
-   "from": "ساعة مايكل كورس أصلية للنساء MK4722 إمباير بسوار جلد طبيعي أسود",
-   "to": "ساعة مايكل كورس للنساء MK4722 إمباير بسوار جلد طبيعي أسود"
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791772",
+   "to": "ساعة Tommy Hilfiger رجالي 1791772"
+  },
+  {
+   "wa_code": "BF-894",
+   "product_id": 651,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791772",
+   "to": "Tommy Hilfiger Watch For Men 1791772"
+  },
+  {
+   "wa_code": "BF-900",
+   "product_id": 655,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1710384",
+   "to": "ساعة Tommy Hilfiger رجالي 1710384"
+  },
+  {
+   "wa_code": "BF-900",
+   "product_id": 655,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710384",
+   "to": "Tommy Hilfiger Watch For Men 1710384"
+  },
+  {
+   "wa_code": "BF-901",
+   "product_id": 656,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791617",
+   "to": "ساعة Tommy Hilfiger رجالي 1791617"
+  },
+  {
+   "wa_code": "BF-901",
+   "product_id": 656,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791617",
+   "to": "Tommy Hilfiger Watch For Men 1791617"
+  },
+  {
+   "wa_code": "BF-909",
+   "product_id": 664,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791783",
+   "to": "ساعة Tommy Hilfiger رجالي 1791783"
+  },
+  {
+   "wa_code": "BF-909",
+   "product_id": 664,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791783",
+   "to": "Tommy Hilfiger Watch For Men 1791783"
+  },
+  {
+   "wa_code": "BF-913",
+   "product_id": 666,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791639",
+   "to": "ساعة Tommy Hilfiger رجالي 1791639"
+  },
+  {
+   "wa_code": "BF-913",
+   "product_id": 666,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791639",
+   "to": "Tommy Hilfiger Watch For Men 1791639"
+  },
+  {
+   "wa_code": "BF-918",
+   "product_id": 671,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791510",
+   "to": "ساعة Tommy Hilfiger رجالي 1791510"
+  },
+  {
+   "wa_code": "BF-918",
+   "product_id": 671,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791510",
+   "to": "Tommy Hilfiger Watch For Men 1791510"
+  },
+  {
+   "wa_code": "BF-930",
+   "product_id": 682,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1710357",
+   "to": "ساعة Tommy Hilfiger رجالي 1710357"
+  },
+  {
+   "wa_code": "BF-930",
+   "product_id": 682,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710357",
+   "to": "Tommy Hilfiger Watch For Men 1710357"
+  },
+  {
+   "wa_code": "BF-944",
+   "product_id": 691,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791228",
+   "to": "ساعة Tommy Hilfiger رجالي 1791228"
+  },
+  {
+   "wa_code": "BF-944",
+   "product_id": 691,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791228",
+   "to": "Tommy Hilfiger Watch For Men 1791228"
+  },
+  {
+   "wa_code": "BF-948",
+   "product_id": 695,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791309",
+   "to": "ساعة Tommy Hilfiger رجالي 1791309"
+  },
+  {
+   "wa_code": "BF-948",
+   "product_id": 695,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791309",
+   "to": "Tommy Hilfiger Watch For Men 1791309"
+  },
+  {
+   "wa_code": "BF-954",
+   "product_id": 699,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791762",
+   "to": "ساعة Tommy Hilfiger رجالي 1791762"
+  },
+  {
+   "wa_code": "BF-954",
+   "product_id": 699,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791762",
+   "to": "Tommy Hilfiger Watch For Men 1791762"
+  },
+  {
+   "wa_code": "BF-1555",
+   "product_id": 704,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791671",
+   "to": "ساعة Tommy Hilfiger رجالي 1791671"
+  },
+  {
+   "wa_code": "BF-1555",
+   "product_id": 704,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791671",
+   "to": "Tommy Hilfiger Watch For Men 1791671"
+  },
+  {
+   "wa_code": "BF-1669",
+   "product_id": 709,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791467",
+   "to": "ساعة Tommy Hilfiger رجالي 1791467"
+  },
+  {
+   "wa_code": "BF-1669",
+   "product_id": 709,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791467",
+   "to": "Tommy Hilfiger Watch For Men 1791467"
+  },
+  {
+   "wa_code": "BF-1746",
+   "product_id": 717,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791324",
+   "to": "ساعة Tommy Hilfiger رجالي 1791324"
+  },
+  {
+   "wa_code": "BF-1746",
+   "product_id": 717,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791324",
+   "to": "Tommy Hilfiger Watch For Men 1791324"
+  },
+  {
+   "wa_code": "BF-1747",
+   "product_id": 718,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791793",
+   "to": "ساعة Tommy Hilfiger رجالي 1791793"
+  },
+  {
+   "wa_code": "BF-1747",
+   "product_id": 718,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791793",
+   "to": "Tommy Hilfiger Watch For Men 1791793"
+  },
+  {
+   "wa_code": "BF-1748",
+   "product_id": 719,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791739",
+   "to": "ساعة Tommy Hilfiger رجالي 1791739"
+  },
+  {
+   "wa_code": "BF-1748",
+   "product_id": 719,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791739",
+   "to": "Tommy Hilfiger Watch For Men 1791739"
+  },
+  {
+   "wa_code": "BF-1753",
+   "product_id": 723,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791611",
+   "to": "ساعة Tommy Hilfiger رجالي 1791611"
+  },
+  {
+   "wa_code": "BF-1753",
+   "product_id": 723,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch Men 1791611",
+   "to": "Tommy Hilfiger Watch Men 1791611"
+  },
+  {
+   "wa_code": "BF-1903",
+   "product_id": 726,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1790874",
+   "to": "ساعة Tommy Hilfiger رجالي 1790874"
+  },
+  {
+   "wa_code": "BF-1903",
+   "product_id": 726,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1790874",
+   "to": "Tommy Hilfiger Watch For Men 1790874"
+  },
+  {
+   "wa_code": "BF-1904",
+   "product_id": 727,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791616",
+   "to": "ساعة Tommy Hilfiger رجالي 1791616"
+  },
+  {
+   "wa_code": "BF-1904",
+   "product_id": 727,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791616",
+   "to": "Tommy Hilfiger Watch For Men 1791616"
+  },
+  {
+   "wa_code": "BF-1913",
+   "product_id": 729,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791673",
+   "to": "ساعة Tommy Hilfiger رجالي 1791673"
+  },
+  {
+   "wa_code": "BF-1913",
+   "product_id": 729,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791673",
+   "to": "Tommy Hilfiger Watch For Men 1791673"
+  },
+  {
+   "wa_code": "BF-2264",
+   "product_id": 731,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791773",
+   "to": "ساعة Tommy Hilfiger رجالي 1791773"
+  },
+  {
+   "wa_code": "BF-2264",
+   "product_id": 731,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791773",
+   "to": "Tommy Hilfiger Watch For Men 1791773"
+  },
+  {
+   "wa_code": "BF-2558",
+   "product_id": 737,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791366",
+   "to": "ساعة Tommy Hilfiger رجالي 1791366"
+  },
+  {
+   "wa_code": "BF-2558",
+   "product_id": 737,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791366",
+   "to": "Tommy Hilfiger Watch For Men 1791366"
+  },
+  {
+   "wa_code": "BF-2602",
+   "product_id": 749,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791470",
+   "to": "ساعة Tommy Hilfiger رجالي 1791470"
+  },
+  {
+   "wa_code": "BF-2602",
+   "product_id": 749,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791470",
+   "to": "Tommy Hilfiger Watch For Men 1791470"
+  },
+  {
+   "wa_code": "BF-2608",
+   "product_id": 751,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791577",
+   "to": "ساعة Tommy Hilfiger رجالي 1791577"
+  },
+  {
+   "wa_code": "BF-2608",
+   "product_id": 751,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791577",
+   "to": "Tommy Hilfiger Watch For Men 1791577"
+  },
+  {
+   "wa_code": "BF-2610",
+   "product_id": 752,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1710388",
+   "to": "ساعة Tommy Hilfiger رجالي 1710388"
+  },
+  {
+   "wa_code": "BF-2610",
+   "product_id": 752,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710388",
+   "to": "Tommy Hilfiger Watch For Men 1710388"
+  },
+  {
+   "wa_code": "BF-2627",
+   "product_id": 760,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791326",
+   "to": "ساعة Tommy Hilfiger رجالي 1791326"
+  },
+  {
+   "wa_code": "BF-2627",
+   "product_id": 760,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791326",
+   "to": "Tommy Hilfiger Watch For Men 1791326"
+  },
+  {
+   "wa_code": "BF-2631",
+   "product_id": 763,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791120",
+   "to": "ساعة Tommy Hilfiger رجالي 1791120"
+  },
+  {
+   "wa_code": "BF-2631",
+   "product_id": 763,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791120",
+   "to": "Tommy Hilfiger Watch For Men 1791120"
+  },
+  {
+   "wa_code": "BF-2707",
+   "product_id": 787,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791469",
+   "to": "ساعة Tommy Hilfiger رجالي 1791469"
+  },
+  {
+   "wa_code": "BF-2707",
+   "product_id": 787,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791469",
+   "to": "Tommy Hilfiger Watch For Men 1791469"
   },
   {
    "wa_code": "BF-3357",
    "product_id": 796,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1513474",
-   "to": "ساعة Hugo Boss رجالي Men 1513474"
+   "to": "ساعة Hugo Boss رجالي 1513474"
   },
   {
    "wa_code": "BF-3357",
@@ -66,13 +552,481 @@
    "to": "TOMMY HILFIGER Men's Water Resistant Analog 1791530"
   },
   {
+   "wa_code": "BF-11114",
+   "product_id": 1122,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791302",
+   "to": "ساعة Tommy Hilfiger رجالي 1791302"
+  },
+  {
+   "wa_code": "BF-11114",
+   "product_id": 1122,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791302",
+   "to": "Tommy Hilfiger Watch For Men 1791302"
+  },
+  {
+   "wa_code": "BF-14875",
+   "product_id": 1161,
+   "field": "title",
+   "locale": "ar",
+   "rule": "gender said twice, HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي Men-1791836",
+   "to": "ساعة Tommy Hilfiger رجالي 1791836"
+  },
+  {
+   "wa_code": "BF-14875",
+   "product_id": 1161,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1791836",
+   "to": "Tommy Hilfiger Watch For Men-1791836"
+  },
+  {
+   "wa_code": "BF-14877",
+   "product_id": 1163,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791104",
+   "to": "ساعة Tommy Hilfiger رجالي 1791104"
+  },
+  {
+   "wa_code": "BF-14877",
+   "product_id": 1163,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791104",
+   "to": "Tommy Hilfiger Watch For Men 1791104"
+  },
+  {
+   "wa_code": "BF-14882",
+   "product_id": 1168,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791861",
+   "to": "ساعة Tommy Hilfiger رجالي 1791861"
+  },
+  {
+   "wa_code": "BF-14882",
+   "product_id": 1168,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791861",
+   "to": "Tommy Hilfiger Watch For Men - 1791861"
+  },
+  {
+   "wa_code": "BF-14886",
+   "product_id": 1171,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791529",
+   "to": "ساعة Tommy Hilfiger رجالي 1791529"
+  },
+  {
+   "wa_code": "BF-14886",
+   "product_id": 1171,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791529",
+   "to": "Tommy Hilfiger Watch For Men 1791529"
+  },
+  {
+   "wa_code": "BF-14890",
+   "product_id": 1174,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791551",
+   "to": "ساعة Tommy Hilfiger رجالي 1791551"
+  },
+  {
+   "wa_code": "BF-14890",
+   "product_id": 1174,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791551",
+   "to": "Tommy Hilfiger Watch For Men 1791551"
+  },
+  {
+   "wa_code": "BF-14891",
+   "product_id": 1175,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791417",
+   "to": "ساعة Tommy Hilfiger رجالي 1791417"
+  },
+  {
+   "wa_code": "BF-14891",
+   "product_id": 1175,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791417",
+   "to": "Tommy Hilfiger Watch For Men 1791417"
+  },
+  {
+   "wa_code": "BF-14892",
+   "product_id": 1176,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1710354",
+   "to": "ساعة Tommy Hilfiger رجالي 1710354"
+  },
+  {
+   "wa_code": "BF-14892",
+   "product_id": 1176,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710354",
+   "to": "Tommy Hilfiger Watch For Men 1710354"
+  },
+  {
+   "wa_code": "BF-14893",
+   "product_id": 1177,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791871",
+   "to": "ساعة Tommy Hilfiger رجالي 1791871"
+  },
+  {
+   "wa_code": "BF-14893",
+   "product_id": 1177,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791871",
+   "to": "Tommy Hilfiger Watch For Men - 1791871"
+  },
+  {
+   "wa_code": "BF-14962",
+   "product_id": 1181,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791720",
+   "to": "ساعة Tommy Hilfiger رجالي 1791720"
+  },
+  {
+   "wa_code": "BF-14962",
+   "product_id": 1181,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791720",
+   "to": "Tommy Hilfiger Watch For Men 1791720"
+  },
+  {
+   "wa_code": "BF-14963",
+   "product_id": 1182,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791351",
+   "to": "ساعة Tommy Hilfiger رجالي 1791351"
+  },
+  {
+   "wa_code": "BF-14963",
+   "product_id": 1182,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791351",
+   "to": "Tommy Hilfiger Watch For Men 1791351"
+  },
+  {
+   "wa_code": "BF-15250",
+   "product_id": 1223,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791919",
+   "to": "ساعة Tommy Hilfiger رجالي 1791919"
+  },
+  {
+   "wa_code": "BF-15250",
+   "product_id": 1223,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791919",
+   "to": "Tommy Hilfiger Watch For Men 1791919"
+  },
+  {
+   "wa_code": "BF-15255",
+   "product_id": 1225,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1710489",
+   "to": "ساعة Tommy Hilfiger رجالي 1710489"
+  },
+  {
+   "wa_code": "BF-15255",
+   "product_id": 1225,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger, stray end",
+   "from": "Tommy HIlfiger Watch For Men - 1710489,",
+   "to": "Tommy Hilfiger Watch For Men - 1710489"
+  },
+  {
+   "wa_code": "BF-15634",
+   "product_id": 1280,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791325",
+   "to": "ساعة Tommy Hilfiger رجالي 1791325"
+  },
+  {
+   "wa_code": "BF-15634",
+   "product_id": 1280,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791325",
+   "to": "Tommy Hilfiger Watch For Men 1791325"
+  },
+  {
+   "wa_code": "BF-15636",
+   "product_id": 1282,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791855",
+   "to": "ساعة Tommy Hilfiger رجالي 1791855"
+  },
+  {
+   "wa_code": "BF-15636",
+   "product_id": 1282,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791855",
+   "to": "Tommy Hilfiger Watch For Men - 1791855"
+  },
+  {
+   "wa_code": "BF-15974",
+   "product_id": 1322,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791784",
+   "to": "ساعة Tommy Hilfiger رجالي 1791784"
+  },
+  {
+   "wa_code": "BF-15974",
+   "product_id": 1322,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791784",
+   "to": "Tommy Hilfiger Watch For Men 1791784"
+  },
+  {
+   "wa_code": "BF-16019",
+   "product_id": 1325,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791881",
+   "to": "ساعة Tommy Hilfiger رجالي 1791881"
+  },
+  {
+   "wa_code": "BF-16019",
+   "product_id": 1325,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791881",
+   "to": "Tommy Hilfiger Watch For Men - 1791881"
+  },
+  {
+   "wa_code": "BF-16023",
+   "product_id": 1329,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1790877",
+   "to": "ساعة Tommy Hilfiger رجالي 1790877"
+  },
+  {
+   "wa_code": "BF-16023",
+   "product_id": 1329,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1790877",
+   "to": "Tommy Hilfiger Watch For Men 1790877"
+  },
+  {
+   "wa_code": "BF-16073",
+   "product_id": 1335,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791799",
+   "to": "ساعة Tommy Hilfiger رجالي 1791799"
+  },
+  {
+   "wa_code": "BF-16073",
+   "product_id": 1335,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791799",
+   "to": "Tommy Hilfiger Watch For Men 1791799"
+  },
+  {
+   "wa_code": "BF-16079",
+   "product_id": 1340,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791612",
+   "to": "ساعة Tommy Hilfiger رجالي 1791612"
+  },
+  {
+   "wa_code": "BF-16079",
+   "product_id": 1340,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791612",
+   "to": "Tommy Hilfiger Watch For Men 1791612"
+  },
+  {
+   "wa_code": "BF-16080",
+   "product_id": 1341,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791931",
+   "to": "ساعة Tommy Hilfiger رجالي 1791931"
+  },
+  {
+   "wa_code": "BF-16080",
+   "product_id": 1341,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch Men - 1791931",
+   "to": "Tommy Hilfiger Watch Men - 1791931"
+  },
+  {
+   "wa_code": "BF-16081",
+   "product_id": 1342,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791948",
+   "to": "ساعة Tommy Hilfiger رجالي 1791948"
+  },
+  {
+   "wa_code": "BF-16081",
+   "product_id": 1342,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791948",
+   "to": "Tommy Hilfiger Watch For Men - 1791948"
+  },
+  {
+   "wa_code": "BF-16154",
+   "product_id": 1343,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791983",
+   "to": "ساعة Tommy Hilfiger رجالي 1791983"
+  },
+  {
+   "wa_code": "BF-16154",
+   "product_id": 1343,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791983",
+   "to": "Tommy Hilfiger Watch For Men - 1791983"
+  },
+  {
+   "wa_code": "BF-16160",
+   "product_id": 1348,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1710352",
+   "to": "ساعة Tommy Hilfiger رجالي 1710352"
+  },
+  {
+   "wa_code": "BF-16160",
+   "product_id": 1348,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710352",
+   "to": "Tommy Hilfiger Watch For Men 1710352"
+  },
+  {
+   "wa_code": "BF-16804",
+   "product_id": 1459,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791794",
+   "to": "ساعة Tommy Hilfiger رجالي 1791794"
+  },
+  {
+   "wa_code": "BF-16804",
+   "product_id": 1459,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791794",
+   "to": "Tommy Hilfiger Watch For Men 1791794"
+  },
+  {
+   "wa_code": "BF-16933",
+   "product_id": 1484,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Hugo Boss Watch for Men - 1513930,",
+   "to": "Hugo Boss Watch for Men - 1513930"
+  },
+  {
+   "wa_code": "BF-16947",
+   "product_id": 1498,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Hugo Boss Watch For Men 1513712 -",
+   "to": "Hugo Boss Watch For Men 1513712"
+  },
+  {
    "wa_code": "BF-23143",
    "product_id": 2357,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1513819",
-   "to": "ساعة Hugo Boss رجالي Men 1513819"
+   "to": "ساعة Hugo Boss رجالي 1513819"
   },
   {
    "wa_code": "BF-23143",
@@ -88,9 +1042,9 @@
    "product_id": 2361,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1514081",
-   "to": "ساعة Hugo Boss رجالي Men 1514081"
+   "to": "ساعة Hugo Boss رجالي 1514081"
   },
   {
    "wa_code": "BF-23185",
@@ -102,13 +1056,49 @@
    "to": "Hugo Boss Watch For Men 1514081"
   },
   {
+   "wa_code": "BF-23389",
+   "product_id": 2391,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791918",
+   "to": "ساعة Tommy Hilfiger رجالي 1791918"
+  },
+  {
+   "wa_code": "BF-23389",
+   "product_id": 2391,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791918",
+   "to": "Tommy Hilfiger Watch For Men 1791918"
+  },
+  {
+   "wa_code": "BF-23393",
+   "product_id": 2393,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791951",
+   "to": "ساعة Tommy Hilfiger رجالي 1791951"
+  },
+  {
+   "wa_code": "BF-23393",
+   "product_id": 2393,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791951",
+   "to": "Tommy Hilfiger Watch For Men 1791951"
+  },
+  {
    "wa_code": "BF-23428",
    "product_id": 2397,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1514001",
-   "to": "ساعة Hugo Boss رجالي Men 1514001"
+   "to": "ساعة Hugo Boss رجالي 1514001"
   },
   {
    "wa_code": "BF-23428",
@@ -120,6 +1110,60 @@
    "to": "Hugo Boss Watch For Men 1514001"
   },
   {
+   "wa_code": "BF-25300",
+   "product_id": 2692,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1792033",
+   "to": "ساعة Tommy Hilfiger رجالي 1792033"
+  },
+  {
+   "wa_code": "BF-25300",
+   "product_id": 2692,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch Men 1792033",
+   "to": "Tommy Hilfiger Watch Men 1792033"
+  },
+  {
+   "wa_code": "BF-25301",
+   "product_id": 2693,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1792000",
+   "to": "ساعة Tommy Hilfiger رجالي 1792000"
+  },
+  {
+   "wa_code": "BF-25301",
+   "product_id": 2693,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792000",
+   "to": "Tommy Hilfiger Watch For Men 1792000"
+  },
+  {
+   "wa_code": "BF-25782",
+   "product_id": 2783,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791486",
+   "to": "ساعة Tommy Hilfiger رجالي 1791486"
+  },
+  {
+   "wa_code": "BF-25782",
+   "product_id": 2783,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791486",
+   "to": "Tommy Hilfiger Watch For Men 1791486"
+  },
+  {
    "wa_code": "BF-26130",
    "product_id": 2848,
    "field": "title",
@@ -129,13 +1173,49 @@
    "to": "EMPORIO ARMANI Stronger With You ABSOLUTELY EDP 100ml"
   },
   {
+   "wa_code": "BF-27670",
+   "product_id": 3115,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791950",
+   "to": "ساعة Tommy Hilfiger رجالي 1791950"
+  },
+  {
+   "wa_code": "BF-27670",
+   "product_id": 3115,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791950",
+   "to": "Tommy Hilfiger Watch For Men 1791950"
+  },
+  {
+   "wa_code": "BF-27673",
+   "product_id": 3118,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1791895",
+   "to": "ساعة Tommy Hilfiger رجالي 1791895"
+  },
+  {
+   "wa_code": "BF-27673",
+   "product_id": 3118,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791895",
+   "to": "Tommy Hilfiger Watch For Men 1791895"
+  },
+  {
    "wa_code": "BF-29738",
    "product_id": 3631,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1514121",
-   "to": "ساعة Hugo Boss رجالي Men 1514121"
+   "to": "ساعة Hugo Boss رجالي 1514121"
   },
   {
    "wa_code": "BF-29738",
@@ -151,9 +1231,9 @@
    "product_id": 4538,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1514085",
-   "to": "ساعة Hugo Boss رجالي Men 1514085"
+   "to": "ساعة Hugo Boss رجالي 1514085"
   },
   {
    "wa_code": "BF-34350",
@@ -169,9 +1249,9 @@
    "product_id": 4539,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1514086",
-   "to": "ساعة Hugo Boss رجالي Men 1514086"
+   "to": "ساعة Hugo Boss رجالي 1514086"
   },
   {
    "wa_code": "BF-34351",
@@ -187,9 +1267,9 @@
    "product_id": 4779,
    "field": "title",
    "locale": "ar",
-   "rule": "glued",
+   "rule": "gender said twice",
    "from": "ساعة Hugo Boss رجالي Men1514099",
-   "to": "ساعة Hugo Boss رجالي Men 1514099"
+   "to": "ساعة Hugo Boss رجالي 1514099"
   },
   {
    "wa_code": "BF-36731",
@@ -201,51 +1281,6 @@
    "to": "Hugo Boss Watch For Men 1514099"
   },
   {
-   "wa_code": "BF-40254",
-   "product_id": 5077,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Guess men Watch HeadLine GW0571G3",
-   "to": "Guess men Watch HeadLine GW0571G3"
-  },
-  {
-   "wa_code": "BF-47605",
-   "product_id": 5948,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Watch For men With grey dial 1514151",
-   "to": "Hugo Boss Watch For men With grey dial 1514151"
-  },
-  {
-   "wa_code": "BF-47613",
-   "product_id": 5949,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Watch For men With black dial 1514077",
-   "to": "Hugo Boss Watch For men With black dial 1514077"
-  },
-  {
-   "wa_code": "BF-47645",
-   "product_id": 5953,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Watch For men With black dial 1514161",
-   "to": "Hugo Boss Watch For men With black dial 1514161"
-  },
-  {
-   "wa_code": "BF-47659",
-   "product_id": 5955,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Women's Silver Dial Watch 1502716",
-   "to": "Hugo Boss Women's Silver Dial Watch 1502716"
-  },
-  {
    "wa_code": "BF-58290",
    "product_id": 6980,
    "field": "title",
@@ -253,6 +1288,24 @@
    "rule": "brand twice",
    "from": "Armani Exchange Armani Exchange Women's Shiny Liz Small Shoulder",
    "to": "Armani Exchange Women's Shiny Liz Small Shoulder"
+  },
+  {
+   "wa_code": "BF-59351",
+   "product_id": 7222,
+   "field": "title",
+   "locale": "ar",
+   "rule": "HIlfiger",
+   "from": "ساعة Tommy HIlfiger رجالي 1792014",
+   "to": "ساعة Tommy Hilfiger رجالي 1792014"
+  },
+  {
+   "wa_code": "BF-59351",
+   "product_id": 7222,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792014",
+   "to": "Tommy Hilfiger Watch For Men 1792014"
   },
   {
    "wa_code": "Y3H168 YFH1E [4.1]",
@@ -277,9 +1330,54 @@
    "product_id": 26789,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1791066",
-   "to": "Tommy HIlfiger Watch For Men 1791066"
+   "to": "Tommy Hilfiger Watch For Men 1791066"
+  },
+  {
+   "wa_code": "BFL-886",
+   "product_id": 26790,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For men 1791381",
+   "to": "Tommy Hilfiger Watch For men 1791381"
+  },
+  {
+   "wa_code": "BFL-888",
+   "product_id": 26792,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791141",
+   "to": "Tommy Hilfiger Watch For Men 1791141"
+  },
+  {
+   "wa_code": "BFL-889",
+   "product_id": 26793,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791293",
+   "to": "Tommy Hilfiger Watch For Men 1791293"
+  },
+  {
+   "wa_code": "BFL-890",
+   "product_id": 26794,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791559",
+   "to": "Tommy Hilfiger Watch For Men 1791559"
+  },
+  {
+   "wa_code": "BFL-892",
+   "product_id": 26795,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791560",
+   "to": "Tommy Hilfiger Watch For Men 1791560"
   },
   {
    "wa_code": "BFL-897",
@@ -291,6 +1389,24 @@
    "to": "TOMMY HILFIGER Women's Silicone Analog Wrist Watch 1782282"
   },
   {
+   "wa_code": "BFL-899",
+   "product_id": 26799,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791719",
+   "to": "Tommy Hilfiger Watch For Men 1791719"
+  },
+  {
+   "wa_code": "BFL-902",
+   "product_id": 26800,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791473",
+   "to": "Tommy Hilfiger Watch For Men 1791473"
+  },
+  {
    "wa_code": "BFL-903",
    "product_id": 26801,
    "field": "title",
@@ -300,6 +1416,294 @@
    "to": "TOMMY HILFIGER Men's Rubber Chronograph Watch 1791475"
   },
   {
+   "wa_code": "BFL-904",
+   "product_id": 26802,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710398",
+   "to": "Tommy Hilfiger Watch For Men 1710398"
+  },
+  {
+   "wa_code": "BFL-905",
+   "product_id": 26803,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791423",
+   "to": "Tommy Hilfiger Watch For Men 1791423"
+  },
+  {
+   "wa_code": "BFL-906",
+   "product_id": 26804,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791807",
+   "to": "Tommy Hilfiger Watch For Men 1791807"
+  },
+  {
+   "wa_code": "BFL-907",
+   "product_id": 26805,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791539",
+   "to": "Tommy Hilfiger Watch For Men 1791539"
+  },
+  {
+   "wa_code": "BFL-910",
+   "product_id": 26806,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791242",
+   "to": "Tommy Hilfiger Watch For Men 1791242"
+  },
+  {
+   "wa_code": "BFL-914",
+   "product_id": 26807,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710450",
+   "to": "Tommy Hilfiger Watch For Men 1710450"
+  },
+  {
+   "wa_code": "BFL-915",
+   "product_id": 26808,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791862",
+   "to": "Tommy Hilfiger Watch For Men 1791862"
+  },
+  {
+   "wa_code": "BFL-916",
+   "product_id": 26809,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791462",
+   "to": "Tommy Hilfiger Watch For Men 1791462"
+  },
+  {
+   "wa_code": "BFL-917",
+   "product_id": 26810,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791727",
+   "to": "Tommy Hilfiger Watch For Men 1791727"
+  },
+  {
+   "wa_code": "BFL-919",
+   "product_id": 26811,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791676",
+   "to": "Tommy Hilfiger Watch For Men 1791676"
+  },
+  {
+   "wa_code": "BFL-920",
+   "product_id": 26812,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791484",
+   "to": "Tommy Hilfiger Watch For Men 1791484"
+  },
+  {
+   "wa_code": "BFL-921",
+   "product_id": 26813,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791860",
+   "to": "Tommy Hilfiger Watch For Men 1791860"
+  },
+  {
+   "wa_code": "BFL-922",
+   "product_id": 26814,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791054",
+   "to": "Tommy Hilfiger Watch For Men 1791054"
+  },
+  {
+   "wa_code": "BFL-923",
+   "product_id": 26815,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791348",
+   "to": "Tommy Hilfiger Watch For Men 1791348"
+  },
+  {
+   "wa_code": "BFL-925",
+   "product_id": 26817,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791761",
+   "to": "Tommy Hilfiger Watch For Men 1791761"
+  },
+  {
+   "wa_code": "BFL-928",
+   "product_id": 26819,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791456",
+   "to": "Tommy Hilfiger Watch For Men 1791456"
+  },
+  {
+   "wa_code": "BFL-929",
+   "product_id": 26820,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791859",
+   "to": "Tommy Hilfiger Watch For Men 1791859"
+  },
+  {
+   "wa_code": "BFL-931",
+   "product_id": 26821,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791787",
+   "to": "Tommy Hilfiger Watch For Men 1791787"
+  },
+  {
+   "wa_code": "BFL-933",
+   "product_id": 26823,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791726",
+   "to": "Tommy Hilfiger Watch For Men 1791726"
+  },
+  {
+   "wa_code": "BFL-938",
+   "product_id": 26824,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791763",
+   "to": "Tommy Hilfiger Watch For Men 1791763"
+  },
+  {
+   "wa_code": "BFL-939",
+   "product_id": 26825,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791721",
+   "to": "Tommy Hilfiger Watch For Men 1791721"
+  },
+  {
+   "wa_code": "BFL-940",
+   "product_id": 26826,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791935",
+   "to": "Tommy Hilfiger Watch For Men 1791935"
+  },
+  {
+   "wa_code": "BFL-941",
+   "product_id": 26827,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782281",
+   "to": "Tommy Hilfiger Watch For Women 1782281"
+  },
+  {
+   "wa_code": "BFL-942",
+   "product_id": 26828,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710418",
+   "to": "Tommy Hilfiger Watch For Men 1710418"
+  },
+  {
+   "wa_code": "BFL-945",
+   "product_id": 26829,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781271",
+   "to": "Tommy Hilfiger Watch For Women 1781271"
+  },
+  {
+   "wa_code": "BFL-946",
+   "product_id": 26830,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782280",
+   "to": "Tommy Hilfiger Watch For Women 1782280"
+  },
+  {
+   "wa_code": "BFL-947",
+   "product_id": 26831,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men TH1791137",
+   "to": "Tommy Hilfiger Watch For Men TH1791137"
+  },
+  {
+   "wa_code": "BFL-949",
+   "product_id": 26832,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710393",
+   "to": "Tommy Hilfiger Watch For Men 1710393"
+  },
+  {
+   "wa_code": "BFL-952",
+   "product_id": 26834,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791764",
+   "to": "Tommy Hilfiger Watch For Men 1791764"
+  },
+  {
+   "wa_code": "BFL-955",
+   "product_id": 26835,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791633",
+   "to": "Tommy Hilfiger Watch For Men 1791633"
+  },
+  {
+   "wa_code": "BFL-956",
+   "product_id": 26836,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791482",
+   "to": "Tommy Hilfiger Watch For Men 1791482"
+  },
+  {
+   "wa_code": "BFL-1552",
+   "product_id": 26837,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch for Men 1791607",
+   "to": "Tommy Hilfiger Watch for Men 1791607"
+  },
+  {
    "wa_code": "BFL-1565",
    "product_id": 26839,
    "field": "title",
@@ -352,6 +1756,240 @@
    "rule": "glued",
    "from": "DIESELMen's Mr. Daddy 2.0 Chronograph Watch DZ7414",
    "to": "DIESEL Men's Mr. Daddy 2.0 Chronograph Watch DZ7414"
+  },
+  {
+   "wa_code": "BFL-1670",
+   "product_id": 26842,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791368",
+   "to": "Tommy Hilfiger Watch For Men 1791368"
+  },
+  {
+   "wa_code": "BFL-1673",
+   "product_id": 26843,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791290",
+   "to": "Tommy Hilfiger Watch For Men 1791290"
+  },
+  {
+   "wa_code": "BFL-1725",
+   "product_id": 26844,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791629",
+   "to": "Tommy Hilfiger Watch For Men 1791629"
+  },
+  {
+   "wa_code": "BFL-1730",
+   "product_id": 26845,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791054",
+   "to": "Tommy Hilfiger Watch For Men 1791054"
+  },
+  {
+   "wa_code": "BFL-1738",
+   "product_id": 26847,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710389",
+   "to": "Tommy Hilfiger Watch For Men 1710389"
+  },
+  {
+   "wa_code": "BFL-1744",
+   "product_id": 26848,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791279",
+   "to": "Tommy Hilfiger Watch For Men 1791279"
+  },
+  {
+   "wa_code": "BFL-1749",
+   "product_id": 26849,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791488",
+   "to": "Tommy Hilfiger Watch For Men 1791488"
+  },
+  {
+   "wa_code": "BFL-1751",
+   "product_id": 26850,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710422",
+   "to": "Tommy Hilfiger Watch For Men 1710422"
+  },
+  {
+   "wa_code": "BFL-1752",
+   "product_id": 26851,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791729",
+   "to": "Tommy Hilfiger Watch For Men 1791729"
+  },
+  {
+   "wa_code": "BFL-1899",
+   "product_id": 26852,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791615",
+   "to": "Tommy Hilfiger Watch For Men 1791615"
+  },
+  {
+   "wa_code": "BFL-1901",
+   "product_id": 26853,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710404",
+   "to": "Tommy Hilfiger Watch For Men 1710404"
+  },
+  {
+   "wa_code": "BFL-1910",
+   "product_id": 26854,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791809",
+   "to": "Tommy Hilfiger Watch For Men 1791809"
+  },
+  {
+   "wa_code": "BFL-1914",
+   "product_id": 26855,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791675",
+   "to": "Tommy Hilfiger Watch For Men 1791675"
+  },
+  {
+   "wa_code": "BFL-2544",
+   "product_id": 26856,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For men 1791275",
+   "to": "Tommy Hilfiger Watch For men 1791275"
+  },
+  {
+   "wa_code": "BFL-2545",
+   "product_id": 26857,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791578",
+   "to": "Tommy Hilfiger Watch For Men 1791578"
+  },
+  {
+   "wa_code": "BFL-2549",
+   "product_id": 26858,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1790986",
+   "to": "Tommy Hilfiger Watch For Men 1790986"
+  },
+  {
+   "wa_code": "BFL-2551",
+   "product_id": 26859,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791463",
+   "to": "Tommy Hilfiger Watch For Men 1791463"
+  },
+  {
+   "wa_code": "BFL-2587",
+   "product_id": 26867,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Maserati Watch For Men R8871612015 -",
+   "to": "Maserati Watch For Men R8871612015"
+  },
+  {
+   "wa_code": "BFL-2605",
+   "product_id": 26869,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791243",
+   "to": "Tommy Hilfiger Watch For Men 1791243"
+  },
+  {
+   "wa_code": "BFL-2621",
+   "product_id": 26874,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710415",
+   "to": "Tommy Hilfiger Watch For Men 1710415"
+  },
+  {
+   "wa_code": "BFL-2622",
+   "product_id": 26875,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791742",
+   "to": "Tommy Hilfiger Watch For Men 1791742"
+  },
+  {
+   "wa_code": "BFL-2628",
+   "product_id": 26877,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791240",
+   "to": "Tommy Hilfiger Watch For Men 1791240"
+  },
+  {
+   "wa_code": "BFL-2630",
+   "product_id": 26878,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791146",
+   "to": "Tommy Hilfiger Watch For Men 1791146"
+  },
+  {
+   "wa_code": "BFL-2632",
+   "product_id": 26879,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791790",
+   "to": "Tommy Hilfiger Watch For Men 1791790"
+  },
+  {
+   "wa_code": "BFL-2633",
+   "product_id": 26880,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791593",
+   "to": "Tommy Hilfiger Watch For Men 1791593"
+  },
+  {
+   "wa_code": "BFL-2635",
+   "product_id": 26882,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791605",
+   "to": "Tommy Hilfiger Watch For Men 1791605"
   },
   {
    "wa_code": "BFL-2636",
@@ -361,6 +1999,159 @@
    "rule": "glued",
    "from": "Tommy Hilfiger Watch For Men1791575",
    "to": "Tommy Hilfiger Watch For Men 1791575"
+  },
+  {
+   "wa_code": "BFL-2638",
+   "product_id": 26884,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781907",
+   "to": "Tommy Hilfiger Watch For Women 1781907"
+  },
+  {
+   "wa_code": "BFL-2639",
+   "product_id": 26885,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781908",
+   "to": "Tommy Hilfiger Watch For Women 1781908"
+  },
+  {
+   "wa_code": "BFL-2640",
+   "product_id": 26886,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782188",
+   "to": "Tommy Hilfiger Watch For Women 1782188"
+  },
+  {
+   "wa_code": "BFL-2641",
+   "product_id": 26887,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782068",
+   "to": "Tommy Hilfiger Watch For Women 1782068"
+  },
+  {
+   "wa_code": "BFL-2642",
+   "product_id": 26888,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782278",
+   "to": "Tommy Hilfiger Watch For Women 1782278"
+  },
+  {
+   "wa_code": "BFL-2644",
+   "product_id": 26890,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782304",
+   "to": "Tommy Hilfiger Watch For Women 1782304"
+  },
+  {
+   "wa_code": "BFL-2663",
+   "product_id": 26893,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782019",
+   "to": "Tommy Hilfiger Watch For Women 1782019"
+  },
+  {
+   "wa_code": "BFL-2664",
+   "product_id": 26894,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782199",
+   "to": "Tommy Hilfiger Watch For Women 1782199"
+  },
+  {
+   "wa_code": "BFL-2665",
+   "product_id": 26895,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781396",
+   "to": "Tommy Hilfiger Watch For Women 1781396"
+  },
+  {
+   "wa_code": "BFL-2699",
+   "product_id": 26896,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782348",
+   "to": "Tommy Hilfiger Watch For Women 1782348"
+  },
+  {
+   "wa_code": "BFL-2700",
+   "product_id": 26897,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782279",
+   "to": "Tommy Hilfiger Watch For Women 1782279"
+  },
+  {
+   "wa_code": "BFL-2701",
+   "product_id": 26898,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782237",
+   "to": "Tommy Hilfiger Watch For Women 1782237"
+  },
+  {
+   "wa_code": "BFL-2702",
+   "product_id": 26899,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781628",
+   "to": "Tommy Hilfiger Watch For Women 1781628"
+  },
+  {
+   "wa_code": "BFL-2703",
+   "product_id": 26900,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782020",
+   "to": "Tommy Hilfiger Watch For Women 1782020"
+  },
+  {
+   "wa_code": "BFL-2706",
+   "product_id": 26901,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791140",
+   "to": "Tommy Hilfiger Watch For Men 1791140"
+  },
+  {
+   "wa_code": "BFL-2708",
+   "product_id": 26902,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791562",
+   "to": "Tommy Hilfiger Watch For Men 1791562"
+  },
+  {
+   "wa_code": "BFL-2709",
+   "product_id": 26903,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791858",
+   "to": "Tommy Hilfiger Watch For Men 1791858"
   },
   {
    "wa_code": "BFL-3356",
@@ -421,9 +2212,9 @@
    "product_id": 26952,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, stray end",
    "from": "Hugo Boss Watch For Men1513704 -",
-   "to": "Hugo Boss Watch For Men 1513704 -"
+   "to": "Hugo Boss Watch For Men 1513704"
   },
   {
    "wa_code": "BFL-3449",
@@ -451,6 +2242,15 @@
    "rule": "glued",
    "from": "Hugo Boss Watch For Men1513642",
    "to": "Hugo Boss Watch For Men 1513642"
+  },
+  {
+   "wa_code": "BFL-3463",
+   "product_id": 26994,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Hugo Boss Watch For Men 1513652 -",
+   "to": "Hugo Boss Watch For Men 1513652"
   },
   {
    "wa_code": "BFL-3939",
@@ -714,6 +2514,24 @@
    "to": "GUESS Women's Water Resistant Stainless Steel Analog Watch W0836L1"
   },
   {
+   "wa_code": "BFL-9637",
+   "product_id": 27066,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "ساعة مازيراتي للرجال R8871632002 -",
+   "to": "ساعة مازيراتي للرجال R8871632002"
+  },
+  {
+   "wa_code": "BFL-9637",
+   "product_id": 27066,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Maserati Watch For Men R8871632002 -",
+   "to": "Maserati Watch For Men R8871632002"
+  },
+  {
    "wa_code": "BFL-9647",
    "product_id": 27072,
    "field": "title",
@@ -876,6 +2694,15 @@
    "to": "TOMMY HILFIGER Men's White Dial Band Watch 1791032"
   },
   {
+   "wa_code": "BFL-9811",
+   "product_id": 27154,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791425",
+   "to": "Tommy Hilfiger Watch For Men 1791425"
+  },
+  {
    "wa_code": "BFL-9814",
    "product_id": 27155,
    "field": "title",
@@ -948,6 +2775,114 @@
    "to": "GUESS Women's Water Resistant Analog Watch W0637L2"
   },
   {
+   "wa_code": "BFL-14515",
+   "product_id": 27212,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791114",
+   "to": "Tommy Hilfiger Watch For Men 1791114"
+  },
+  {
+   "wa_code": "BFL-14516",
+   "product_id": 27213,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1710423",
+   "to": "Tommy Hilfiger Watch For Men-1710423"
+  },
+  {
+   "wa_code": "BFL-14853",
+   "product_id": 27216,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791724",
+   "to": "Tommy Hilfiger Watch For Men 1791724"
+  },
+  {
+   "wa_code": "BFL-14878",
+   "product_id": 27218,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791738",
+   "to": "Tommy Hilfiger Watch For Men 1791738"
+  },
+  {
+   "wa_code": "BFL-14879",
+   "product_id": 27219,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791305",
+   "to": "Tommy Hilfiger Watch For Men 1791305"
+  },
+  {
+   "wa_code": "BFL-14881",
+   "product_id": 27221,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791422",
+   "to": "Tommy Hilfiger Watch For Men 1791422"
+  },
+  {
+   "wa_code": "BFL-14885",
+   "product_id": 27223,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791789",
+   "to": "Tommy Hilfiger Watch For Men - 1791789"
+  },
+  {
+   "wa_code": "BFL-14887",
+   "product_id": 27224,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1710453",
+   "to": "Tommy Hilfiger Watch For Men - 1710453"
+  },
+  {
+   "wa_code": "BFL-14889",
+   "product_id": 27225,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791636",
+   "to": "Tommy Hilfiger Watch For Men - 1791636"
+  },
+  {
+   "wa_code": "BFL-14959",
+   "product_id": 27226,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For 1791797",
+   "to": "Tommy Hilfiger Watch For 1791797"
+  },
+  {
+   "wa_code": "BFL-14960",
+   "product_id": 27227,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791564",
+   "to": "Tommy Hilfiger Watch For Men 1791564"
+  },
+  {
+   "wa_code": "BFL-14961",
+   "product_id": 27228,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1791839",
+   "to": "Tommy Hilfiger Watch For Men-1791839"
+  },
+  {
    "wa_code": "BFL-14965",
    "product_id": 27230,
    "field": "title",
@@ -957,13 +2892,184 @@
    "to": "Tommy Hilfiger Watch For Men 1791933"
   },
   {
+   "wa_code": "BFL-15012",
+   "product_id": 27240,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791883",
+   "to": "Tommy Hilfiger Watch For Men - 1791883"
+  },
+  {
    "wa_code": "BFL-15044",
    "product_id": 27251,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Women1782071",
-   "to": "Tommy HIlfiger Watch For Women 1782071"
+   "to": "Tommy Hilfiger Watch For Women 1782071"
+  },
+  {
+   "wa_code": "BFL-15045",
+   "product_id": 27252,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781789 + Gift perfume tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781789 + Gift perfume tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-15046",
+   "product_id": 27253,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782197",
+   "to": "Tommy Hilfiger Watch For Women 1782197"
+  },
+  {
+   "wa_code": "BFL-15047",
+   "product_id": 27254,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1781978",
+   "to": "Tommy Hilfiger Watch For Women - 1781978"
+  },
+  {
+   "wa_code": "BFL-15048",
+   "product_id": 27255,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781395",
+   "to": "Tommy Hilfiger Watch For Women 1781395"
+  },
+  {
+   "wa_code": "BFL-15249",
+   "product_id": 27256,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781306",
+   "to": "Tommy Hilfiger Watch For Women 1781306"
+  },
+  {
+   "wa_code": "BFL-15535",
+   "product_id": 27295,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781942",
+   "to": "Tommy Hilfiger Watch For Women 1781942"
+  },
+  {
+   "wa_code": "BFL-15536",
+   "product_id": 27296,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781397",
+   "to": "Tommy Hilfiger Watch For Women 1781397"
+  },
+  {
+   "wa_code": "BFL-15537",
+   "product_id": 27297,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781817",
+   "to": "Tommy Hilfiger Watch For Women 1781817"
+  },
+  {
+   "wa_code": "BFL-15538",
+   "product_id": 27298,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781866",
+   "to": "Tommy Hilfiger Watch For Women 1781866"
+  },
+  {
+   "wa_code": "BFL-15539",
+   "product_id": 27299,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781977",
+   "to": "Tommy Hilfiger Watch For Women 1781977"
+  },
+  {
+   "wa_code": "BFL-15540",
+   "product_id": 27300,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782194",
+   "to": "Tommy Hilfiger Watch For Women 1782194"
+  },
+  {
+   "wa_code": "BFL-15542",
+   "product_id": 27302,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782021",
+   "to": "Tommy Hilfiger Watch For Women 1782021"
+  },
+  {
+   "wa_code": "BFL-15544",
+   "product_id": 27304,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781867",
+   "to": "Tommy Hilfiger Watch For Women 1781867"
+  },
+  {
+   "wa_code": "BFL-15630",
+   "product_id": 27305,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782074",
+   "to": "Tommy Hilfiger Watch For Women 1782074"
+  },
+  {
+   "wa_code": "BFL-15632",
+   "product_id": 27306,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710396",
+   "to": "Tommy Hilfiger Watch For Men 1710396"
+  },
+  {
+   "wa_code": "BFL-15633",
+   "product_id": 27307,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1710449",
+   "to": "Tommy Hilfiger Watch For Men-1710449"
+  },
+  {
+   "wa_code": "BFL-15637",
+   "product_id": 27309,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791481",
+   "to": "Tommy Hilfiger Watch For Men - 1791481"
+  },
+  {
+   "wa_code": "BFL-15638",
+   "product_id": 27310,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781398",
+   "to": "Tommy Hilfiger Watch For Women 1781398"
   },
   {
    "wa_code": "BFL-15657",
@@ -973,6 +3079,267 @@
    "rule": "glued",
    "from": "BOSSSophio Mens Watch 1513942",
    "to": "BOSS Sophio Mens Watch 1513942"
+  },
+  {
+   "wa_code": "BFL-15798",
+   "product_id": 27327,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791805",
+   "to": "Tommy Hilfiger Watch For Men 1791805"
+  },
+  {
+   "wa_code": "BFL-15799",
+   "product_id": 27328,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men- 1791937",
+   "to": "Tommy Hilfiger Watch For Men- 1791937"
+  },
+  {
+   "wa_code": "BFL-15800",
+   "product_id": 27329,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women-1782142",
+   "to": "Tommy Hilfiger Watch For Women-1782142"
+  },
+  {
+   "wa_code": "BFL-15802",
+   "product_id": 27331,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710474",
+   "to": "Tommy Hilfiger Watch For Men 1710474"
+  },
+  {
+   "wa_code": "BFL-15971",
+   "product_id": 27337,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1782305",
+   "to": "Tommy Hilfiger Watch For Women - 1782305"
+  },
+  {
+   "wa_code": "BFL-15972",
+   "product_id": 27338,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791454",
+   "to": "Tommy Hilfiger Watch For Men 1791454"
+  },
+  {
+   "wa_code": "BFL-15973",
+   "product_id": 27339,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782143",
+   "to": "Tommy Hilfiger Watch For Women 1782143"
+  },
+  {
+   "wa_code": "BFL-15975",
+   "product_id": 27340,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men -1710420",
+   "to": "Tommy Hilfiger Watch For Men -1710420"
+  },
+  {
+   "wa_code": "BFL-15976",
+   "product_id": 27341,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781786",
+   "to": "Tommy Hilfiger Watch For Women 1781786"
+  },
+  {
+   "wa_code": "BFL-16020",
+   "product_id": 27342,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791737",
+   "to": "Tommy Hilfiger Watch For Men - 1791737"
+  },
+  {
+   "wa_code": "BFL-16021",
+   "product_id": 27343,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791455",
+   "to": "Tommy Hilfiger Watch For Men 1791455"
+  },
+  {
+   "wa_code": "BFL-16022",
+   "product_id": 27344,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1782302",
+   "to": "Tommy Hilfiger Watch For Women - 1782302"
+  },
+  {
+   "wa_code": "BFL-16026",
+   "product_id": 27346,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710498",
+   "to": "Tommy Hilfiger Watch For Men 1710498"
+  },
+  {
+   "wa_code": "BFL-16027",
+   "product_id": 27347,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch Women-1782296",
+   "to": "Tommy Hilfiger Watch Women-1782296"
+  },
+  {
+   "wa_code": "BFL-16028",
+   "product_id": 27348,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781787",
+   "to": "Tommy Hilfiger Watch For Women 1781787"
+  },
+  {
+   "wa_code": "BFL-16072",
+   "product_id": 27349,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710380",
+   "to": "Tommy Hilfiger Watch For Men 1710380"
+  },
+  {
+   "wa_code": "BFL-16074",
+   "product_id": 27350,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791534",
+   "to": "Tommy Hilfiger Watch For Men 1791534"
+  },
+  {
+   "wa_code": "BFL-16075",
+   "product_id": 27351,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782062",
+   "to": "Tommy Hilfiger Watch For Women 1782062"
+  },
+  {
+   "wa_code": "BFL-16076",
+   "product_id": 27352,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791349",
+   "to": "Tommy Hilfiger Watch For Men 1791349"
+  },
+  {
+   "wa_code": "BFL-16077",
+   "product_id": 27353,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791708",
+   "to": "Tommy Hilfiger Watch For Men - 1791708"
+  },
+  {
+   "wa_code": "BFL-16155",
+   "product_id": 27354,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791946",
+   "to": "Tommy Hilfiger Watch For Men - 1791946"
+  },
+  {
+   "wa_code": "BFL-16157",
+   "product_id": 27355,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791483",
+   "to": "Tommy Hilfiger Watch For Men 1791483"
+  },
+  {
+   "wa_code": "BFL-16158",
+   "product_id": 27356,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women -1781868",
+   "to": "Tommy Hilfiger Watch For Women -1781868"
+  },
+  {
+   "wa_code": "BFL-16159",
+   "product_id": 27357,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791643",
+   "to": "Tommy Hilfiger Watch For Men 1791643"
+  },
+  {
+   "wa_code": "BFL-16169",
+   "product_id": 27358,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791638",
+   "to": "Tommy Hilfiger Watch For Men 1791638"
+  },
+  {
+   "wa_code": "BFL-16172",
+   "product_id": 27360,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men- 1791792",
+   "to": "Tommy Hilfiger Watch For Men- 1791792"
+  },
+  {
+   "wa_code": "BFL-16173",
+   "product_id": 27361,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men- 1791479",
+   "to": "Tommy Hilfiger Watch For Men- 1791479"
+  },
+  {
+   "wa_code": "BFL-16174",
+   "product_id": 27362,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781742",
+   "to": "Tommy Hilfiger Watch For Women 1781742"
+  },
+  {
+   "wa_code": "BFL-16177",
+   "product_id": 27364,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791031",
+   "to": "Tommy Hilfiger Watch For Men 1791031"
   },
   {
    "wa_code": "BFL-16258",
@@ -993,6 +3360,177 @@
    "to": "Hugo Boss Watch For Men 1513884"
   },
   {
+   "wa_code": "BFL-16449",
+   "product_id": 27393,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men -1710447",
+   "to": "Tommy Hilfiger Watch For Men -1710447"
+  },
+  {
+   "wa_code": "BFL-16450",
+   "product_id": 27394,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782235",
+   "to": "Tommy Hilfiger Watch For Women 1782235"
+  },
+  {
+   "wa_code": "BFL-16451",
+   "product_id": 27395,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782069",
+   "to": "Tommy Hilfiger Watch For Women 1782069"
+  },
+  {
+   "wa_code": "BFL-16452",
+   "product_id": 27396,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782198",
+   "to": "Tommy Hilfiger Watch For Women 1782198"
+  },
+  {
+   "wa_code": "BFL-16453",
+   "product_id": 27397,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791507",
+   "to": "Tommy Hilfiger Watch For Men - 1791507"
+  },
+  {
+   "wa_code": "BFL-16454",
+   "product_id": 27398,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782195",
+   "to": "Tommy Hilfiger Watch For Women 1782195"
+  },
+  {
+   "wa_code": "BFL-16456",
+   "product_id": 27399,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men- 1791810",
+   "to": "Tommy Hilfiger Watch For Men- 1791810"
+  },
+  {
+   "wa_code": "BFL-16457",
+   "product_id": 27400,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1710421",
+   "to": "Tommy Hilfiger Watch For Men-1710421"
+  },
+  {
+   "wa_code": "BFL-16784",
+   "product_id": 27430,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781945",
+   "to": "Tommy Hilfiger Watch For Women 1781945"
+  },
+  {
+   "wa_code": "BFL-16785",
+   "product_id": 27431,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791115",
+   "to": "Tommy Hilfiger Watch For Men 1791115"
+  },
+  {
+   "wa_code": "BFL-16786",
+   "product_id": 27432,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781788",
+   "to": "Tommy Hilfiger Watch For Women 1781788"
+  },
+  {
+   "wa_code": "BFL-16787",
+   "product_id": 27433,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791118",
+   "to": "Tommy Hilfiger Watch For Men 1791118"
+  },
+  {
+   "wa_code": "BFL-16788",
+   "product_id": 27434,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710496",
+   "to": "Tommy Hilfiger Watch For Men 1710496"
+  },
+  {
+   "wa_code": "BFL-16789",
+   "product_id": 27435,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710477",
+   "to": "Tommy Hilfiger Watch For Men 1710477"
+  },
+  {
+   "wa_code": "BFL-16791",
+   "product_id": 27436,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1782388",
+   "to": "Tommy Hilfiger Watch For Women - 1782388"
+  },
+  {
+   "wa_code": "BFL-16792",
+   "product_id": 27437,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women- 1782389",
+   "to": "Tommy Hilfiger Watch For Women- 1782389"
+  },
+  {
+   "wa_code": "BFL-16802",
+   "product_id": 27438,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791979",
+   "to": "Tommy Hilfiger Watch For Men 1791979"
+  },
+  {
+   "wa_code": "BFL-16803",
+   "product_id": 27439,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791851",
+   "to": "Tommy Hilfiger Watch For Men - 1791851"
+  },
+  {
+   "wa_code": "BFL-16930",
+   "product_id": 27456,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Hugo Boss Watch For Men 1513975,",
+   "to": "Hugo Boss Watch For Men 1513975"
+  },
+  {
    "wa_code": "BFL-16943",
    "product_id": 27468,
    "field": "title",
@@ -1002,6 +3540,42 @@
    "to": "Hugo Boss Watch For Women 1502520"
   },
   {
+   "wa_code": "BFL-17204",
+   "product_id": 27489,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Hugo Boss Watch For Men 1513924,",
+   "to": "Hugo Boss Watch For Men 1513924"
+  },
+  {
+   "wa_code": "BFL-17223",
+   "product_id": 27504,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "هوغو بوس ساعة للنساء 1502618،",
+   "to": "هوغو بوس ساعة للنساء 1502618"
+  },
+  {
+   "wa_code": "BFL-17224",
+   "product_id": 27505,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "ساعة هوغو بوس للنساء 1502592،",
+   "to": "ساعة هوغو بوس للنساء 1502592"
+  },
+  {
+   "wa_code": "BFL-17224",
+   "product_id": 27505,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Hugo Boss Watch For Women 1502592,",
+   "to": "Hugo Boss Watch For Women 1502592"
+  },
+  {
    "wa_code": "BFL-17231",
    "product_id": 27510,
    "field": "title",
@@ -1009,6 +3583,114 @@
    "rule": "glued",
    "from": "Hugo Boss Watch For Men1513384",
    "to": "Hugo Boss Watch For Men 1513384"
+  },
+  {
+   "wa_code": "BFL-19526",
+   "product_id": 27859,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "إمبوريو أرماني ساعة للرجال AR2453 -",
+   "to": "إمبوريو أرماني ساعة للرجال AR2453"
+  },
+  {
+   "wa_code": "BFL-19526",
+   "product_id": 27859,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Emporio Armani Watch For Men AR2453 -",
+   "to": "Emporio Armani Watch For Men AR2453"
+  },
+  {
+   "wa_code": "BFL-19574",
+   "product_id": 27863,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "امبوريو ارماني ساعة للرجال - AR6092، اسود،",
+   "to": "امبوريو ارماني ساعة للرجال - AR6092، اسود"
+  },
+  {
+   "wa_code": "BFL-19574",
+   "product_id": 27863,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Emporio Armani Watch For Men- AR6092,",
+   "to": "Emporio Armani Watch For Men- AR6092"
+  },
+  {
+   "wa_code": "BFL-19583",
+   "product_id": 27872,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "ساعة امبوريو ارماني للرجال AR1452،",
+   "to": "ساعة امبوريو ارماني للرجال AR1452"
+  },
+  {
+   "wa_code": "BFL-19583",
+   "product_id": 27872,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Emporio Armani Watch For Men AR1452,",
+   "to": "Emporio Armani Watch For Men AR1452"
+  },
+  {
+   "wa_code": "BFL-19619",
+   "product_id": 27873,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "ساعة امبوريو ارماني للرجال AR5855،",
+   "to": "ساعة امبوريو ارماني للرجال AR5855"
+  },
+  {
+   "wa_code": "BFL-19619",
+   "product_id": 27873,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Emporio Armani Watch For Men Ar5855,",
+   "to": "Emporio Armani Watch For Men Ar5855"
+  },
+  {
+   "wa_code": "BFL-19716",
+   "product_id": 27894,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "إمبوريو أرماني ساعة رجالي AR1811 -",
+   "to": "إمبوريو أرماني ساعة رجالي AR1811"
+  },
+  {
+   "wa_code": "BFL-19716",
+   "product_id": 27894,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Emporio Armani Watch Men AR1811 -",
+   "to": "Emporio Armani Watch Men AR1811"
+  },
+  {
+   "wa_code": "BFL-19717",
+   "product_id": 27895,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "إمبوريو أرماني ساعة للرجال AR60032 -",
+   "to": "إمبوريو أرماني ساعة للرجال AR60032"
+  },
+  {
+   "wa_code": "BFL-19717",
+   "product_id": 27895,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Emporio Armani Watch For Men AR60032 -",
+   "to": "Emporio Armani Watch For Men AR60032"
   },
   {
    "wa_code": "BFL-20643",
@@ -1047,6 +3729,15 @@
    "to": "FOSSIL Men's Grant Chronograph Watch FS5373"
   },
   {
+   "wa_code": "BFL-21832",
+   "product_id": 28287,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "GUESS GW0203G4 Analog Black Dial Men's Watch-",
+   "to": "GUESS GW0203G4 Analog Black Dial Men's Watch"
+  },
+  {
    "wa_code": "BFL-23187",
    "product_id": 28483,
    "field": "title",
@@ -1063,6 +3754,33 @@
    "rule": "glued",
    "from": "Hugo Boss Watch For Men1513919",
    "to": "Hugo Boss Watch For Men 1513919"
+  },
+  {
+   "wa_code": "BFL-23388",
+   "product_id": 28513,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1781893",
+   "to": "Tommy Hilfiger Watch For Men 1781893"
+  },
+  {
+   "wa_code": "BFL-23391",
+   "product_id": 28515,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791916",
+   "to": "Tommy Hilfiger Watch For Men 1791916"
+  },
+  {
+   "wa_code": "BFL-23394",
+   "product_id": 28516,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792064",
+   "to": "Tommy Hilfiger Watch For Men 1792064"
   },
   {
    "wa_code": "BFL-23430",
@@ -1137,13 +3855,31 @@
    "to": "Tommy Hilfiger Watch For Men 1720025"
   },
   {
+   "wa_code": "BFL-24897",
+   "product_id": 28742,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791609",
+   "to": "Tommy Hilfiger Watch For Men 1791609"
+  },
+  {
    "wa_code": "BFL-24899",
    "product_id": 28743,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Women1782120",
-   "to": "Tommy HIlfiger Watch For Women 1782120"
+   "to": "Tommy Hilfiger Watch For Women 1782120"
+  },
+  {
+   "wa_code": "BFL-24901",
+   "product_id": 28745,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781906",
+   "to": "Tommy Hilfiger Watch For Women 1781906"
   },
   {
    "wa_code": "BFL-25346",
@@ -1159,9 +3895,9 @@
    "product_id": 28847,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, WAtch",
    "from": "Hugo Boss WAtch For Men1513605",
-   "to": "Hugo Boss WAtch For Men 1513605"
+   "to": "Hugo Boss Watch For Men 1513605"
   },
   {
    "wa_code": "BFL-25504",
@@ -1200,40 +3936,58 @@
    "to": "Hugo Boss Watch For Men 1513973"
   },
   {
-   "wa_code": "BFL-26435",
-   "product_id": 29025,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "حقيبة تومي هيلفيغر الأصلية بسحاب متوسط الحجم باللون الأزرق الداكن T-TB1",
-   "to": "حقيبة تومي هيلفيغر بسحاب متوسط الحجم باللون الأزرق الداكن T-TB1"
-  },
-  {
-   "wa_code": "BFL-26435",
-   "product_id": 29025,
+   "wa_code": "BFL-25783",
+   "product_id": 28896,
    "field": "title",
    "locale": "en",
-   "rule": "original",
-   "from": "ORIGINAL Tommy Hilfiger Medium Zip Tote Bag in Navy Blue T-TB1",
-   "to": "Tommy Hilfiger Medium Zip Tote Bag in Navy Blue T-TB1"
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791548",
+   "to": "Tommy Hilfiger Watch For Men 1791548"
   },
   {
-   "wa_code": "BFL-26862",
-   "product_id": 29112,
+   "wa_code": "BFL-25786",
+   "product_id": 28899,
    "field": "title",
    "locale": "en",
-   "rule": "original",
-   "from": "CHANEL Bleu De Chanel 100ml original",
-   "to": "CHANEL Bleu De Chanel 100ml"
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710505",
+   "to": "Tommy Hilfiger Watch For Men 1710505"
+  },
+  {
+   "wa_code": "BFL-25863",
+   "product_id": 28910,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781976",
+   "to": "Tommy Hilfiger Watch For Women 1781976"
+  },
+  {
+   "wa_code": "BFL-26299",
+   "product_id": 29015,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781943",
+   "to": "Tommy Hilfiger Watch For Women 1781943"
+  },
+  {
+   "wa_code": "BFL-27668",
+   "product_id": 29244,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710511",
+   "to": "Tommy Hilfiger Watch For Men 1710511"
   },
   {
    "wa_code": "BFL-28036",
    "product_id": 29297,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1710435",
-   "to": "Tommy HIlfiger Watch For Men 1710435"
+   "to": "Tommy Hilfiger Watch For Men 1710435"
   },
   {
    "wa_code": "BFL-28040",
@@ -1245,76 +3999,751 @@
    "to": "Hugo Boss Watch For Men 1513990"
   },
   {
+   "wa_code": "BFL-28041",
+   "product_id": 29301,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781568",
+   "to": "Tommy Hilfiger Watch For Women 1781568"
+  },
+  {
+   "wa_code": "BFL-28042",
+   "product_id": 29302,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781388",
+   "to": "Tommy Hilfiger Watch For Women 1781388"
+  },
+  {
+   "wa_code": "BFL-28094",
+   "product_id": 29313,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791805 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791805 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28095",
+   "product_id": 29314,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791937 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791937 + Gift perfume Tester 30 ml"
+  },
+  {
    "wa_code": "BFL-28098",
    "product_id": 29317,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1710474 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Men 1710474 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Men 1710474 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28100",
+   "product_id": 29319,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781790 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781790 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28248",
+   "product_id": 29344,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791273 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791273 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28249",
+   "product_id": 29345,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1710503 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1710503 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28250",
+   "product_id": 29346,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791987 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791987 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28251",
+   "product_id": 29347,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782305 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1782305 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28252",
+   "product_id": 29348,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791454 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791454 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28253",
+   "product_id": 29349,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782143 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1782143 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28254",
+   "product_id": 29350,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch 1791784 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch 1791784 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28255",
+   "product_id": 29351,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1710420 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men-1710420 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28256",
+   "product_id": 29352,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781786 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781786 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28276",
+   "product_id": 29354,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791737 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791737 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28277",
+   "product_id": 29355,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791455 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791455 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28278",
+   "product_id": 29356,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1782302 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women - 1782302 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28279",
+   "product_id": 29357,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1790877 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1790877 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28280",
+   "product_id": 29358,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1710499 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1710499 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28282",
+   "product_id": 29360,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710498 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1710498 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28283",
+   "product_id": 29361,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women-1782296 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women-1782296 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28284",
+   "product_id": 29362,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781787 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781787 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28305",
+   "product_id": 29363,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710380 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1710380 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28306",
+   "product_id": 29364,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791799 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791799 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28307",
+   "product_id": 29365,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791534 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791534 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28308",
+   "product_id": 29366,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782062 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1782062 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28309",
+   "product_id": 29367,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791349 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791349 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28310",
+   "product_id": 29368,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791708 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791708 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28311",
+   "product_id": 29369,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791966 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791966 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28312",
+   "product_id": 29370,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791612 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791612 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28313",
+   "product_id": 29371,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791931 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791931 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28314",
+   "product_id": 29372,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791948 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791948 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28333",
+   "product_id": 29373,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791983 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791983 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28334",
+   "product_id": 29374,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch for Men - 1791946 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch for Men - 1791946 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28335",
+   "product_id": 29375,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791947 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791947 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28336",
+   "product_id": 29376,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710489 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1710489 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28337",
+   "product_id": 29377,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791483 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791483 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28338",
+   "product_id": 29378,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1782019 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1782019 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28339",
+   "product_id": 29379,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1781868 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women - 1781868 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28340",
+   "product_id": 29380,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791643 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791643 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28341",
+   "product_id": 29381,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710352 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1710352 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28362",
+   "product_id": 29383,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791638 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791638 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28363",
+   "product_id": 29384,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710387 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1710387 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-28364",
    "product_id": 29385,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1791347 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Men 1791347 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Men 1791347 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28365",
+   "product_id": 29386,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781942 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781942 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28366",
+   "product_id": 29387,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791792 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791792 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28367",
+   "product_id": 29388,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791479 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791479 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28368",
+   "product_id": 29389,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781742 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781742 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28369",
+   "product_id": 29390,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782122 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1782122 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28370",
+   "product_id": 29391,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women-1782298 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women-1782298 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28371",
+   "product_id": 29392,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791031 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791031 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28384",
+   "product_id": 29393,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1710447 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men-1710447 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28385",
+   "product_id": 29394,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782235 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1782235 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28386",
+   "product_id": 29395,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782069 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1782069 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-28387",
    "product_id": 29396,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Women1782198 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Women 1782198 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Women 1782198 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-28388",
    "product_id": 29397,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1791507 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Men 1791507 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Men 1791507 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28389",
+   "product_id": 29398,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1782195 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1782195 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28390",
+   "product_id": 29399,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791984 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791984 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28391",
+   "product_id": 29400,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men- 1791810 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men- 1791810 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28392",
+   "product_id": 29401,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men-1710421 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men-1710421 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28412",
+   "product_id": 29402,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781945 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781945 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28413",
+   "product_id": 29403,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791115 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791115 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28414",
+   "product_id": 29404,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women 1781788 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women 1781788 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28415",
+   "product_id": 29405,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791118 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791118 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28416",
+   "product_id": 29406,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710496 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1710496 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28417",
+   "product_id": 29407,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710477 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1710477 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28418",
+   "product_id": 29408,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791898 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791898 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28419",
+   "product_id": 29409,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch for Men - 1710490 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch for Men - 1710490 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28420",
+   "product_id": 29410,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1782388 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women - 1782388 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28421",
+   "product_id": 29411,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Women - 1782389 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Women - 1782389 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28451",
+   "product_id": 29422,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791979 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791979 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28452",
+   "product_id": 29423,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men - 1791851 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men - 1791851 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28453",
+   "product_id": 29424,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791794 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791794 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30709",
+   "product_id": 30104,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791899 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791899 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-30710",
    "product_id": 30105,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1781893 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Men 1781893 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Men 1781893 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-30711",
    "product_id": 30106,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1791918 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Men 1791918 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Men 1791918 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-30712",
    "product_id": 30107,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1791917 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Men 1791917 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Men 1791917 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30713",
+   "product_id": 30108,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791916 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791916 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30714",
+   "product_id": 30109,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791879 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791879 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-30715",
    "product_id": 30110,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1791951 + Gift perfume Tester 30 ml",
-   "to": "Tommy HIlfiger Watch For Men 1791951 + Gift perfume Tester 30 ml"
+   "to": "Tommy Hilfiger Watch For Men 1791951 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30716",
+   "product_id": 30111,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792064 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1792064 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30717",
+   "product_id": 30112,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792062 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1792062 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-31043",
@@ -1326,6 +4755,15 @@
    "to": "Tommy Hilfiger Watch For Men 1791711 + Gift perfume Tester 30 ml"
   },
   {
+   "wa_code": "BFL-31089",
+   "product_id": 30181,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men – 1791964 + sun glasses gift sg7",
+   "to": "Tommy Hilfiger Watch For Men – 1791964 + sun glasses gift sg7"
+  },
+  {
    "wa_code": "BFL-31093",
    "product_id": 30185,
    "field": "title",
@@ -1333,6 +4771,15 @@
    "rule": "glued",
    "from": "TOMMY HILFIGERMen’s Kane Chronograph Watch 1791398+sun glasses gift sg18",
    "to": "TOMMY HILFIGER Men’s Kane Chronograph Watch 1791398+sun glasses gift sg18"
+  },
+  {
+   "wa_code": "BFL-31096",
+   "product_id": 30188,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men – 1791807+sun glasses gift sg7",
+   "to": "Tommy Hilfiger Watch For Men – 1791807+sun glasses gift sg7"
   },
   {
    "wa_code": "BFL-31097",
@@ -1623,58 +5070,13 @@
    "to": "Mini Focus Watch For Men MF0334L"
   },
   {
-   "wa_code": "BFL-41523",
-   "product_id": 31539,
+   "wa_code": "BFL-41689",
+   "product_id": 31547,
    "field": "title",
    "locale": "ar",
-   "rule": "original",
-   "from": "ساعة إنفيكتا قوات التحالف 24707 أصلية 100%",
-   "to": "ساعة إنفيكتا قوات التحالف 24707 100%"
-  },
-  {
-   "wa_code": "BFL-41523",
-   "product_id": 31539,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Invicta Coalition Forces 24707 Watch 100% Original",
-   "to": "Invicta Coalition Forces 24707 Watch"
-  },
-  {
-   "wa_code": "BFL-41524",
-   "product_id": 31540,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية أصلية 100%",
-   "to": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية 100%"
-  },
-  {
-   "wa_code": "BFL-41524",
-   "product_id": 31540,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Invicta Coalition Forces Automatic Watch 100% Original",
-   "to": "Invicta Coalition Forces Automatic Watch"
-  },
-  {
-   "wa_code": "BFL-41525",
-   "product_id": 31541,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية أصلية 100%",
-   "to": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية 100%"
-  },
-  {
-   "wa_code": "BFL-41525",
-   "product_id": 31541,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Invicta Coalition Forces Automatic Watch 100% Original",
-   "to": "Invicta Coalition Forces Automatic Watch"
+   "rule": "stray end",
+   "from": "ساعة هوغو بوس للرجال - 1514078،",
+   "to": "ساعة هوغو بوس للرجال - 1514078"
   },
   {
    "wa_code": "BFL-41815",
@@ -1695,69 +5097,6 @@
    "to": "HUGO BOSS Wallet and Medallion Set"
   },
   {
-   "wa_code": "BFL-43444",
-   "product_id": 31710,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "حقيبة خصر رجالية من الجلد البني من تومي هيلفيغر أصلية",
-   "to": "حقيبة خصر رجالية من الجلد البني من تومي هيلفيغر"
-  },
-  {
-   "wa_code": "BFL-43444",
-   "product_id": 31710,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Tommy Hilfiger Brown Leather Men's Waist Bag Original",
-   "to": "Tommy Hilfiger Brown Leather Men's Waist Bag"
-  },
-  {
-   "wa_code": "BFL-47620",
-   "product_id": 32228,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Watch For men With silver dial 1514147",
-   "to": "Hugo Boss Watch For men With silver dial 1514147"
-  },
-  {
-   "wa_code": "BFL-47628",
-   "product_id": 32229,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ساعة هوغو بوس الأصلية للرجال بمينا أسود 1502647",
-   "to": "ساعة هوغو بوس للرجال بمينا أسود 1502647"
-  },
-  {
-   "wa_code": "BFL-47628",
-   "product_id": 32229,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Watch For men With black dial 1502647",
-   "to": "Hugo Boss Watch For men With black dial 1502647"
-  },
-  {
-   "wa_code": "BFL-47636",
-   "product_id": 32230,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Watch For men With black dial 1514148",
-   "to": "Hugo Boss Watch For men With black dial 1514148"
-  },
-  {
-   "wa_code": "BFL-47652",
-   "product_id": 32231,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Hugo Boss Watch For men With black dial 1514153",
-   "to": "Hugo Boss Watch For men With black dial 1514153"
-  },
-  {
    "wa_code": "BFL-51918",
    "product_id": 32755,
    "field": "title",
@@ -1767,1039 +5106,22 @@
    "to": "Tommy Hilfiger Watch For Men 1792123"
   },
   {
-   "wa_code": "BFL-56734",
-   "product_id": 33031,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Yves Saint Laurent Y Eau de Parfum for men original",
-   "to": "Yves Saint Laurent Y Eau de Parfum for men"
-  },
-  {
-   "wa_code": "BFL-56738",
-   "product_id": 33032,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dior Sauvage Eau de Parfum Spray for Men ORIGINAL",
-   "to": "Dior Sauvage Eau de Parfum Spray for Men"
-  },
-  {
-   "wa_code": "BFL-56743",
-   "product_id": 33033,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dior Sauvage Eau de Parfum Spray for Men ORIGINAL",
-   "to": "Dior Sauvage Eau de Parfum Spray for Men"
-  },
-  {
-   "wa_code": "BFL-56746",
-   "product_id": 33034,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "إمبوريو أرماني - عطر Stronger With You Absolutely EDP الأصلي 100 مل",
-   "to": "إمبوريو أرماني - عطر Stronger With You Absolutely EDP 100 مل"
-  },
-  {
    "wa_code": "BFL-56746",
    "product_id": 33034,
    "field": "title",
    "locale": "en",
-   "rule": "brand cut, glued, original",
+   "rule": "brand cut, glued",
    "from": "MPORIO ARMANIStronger With You ABSOLUTELY EDP 100ml ORIGINAL",
-   "to": "EMPORIO ARMANI Stronger With You ABSOLUTELY EDP 100ml"
+   "to": "EMPORIO ARMANI Stronger With You ABSOLUTELY EDP 100ml ORIGINAL"
   },
   {
-   "wa_code": "BFL-56750",
-   "product_id": 33035,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "إمبوريو أرماني سترونغ ويذ يو للرجال الأصلي",
-   "to": "إمبوريو أرماني سترونغ ويذ يو للرجال"
-  },
-  {
-   "wa_code": "BFL-56750",
-   "product_id": 33035,
+   "wa_code": "BFL-57208",
+   "product_id": 33115,
    "field": "title",
    "locale": "en",
-   "rule": "original",
-   "from": "Emporio Armani Stronger With You FOR MEN ORIGINAL",
-   "to": "Emporio Armani Stronger With You FOR MEN"
-  },
-  {
-   "wa_code": "BFL-56755",
-   "product_id": 33036,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "إمبوريو أرماني سترونغ ويذ يو للرجال الأصلي",
-   "to": "إمبوريو أرماني سترونغ ويذ يو للرجال"
-  },
-  {
-   "wa_code": "BFL-56755",
-   "product_id": 33036,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Emporio Armani Stronger With You fragrance FOR MEN ORIGINAL",
-   "to": "Emporio Armani Stronger With You fragrance FOR MEN"
-  },
-  {
-   "wa_code": "BFL-56785",
-   "product_id": 33037,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "Yves Saint Laurent Y L'Elixir، عطر أصلي للرجال",
-   "to": "Yves Saint Laurent Y L'Elixir، عطر للرجال"
-  },
-  {
-   "wa_code": "BFL-56785",
-   "product_id": 33037,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Yves Saint Laurent Y L'Elixir, a men's fragrance original",
-   "to": "Yves Saint Laurent Y L'Elixir, a men's fragrance"
-  },
-  {
-   "wa_code": "BFL-56813",
-   "product_id": 33044,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "VERSACE Eros EDP For Men 100ml original",
-   "to": "VERSACE Eros EDP For Men 100ml"
-  },
-  {
-   "wa_code": "BFL-56823",
-   "product_id": 33046,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Versace Eros Flame Eau De Parfum For Men original",
-   "to": "Versace Eros Flame Eau De Parfum For Men"
-  },
-  {
-   "wa_code": "BFL-56827",
-   "product_id": 33047,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Versace Men's Eros Energy original",
-   "to": "Versace Men's Eros Energy"
-  },
-  {
-   "wa_code": "BFL-56832",
-   "product_id": 33048,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل الاصلي",
-   "to": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل"
-  },
-  {
-   "wa_code": "BFL-56832",
-   "product_id": 33048,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml original",
-   "to": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml"
-  },
-  {
-   "wa_code": "BFL-56836",
-   "product_id": 33049,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل الاصلي",
-   "to": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل"
-  },
-  {
-   "wa_code": "BFL-56836",
-   "product_id": 33049,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml original",
-   "to": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml"
-  },
-  {
-   "wa_code": "BFL-56843",
-   "product_id": 33050,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر كارولينا هيريرا سي إتش للرجال أو دو تواليت أصلي",
-   "to": "عطر كارولينا هيريرا سي إتش للرجال أو دو تواليت"
-  },
-  {
-   "wa_code": "BFL-56843",
-   "product_id": 33050,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Carolina Herrera CH Men Eau de Toilette original",
-   "to": "Carolina Herrera CH Men Eau de Toilette"
-  },
-  {
-   "wa_code": "BFL-56860",
-   "product_id": 33053,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Yves Saint Laurent's La Nuit de L'Homme Eau de Parfum original",
-   "to": "Yves Saint Laurent's La Nuit de L'Homme Eau de Parfum"
-  },
-  {
-   "wa_code": "BFL-56867",
-   "product_id": 33054,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر ايف سان لوران لا نوي دو لوم 100 مل الأصلي",
-   "to": "عطر ايف سان لوران لا نوي دو لوم 100 مل"
-  },
-  {
-   "wa_code": "BFL-56867",
-   "product_id": 33054,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Yves Saint Laurent La Nuit de l'Homme 100ml original",
-   "to": "Yves Saint Laurent La Nuit de l'Homme 100ml"
-  },
-  {
-   "wa_code": "BFL-56871",
-   "product_id": 33055,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "بولغاري إن بلاك للرجال، أو دو بارفان، 100 مل الأصلي",
-   "to": "بولغاري إن بلاك للرجال، أو دو بارفان، 100 مل"
-  },
-  {
-   "wa_code": "BFL-56871",
-   "product_id": 33055,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Bvlgari In Black for Men, Eau de Parfum, 100 ml original",
-   "to": "Bvlgari In Black for Men, Eau de Parfum, 100 ml"
-  },
-  {
-   "wa_code": "BFL-56876",
-   "product_id": 33056,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر بولغاري مان إكستريم أو دي تواليت 100 مل أصلي",
-   "to": "عطر بولغاري مان إكستريم أو دي تواليت 100 مل"
-  },
-  {
-   "wa_code": "BFL-56876",
-   "product_id": 33056,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Bvlgari Man Extreme Eau de Toilette 100ml original",
-   "to": "Bvlgari Man Extreme Eau de Toilette 100ml"
-  },
-  {
-   "wa_code": "BFL-56891",
-   "product_id": 33058,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان - إنفيكتوس فيكتوري أو دو بارفان 100 مل الأصلي",
-   "to": "باكو رابان - إنفيكتوس فيكتوري أو دو بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-56891",
-   "product_id": 33058,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Paco Rabanne - Invictus Victory EDP 100ml original",
-   "to": "Paco Rabanne - Invictus Victory EDP 100ml"
-  },
-  {
-   "wa_code": "BFL-56898",
-   "product_id": 33059,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر رابان انفيكتوس أكوا أو دي تواليت للرجال 100 مل أصلي",
-   "to": "عطر رابان انفيكتوس أكوا أو دي تواليت للرجال 100 مل"
-  },
-  {
-   "wa_code": "BFL-56898",
-   "product_id": 33059,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Rabanne Invictus Aqua Eau de Toilette for men 100ml original",
-   "to": "Rabanne Invictus Aqua Eau de Toilette for men 100ml"
-  },
-  {
-   "wa_code": "BFL-56901",
-   "product_id": 33060,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان انفيكتوس او دي تواليت للرجال، 100 مل أصلي",
-   "to": "باكو رابان انفيكتوس او دي تواليت للرجال، 100 مل"
-  },
-  {
-   "wa_code": "BFL-56901",
-   "product_id": 33060,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Paco Rabanne Invictus Eau De Toilette For Men, 100 ml original",
-   "to": "Paco Rabanne Invictus Eau De Toilette For Men, 100 ml"
-  },
-  {
-   "wa_code": "BFL-56904",
-   "product_id": 33061,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان انفيكتوس للرجال 100 مل - او دى تواليت 100 مل اصلى",
-   "to": "باكو رابان انفيكتوس للرجال 100 مل - او دى تواليت 100 مل"
-  },
-  {
-   "wa_code": "BFL-56904",
-   "product_id": 33061,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Paco Rabanne Invictus For Men 100ml - Eau de Toilette 100ml original",
-   "to": "Paco Rabanne Invictus For Men 100ml - Eau de Toilette 100ml"
-  },
-  {
-   "wa_code": "BFL-56912",
-   "product_id": 33063,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "Givenchy Pi Eau De Toilette For Men 100 Ml اصلي",
-   "to": "Givenchy Pi Eau De Toilette For Men 100 Ml"
-  },
-  {
-   "wa_code": "BFL-56912",
-   "product_id": 33063,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Givenchy Pi Eau de Toilette for men 100ml original",
-   "to": "Givenchy Pi Eau de Toilette for men 100ml"
-  },
-  {
-   "wa_code": "BFL-56924",
-   "product_id": 33064,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "Silver Scent Intense من Jacques Bogart، عطر رجالي أصلي أو دو تواليت 100 مل",
-   "to": "Silver Scent Intense من Jacques Bogart، عطر رجالي أو دو تواليت 100 مل"
-  },
-  {
-   "wa_code": "BFL-56924",
-   "product_id": 33064,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Silver Scent Intense by Jacques Bogart, a men's Eau de Toilette 100ml original",
-   "to": "Silver Scent Intense by Jacques Bogart, a men's Eau de Toilette 100ml"
-  },
-  {
-   "wa_code": "BFL-56927",
-   "product_id": 33065,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "مون بلان ليجند سبيريت أو دي تواليت 100 مل أصلي",
-   "to": "مون بلان ليجند سبيريت أو دي تواليت 100 مل"
-  },
-  {
-   "wa_code": "BFL-56927",
-   "product_id": 33065,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Montblanc Legend Spirit Eau de Toilette 100ml original",
-   "to": "Montblanc Legend Spirit Eau de Toilette 100ml"
-  },
-  {
-   "wa_code": "BFL-56932",
-   "product_id": 33066,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر مون بلان ليجند ريد أو دي بارفان 100 مل الأصلي",
-   "to": "عطر مون بلان ليجند ريد أو دي بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-56932",
-   "product_id": 33066,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Montblanc Legend Red Eau de Parfum 100ml original",
-   "to": "Montblanc Legend Red Eau de Parfum 100ml"
-  },
-  {
-   "wa_code": "BFL-56937",
-   "product_id": 33067,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "جان بول غوتييه WOMAN LE BEAU EDP INTENSE 125 مل الأصلي",
-   "to": "جان بول غوتييه WOMAN LE BEAU EDP INTENSE 125 مل"
-  },
-  {
-   "wa_code": "BFL-56937",
-   "product_id": 33067,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "JEAN PAUL GAULTIER WOMAN LE BEAU EDP INTENSE 125 ML original",
-   "to": "JEAN PAUL GAULTIER WOMAN LE BEAU EDP INTENSE 125 ML"
-  },
-  {
-   "wa_code": "BFL-56942",
-   "product_id": 33068,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Jean Paul Gaultier Le Male Elixir Absolu, a men's fragrance 125ml original",
-   "to": "Jean Paul Gaultier Le Male Elixir Absolu, a men's fragrance 125ml"
-  },
-  {
-   "wa_code": "BFL-56948",
-   "product_id": 33069,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان 1 مليون للرجال 3.4 أونصة 100 مل ماء تواليت بخاخ أصلي",
-   "to": "باكو رابان 1 مليون للرجال 3.4 أونصة 100 مل ماء تواليت بخاخ"
-  },
-  {
-   "wa_code": "BFL-56948",
-   "product_id": 33069,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Paco rabanne 1 million for men 3.4 oz 100 ml edt spray original",
-   "to": "Paco rabanne 1 million for men 3.4 oz 100 ml edt spray"
-  },
-  {
-   "wa_code": "BFL-56952",
-   "product_id": 33070,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر دافيدوف كول ووتر (رجالي) 125 مل الأصلي",
-   "to": "عطر دافيدوف كول ووتر (رجالي) 125 مل"
-  },
-  {
-   "wa_code": "BFL-56952",
-   "product_id": 33070,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Davidoff Cool Water (M) Edt 125Ml original",
-   "to": "Davidoff Cool Water (M) Edt 125Ml"
-  },
-  {
-   "wa_code": "BFL-56955",
-   "product_id": 33071,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Carolina herrera 212 vip black edp m 100 ml original",
-   "to": "Carolina herrera 212 vip black edp m 100 ml"
-  },
-  {
-   "wa_code": "BFL-56957",
-   "product_id": 33072,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "كارولينا هيريرا 212 في آي بي بلاك أو دي بارفان 100 مل أصلي",
-   "to": "كارولينا هيريرا 212 في آي بي بلاك أو دي بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-56957",
-   "product_id": 33072,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Carolina herrera 212 vip black edp m 100 ml original",
-   "to": "Carolina herrera 212 vip black edp m 100 ml"
-  },
-  {
-   "wa_code": "BFL-56960",
-   "product_id": 33073,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر سو سكاندال! أو دو بارفان نسائي (٥٠ مل) أصلي",
-   "to": "عطر سو سكاندال! أو دو بارفان نسائي (٥٠ مل)"
-  },
-  {
-   "wa_code": "BFL-56960",
-   "product_id": 33073,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "So Scandal! Eau de Parfum Women Perfume (50ml) original",
-   "to": "So Scandal! Eau de Parfum Women Perfume (50ml)"
-  },
-  {
-   "wa_code": "BFL-56976",
-   "product_id": 33074,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dolce & Gabbana The One Royal Night Eau de Parfum, an oriental woody fragrance for men original",
-   "to": "Dolce & Gabbana The One Royal Night Eau de Parfum, an oriental woody fragrance for men"
-  },
-  {
-   "wa_code": "BFL-56979",
-   "product_id": 33075,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر دولتشي آند غابانا ذا ون ميستيريوس نايت الأصلي",
-   "to": "عطر دولتشي آند غابانا ذا ون ميستيريوس نايت"
-  },
-  {
-   "wa_code": "BFL-56979",
-   "product_id": 33075,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dolce & Gabbana The One Mysterious Night Eau de Parfum original",
-   "to": "Dolce & Gabbana The One Mysterious Night Eau de Parfum"
-  },
-  {
-   "wa_code": "BFL-56982",
-   "product_id": 33076,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "دولتشي آند غابانا ذا ون إكسكلوسيف إيديشن أو دي بارفان 100 مل أصلي",
-   "to": "دولتشي آند غابانا ذا ون إكسكلوسيف إيديشن أو دي بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-56982",
-   "product_id": 33076,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dolce&Gabbana The One Exclusive Edition Eau de Parfum 100ml original",
-   "to": "Dolce&Gabbana The One Exclusive Edition Eau de Parfum 100ml"
-  },
-  {
-   "wa_code": "BFL-56986",
-   "product_id": 33077,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر بولغاري مان وود إيسنس أو دو بارفيوم، 100 مل أصلي",
-   "to": "عطر بولغاري مان وود إيسنس أو دو بارفيوم، 100 مل"
-  },
-  {
-   "wa_code": "BFL-56986",
-   "product_id": 33077,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Bvlgari Man Wood Essence Eau de Parfum.100ml original",
-   "to": "Bvlgari Man Wood Essence Eau de Parfum.100ml"
-  },
-  {
-   "wa_code": "BFL-56990",
-   "product_id": 33078,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر جان بول غوتييه سكاندال لو بارفان أصلي 100 مل",
-   "to": "عطر جان بول غوتييه سكاندال لو بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-56990",
-   "product_id": 33078,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Jean Paul Gaultier Scandal Le Parfum Edp 100Ml original",
-   "to": "Jean Paul Gaultier Scandal Le Parfum Edp 100Ml"
-  },
-  {
-   "wa_code": "BFL-56994",
-   "product_id": 33079,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "فالنتينو بورن إن روما أومو أو دي تواليت 100 مل أصلي",
-   "to": "فالنتينو بورن إن روما أومو أو دي تواليت 100 مل"
-  },
-  {
-   "wa_code": "BFL-56994",
-   "product_id": 33079,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Valentino Born in Roma Uomo Eau de Toilette 100ml original",
-   "to": "Valentino Born in Roma Uomo Eau de Toilette 100ml"
-  },
-  {
-   "wa_code": "BFL-56998",
-   "product_id": 33080,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان بيور اكس اس للرجال، أو دو تواليت - 100 مل أصلي",
-   "to": "باكو رابان بيور اكس اس للرجال، أو دو تواليت - 100 مل"
-  },
-  {
-   "wa_code": "BFL-56998",
-   "product_id": 33080,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Paco Rabanne Pure XS for Men, Eau de Toilette - 100ml original",
-   "to": "Paco Rabanne Pure XS for Men, Eau de Toilette - 100ml"
-  },
-  {
-   "wa_code": "BFL-57005",
-   "product_id": 33081,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر أزارو وانتد باي نايت للرجال - أو دي بارفان، 100 مل اصلي",
-   "to": "عطر أزارو وانتد باي نايت للرجال - أو دي بارفان، 100 مل"
-  },
-  {
-   "wa_code": "BFL-57005",
-   "product_id": 33081,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Azzaro Wanted By Night for Men Eau de Parfum 100ml original",
-   "to": "Azzaro Wanted By Night for Men Eau de Parfum 100ml"
-  },
-  {
-   "wa_code": "BFL-57007",
-   "product_id": 33082,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر أزارو وانتد أو دو تواليت للرجال 100 مل أصلي",
-   "to": "عطر أزارو وانتد أو دو تواليت للرجال 100 مل"
-  },
-  {
-   "wa_code": "BFL-57007",
-   "product_id": 33082,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "AZZARO WANTED EAU DE TOILETTE SPRAY FOR MEN 100ml original",
-   "to": "AZZARO WANTED EAU DE TOILETTE SPRAY FOR MEN 100ml"
-  },
-  {
-   "wa_code": "BFL-57016",
-   "product_id": 33085,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "مونت بلانك إمبليم أو دي تواليت سبراي للرجال - 100 مل أصلي",
-   "to": "مونت بلانك إمبليم أو دي تواليت سبراي للرجال - 100 مل"
-  },
-  {
-   "wa_code": "BFL-57016",
-   "product_id": 33085,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Mont Blanc Emblem Eau de Toilette Spray for Men-100 ML original",
-   "to": "Mont Blanc Emblem Eau de Toilette Spray for Men-100 ML"
-  },
-  {
-   "wa_code": "BFL-57020",
-   "product_id": 33086,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ليجند من مونت بلانك للرجال، أو دو بارفان - 100 مل أصلي",
-   "to": "ليجند من مونت بلانك للرجال، أو دو بارفان - 100 مل"
-  },
-  {
-   "wa_code": "BFL-57020",
-   "product_id": 33086,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Legend by mont blanc for men , eau de parfum - 100ml original",
-   "to": "Legend by mont blanc for men , eau de parfum - 100ml"
-  },
-  {
-   "wa_code": "BFL-57026",
-   "product_id": 33088,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dolce & Gabbana Pour Homme FOR MEN EDT ,125 ML original",
-   "to": "Dolce & Gabbana Pour Homme FOR MEN EDT ,125 ML"
-  },
-  {
-   "wa_code": "BFL-57029",
-   "product_id": 33089,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Born In Roma Intense By Valentino Uomo For Women EDP 100 ML original",
-   "to": "Born In Roma Intense By Valentino Uomo For Women EDP 100 ML"
-  },
-  {
-   "wa_code": "BFL-57033",
-   "product_id": 33090,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "كارولينا هيريرا 212 سيكسي (رجال) أو دي تواليت 100 مل أصلي",
-   "to": "كارولينا هيريرا 212 سيكسي (رجال) أو دي تواليت 100 مل"
-  },
-  {
-   "wa_code": "BFL-57033",
-   "product_id": 33090,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "CAROLINA HERRERA 212 SEXY (M) EDT 100ML original",
-   "to": "CAROLINA HERRERA 212 SEXY (M) EDT 100ML"
-  },
-  {
-   "wa_code": "BFL-57036",
-   "product_id": 33091,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "كارولينا هيريرا 212 VIP للرجال - أو دو تواليت، 100 مل أصلي",
-   "to": "كارولينا هيريرا 212 VIP للرجال - أو دو تواليت، 100 مل"
-  },
-  {
-   "wa_code": "BFL-57036",
-   "product_id": 33091,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "CAROLINA HERRERA 212 VIP Men for Men - Eau de Toilette, 100ml original",
-   "to": "CAROLINA HERRERA 212 VIP Men for Men - Eau de Toilette, 100ml"
-  },
-  {
-   "wa_code": "BFL-57045",
-   "product_id": 33092,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر ديور هوم أو دي تواليت للرجال 100 مل أصلي",
-   "to": "عطر ديور هوم أو دي تواليت للرجال 100 مل"
-  },
-  {
-   "wa_code": "BFL-57045",
-   "product_id": 33092,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dior Homme Eau de Toilette fragrance for men 100ml original",
-   "to": "Dior Homme Eau de Toilette fragrance for men 100ml"
-  },
-  {
-   "wa_code": "BFL-57049",
-   "product_id": 33093,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ديور فهرنهايت أو دي تواليت 100 مل عطر رجالي أصلي",
-   "to": "ديور فهرنهايت أو دي تواليت 100 مل عطر رجالي"
-  },
-  {
-   "wa_code": "BFL-57049",
-   "product_id": 33093,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "DIOR Fahrenheit Eau de Toilette 100ml Men's Fragrance original",
-   "to": "DIOR Fahrenheit Eau de Toilette 100ml Men's Fragrance"
-  },
-  {
-   "wa_code": "BFL-57061",
-   "product_id": 33095,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر دانهيل ديزاير فور مان أو دو تواليت (EDT) الأصلي",
-   "to": "عطر دانهيل ديزاير فور مان أو دو تواليت (EDT)"
-  },
-  {
-   "wa_code": "BFL-57061",
-   "product_id": 33095,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dunhill Desire for a Man Eau de Toilette (EDT) spray ORIGINAL",
-   "to": "Dunhill Desire for a Man Eau de Toilette (EDT) spray"
-  },
-  {
-   "wa_code": "BFL-57065",
-   "product_id": 33096,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ديور ديور هوم إنتنس للرجال أو دو بارفان 100 مل أصلي",
-   "to": "ديور ديور هوم إنتنس للرجال أو دو بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-57065",
-   "product_id": 33096,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Dior Dior Homme Intense For Him EDP 100ml ORIGINAL",
-   "to": "Dior Dior Homme Intense For Him EDP 100ml"
-  },
-  {
-   "wa_code": "BFL-57070",
-   "product_id": 33097,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان مليون جولد (M) أو دو بارفان مكثف 100 مل أصلي",
-   "to": "باكو رابان مليون جولد (M) أو دو بارفان مكثف 100 مل"
-  },
-  {
-   "wa_code": "BFL-57070",
-   "product_id": 33097,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "PACO RABANNE MILLION GOLD (M) EDP INTENSE 100ML ORIGINAL",
-   "to": "PACO RABANNE MILLION GOLD (M) EDP INTENSE 100ML"
-  },
-  {
-   "wa_code": "BFL-57073",
-   "product_id": 33098,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "paco rabanne 1 Million Lucky for Men - Eau de Toilette, 100 ml ORIGINAL",
-   "to": "paco rabanne 1 Million Lucky for Men - Eau de Toilette, 100 ml"
-  },
-  {
-   "wa_code": "BFL-57076",
-   "product_id": 33099,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان ون مليون رويال (M) بارفان 100 مل أصلي",
-   "to": "باكو رابان ون مليون رويال (M) بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-57076",
-   "product_id": 33099,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Paco Rabanne 1 Million Royal (M) Parfum 100Ml ORIGINAL",
-   "to": "Paco Rabanne 1 Million Royal (M) Parfum 100Ml"
-  },
-  {
-   "wa_code": "BFL-57080",
-   "product_id": 33100,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان عطر ون مليون إليكسير انتنس الأصلي 100 مل",
-   "to": "باكو رابان عطر ون مليون إليكسير انتنس 100 مل"
-  },
-  {
-   "wa_code": "BFL-57080",
-   "product_id": 33100,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Paco rabanne one million elixir parfum intense 100 ml ORIGINAL",
-   "to": "Paco rabanne one million elixir parfum intense 100 ml"
-  },
-  {
-   "wa_code": "BFL-57083",
-   "product_id": 33101,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان ون مليون جولدن عود (رجال) عطر مكثف 100 مل أصلي",
-   "to": "باكو رابان ون مليون جولدن عود (رجال) عطر مكثف 100 مل"
-  },
-  {
-   "wa_code": "BFL-57083",
-   "product_id": 33101,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "PACO RABANNE 1 MILLION GOLDEN OUD (M) PARFUM INTENSE 100ML ORIGINAL",
-   "to": "PACO RABANNE 1 MILLION GOLDEN OUD (M) PARFUM INTENSE 100ML"
-  },
-  {
-   "wa_code": "BFL-57087",
-   "product_id": 33102,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "كول ووتر إنتنس من دافيدوف، بخاخ أو دو برفوم، 4.2 أونصة للرجال، 125مل، أصلي",
-   "to": "كول ووتر إنتنس من دافيدوف، بخاخ أو دو برفوم، 4.2 أونصة للرجال، 125مل،"
-  },
-  {
-   "wa_code": "BFL-57087",
-   "product_id": 33102,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Cool Water Intense by Davidoff Eau De Parfum Spray 4.2 oz for Men 125ML ORIGINAL",
-   "to": "Cool Water Intense by Davidoff Eau De Parfum Spray 4.2 oz for Men 125ML"
-  },
-  {
-   "wa_code": "BFL-57091",
-   "product_id": 33103,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "جورجيو أرماني كود بروفومو (M) EDP 110ML الأصلي",
-   "to": "جورجيو أرماني كود بروفومو (M) EDP 110ML"
-  },
-  {
-   "wa_code": "BFL-57091",
-   "product_id": 33103,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "GIORGIO ARMANI CODE PROFUMO (M) EDP 110ML ORIGINAL",
-   "to": "GIORGIO ARMANI CODE PROFUMO (M) EDP 110ML"
-  },
-  {
-   "wa_code": "BFL-57096",
-   "product_id": 33104,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "جنتلمان أو دو تواليت للرجال 100 مل أصلي",
-   "to": "جنتلمان أو دو تواليت للرجال 100 مل"
-  },
-  {
-   "wa_code": "BFL-57096",
-   "product_id": 33104,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Gentleman Eau De Toilette For Men 100ml ORIGINAL",
-   "to": "Gentleman Eau De Toilette For Men 100ml"
-  },
-  {
-   "wa_code": "BFL-57099",
-   "product_id": 33105,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "عطر جنتلمان سوسايتي أو دو بارفان 100 مل أصلي",
-   "to": "عطر جنتلمان سوسايتي أو دو بارفان 100 مل"
-  },
-  {
-   "wa_code": "BFL-57099",
-   "product_id": 33105,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "GENTLEMAN SOCIETY EAU DE PARFUM 100ML ORIGINAL",
-   "to": "GENTLEMAN SOCIETY EAU DE PARFUM 100ML"
-  },
-  {
-   "wa_code": "BFL-57104",
-   "product_id": 33106,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "باكو رابان جرين (م) أو دو تواليت 100 مل للرجال الأصلي",
-   "to": "باكو رابان جرين (م) أو دو تواليت 100 مل للرجال"
-  },
-  {
-   "wa_code": "BFL-57104",
-   "product_id": 33106,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "PACO RABANNE GREEN (M) EDT 100ML FOR MEN ORIGINAL",
-   "to": "PACO RABANNE GREEN (M) EDT 100ML FOR MEN"
-  },
-  {
-   "wa_code": "BFL-57107",
-   "product_id": 33107,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "كارولينا هيريرا 212 للرجال إن واي سي أو دو تواليت كولونيا بخاخ 3.3 أونصة 100 مل أصلي",
-   "to": "كارولينا هيريرا 212 للرجال إن واي سي أو دو تواليت كولونيا بخاخ 3.3 أونصة 100 مل"
-  },
-  {
-   "wa_code": "BFL-57107",
-   "product_id": 33107,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Carolina Herrera 212 Men NYC Eau de Toilette Cologne Spray 3.3 oz 100 ml ORIGINAL",
-   "to": "Carolina Herrera 212 Men NYC Eau de Toilette Cologne Spray 3.3 oz 100 ml"
-  },
-  {
-   "wa_code": "BFL-57121",
-   "product_id": 33108,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "إمبوريو أرماني سترونغِر ويذ يو من جورجيو أرماني للرجال - أو دو تواليت أصلي",
-   "to": "إمبوريو أرماني سترونغِر ويذ يو من جورجيو أرماني للرجال - أو دو تواليت"
-  },
-  {
-   "wa_code": "BFL-57121",
-   "product_id": 33108,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Emporio Armani Stronger with You by Giorgio Armani for Men - Eau de Toilette ORIGINAL",
-   "to": "Emporio Armani Stronger with You by Giorgio Armani for Men - Eau de Toilette"
-  },
-  {
-   "wa_code": "BFL-57124",
-   "product_id": 33109,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "جورجيو أرماني سترونجر ويذ يو أوم أو دو تواليت - 100 مل أصلي",
-   "to": "جورجيو أرماني سترونجر ويذ يو أوم أو دو تواليت - 100 مل"
-  },
-  {
-   "wa_code": "BFL-57124",
-   "product_id": 33109,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Giorgio Armani Stronger With You Homme Eau de Toilette - 100ml ORIGINAL",
-   "to": "Giorgio Armani Stronger With You Homme Eau de Toilette - 100ml"
+   "rule": "stray end",
+   "from": "Tommy Hilfiger Men's Essential Backpack,",
+   "to": "Tommy Hilfiger Men's Essential Backpack"
   },
   {
    "wa_code": "BFL-57796",
@@ -2811,40 +5133,13 @@
    "to": "FOSSIL Men's Townsman Analog Watch ME3062 - 45 mm - Black"
   },
   {
-   "wa_code": "BFL-57797",
-   "product_id": 33172,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ساعة فوسيل الأصلية للرجال إيفانستون BQ2621",
-   "to": "ساعة فوسيل للرجال إيفانستون BQ2621"
-  },
-  {
-   "wa_code": "BFL-57797",
-   "product_id": 33172,
+   "wa_code": "BFL-57804",
+   "product_id": 33174,
    "field": "title",
    "locale": "en",
-   "rule": "original",
-   "from": "Original Fossil Men’s Watch Evanston BQ2621",
-   "to": "Fossil Men’s Watch Evanston BQ2621"
-  },
-  {
-   "wa_code": "BFL-57800",
-   "product_id": 33173,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ساعة فوسيل الأصلية للرجال إيفانستون BQ2620",
-   "to": "ساعة فوسيل للرجال إيفانستون BQ2620"
-  },
-  {
-   "wa_code": "BFL-57800",
-   "product_id": 33173,
-   "field": "title",
-   "locale": "en",
-   "rule": "original",
-   "from": "Original Fossil Men’s Watch Evanston BQ2620",
-   "to": "Fossil Men’s Watch Evanston BQ2620"
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792130",
+   "to": "Tommy Hilfiger Watch For Men 1792130"
   },
   {
    "wa_code": "BFL-58010",
@@ -2872,6 +5167,15 @@
    "rule": "glued",
    "from": "GUESSWomen's Shimmer Water Resistant GW0769L1",
    "to": "GUESS Women's Shimmer Water Resistant GW0769L1"
+  },
+  {
+   "wa_code": "BFL-58161",
+   "product_id": 33241,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710646",
+   "to": "Tommy Hilfiger Watch For Men 1710646"
   },
   {
    "wa_code": "BFL-58201",
@@ -2937,31 +5241,76 @@
    "to": "FOSSIL Women's Watch FS6121"
   },
   {
+   "wa_code": "BFL-59131",
+   "product_id": 33372,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 17921561",
+   "to": "Tommy Hilfiger Watch For Men 17921561"
+  },
+  {
+   "wa_code": "BFL-59149",
+   "product_id": 33373,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1710622",
+   "to": "Tommy Hilfiger Watch For Men 1710622"
+  },
+  {
+   "wa_code": "BFL-59348",
+   "product_id": 33403,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792081",
+   "to": "Tommy Hilfiger Watch For Men 1792081"
+  },
+  {
    "wa_code": "BFL-59360",
    "product_id": 33406,
    "field": "title",
    "locale": "en",
-   "rule": "glued",
+   "rule": "glued, HIlfiger",
    "from": "Tommy HIlfiger Watch For Men1792022",
-   "to": "Tommy HIlfiger Watch For Men 1792022"
+   "to": "Tommy Hilfiger Watch For Men 1792022"
   },
   {
-   "wa_code": "BFL-60430",
-   "product_id": 33513,
-   "field": "title",
-   "locale": "ar",
-   "rule": "original",
-   "from": "ساعة فوسيل الأصلية للنساء ES5220",
-   "to": "ساعة فوسيل للنساء ES5220"
-  },
-  {
-   "wa_code": "BFL-60430",
-   "product_id": 33513,
+   "wa_code": "BFL-59378",
+   "product_id": 33408,
    "field": "title",
    "locale": "en",
-   "rule": "original",
-   "from": "Original Fossil Watch For Women ES5220",
-   "to": "Fossil Watch For Women ES5220"
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1792061",
+   "to": "Tommy Hilfiger Watch For Men 1792061"
+  },
+  {
+   "wa_code": "BFL-59401",
+   "product_id": 33409,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For Men 1791967",
+   "to": "Tommy Hilfiger Watch For Men 1791967"
+  },
+  {
+   "wa_code": "BFL-59976",
+   "product_id": 33466,
+   "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "Lacoste Men's Arthor Jewelry Stainless Steel Adjustable Bracelet,",
+   "to": "Lacoste Men's Arthor Jewelry Stainless Steel Adjustable Bracelet"
+  },
+  {
+   "wa_code": "BFL-59976",
+   "product_id": 33466,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray end",
+   "from": "Lacoste Men's Arthor Jewelry Stainless Steel Adjustable Bracelet,",
+   "to": "Lacoste Men's Arthor Jewelry Stainless Steel Adjustable Bracelet"
   }
  ]
 }
