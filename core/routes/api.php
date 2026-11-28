@@ -22,6 +22,7 @@ use App\Http\Controllers\V2\CampaignController;
 use App\Http\Controllers\V2\CartController;
 use App\Http\Controllers\V2\CartReminderController;
 use App\Http\Controllers\V2\CategoryController;
+use App\Http\Controllers\V2\EventController;
 use App\Http\Controllers\V2\HomeController;
 use App\Http\Controllers\V2\MenuController;
 use App\Http\Controllers\V2\MetaController;
@@ -87,6 +88,10 @@ Route::prefix('v2/{storefront}')->middleware('storefront')->where(['storefront' 
     // THE 404 MONITOR (SEO Phase 1, 2026-11-14): a shop's SERVER reports a page it answered 404 for — refused without the
     // storefront server key, so no browser can write the dashboard's list (NotFoundController).
     Route::post('not-found', [NotFoundController::class, 'store']);
+    // TIKTOK'S BROWSER-MOMENT EVENTS (2026-11-28, M2): the product page's ViewContent and the checkout's InitiateCheckout,
+    // sent by Watchizer's pixels.js with a beacon; core prices and queues them (EventController). Throttled per address
+    // and in all (`tiktok-events`). Under /api/v2/, so the API host's allow-list is unchanged.
+    Route::post('events', [EventController::class, 'store'])->middleware('throttle:tiktok-events');
     // VERIFIED REVIEWS (SEO Phase 5, 2026-11-14): the products behind a review link of THIS shop, and a review saved
     // pending for the team's approval (ReviewController). Throttled per address like the old rating form (`rating`).
     Route::get('reviews/request/{token}', [ReviewController::class, 'request'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:wheel-spin');

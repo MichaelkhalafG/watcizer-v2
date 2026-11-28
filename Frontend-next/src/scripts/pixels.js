@@ -4,6 +4,10 @@
 // call and the env key it read (NEXT_PUBLIC_TIKTOK_PIXEL_ID). It cost about 0.9 s of main-thread time per visit on a
 // throttled phone for a pixel nobody bought ads on. Meta and the Conversions API are unchanged.
 //
+// 2026-11-28 (Michael's M2): TikTok's ViewContent and InitiateCheckout come back WITHOUT the pixel - one beacon to core
+// from inside trackViewContent and trackInitiateCheckout, Watchizer only (tiktokBeacon below); core sends TikTok its
+// Events API from the server, as it does CompletePayment and AddToCart.
+//
 // Both globals are bootstrapped in app/analytics.jsx, which also fires PageView on
 // every route change, and each is rendered only when ITS id is configured (env.js) — a
 // storefront with no ids loads no script and sends nothing, and the helpers below are
@@ -57,7 +61,8 @@
 // A reload of the confirmation page, or opening it again in a new tab, must not count a
 // second sale: the order numbers already reported are PERSISTED (wz_fb_purchased), not held
 // in a Set that dies with the page.
-import { GA4_MEASUREMENT_ID, META_PIXEL_IDS } from '../lib/env'
+import { API_BASE, GA4_MEASUREMENT_ID, META_PIXEL_IDS, STOREFRONT_CODE } from '../lib/env'
+import { ttclidField } from '../lib/ttclid'
 
 const CURRENCY = 'EGP'
 
@@ -105,6 +110,30 @@ const ga = (event, params) => {
 
 const money = (v) => Math.round((Number(v) || 0) * 100) / 100
 
+// ── TikTok's Events API: the browser's two moments (2026-11-28, Michael's M2) ─────────────────────────────────
+// No TikTok script runs in the browser (2026-11-14). The product page and the checkout are the two moments no request
+// reaches core, so they tell core with ONE beacon each: navigator.sendBeacon (text/plain - no preflight - never
+// awaited, nothing read back), else a keepalive fetch, also not awaited. Watchizer only; nothing on Brand Fashion. The
+// body is the product id(s) and quantities, the click id the landing URL carried (ttclid.js) and the page's path: core
+// prices the products itself, refuses anything else and decides whether to send (TikTokEvents::browserEvent).
+const TIKTOK_LINES = 20 // core's limits: 20 lines, 10 of one product
+const TIKTOK_QUANTITY = 10
+const tiktokBeacon = (event, fields) => {
+  if (STOREFRONT_CODE !== 'watchizer' || typeof window === 'undefined' || !API_BASE) return
+  try {
+    const body = JSON.stringify({ event, ...fields, ...ttclidField(), path: window.location?.pathname || '/' })
+    const url = `${API_BASE}/v2/${STOREFRONT_CODE}/events`
+    const nav = typeof navigator === 'undefined' ? null : navigator
+    if (nav && typeof nav.sendBeacon === 'function' && nav.sendBeacon(url, body)) return
+    if (typeof fetch === 'function') {
+      fetch(url, { method: 'POST', body, keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' } }).catch(() => {})
+    }
+  } catch {
+    // nothing a beacon does may break the page
+  }
+}
+const catalogueId = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null)
+
 // A GA4 item (the recommended-event shape): item_id or item_name is required, both are sent
 // when known; price is the UNIT price. `contents` everywhere in this file is
 // [{ id, name, quantity, price }].
@@ -120,8 +149,9 @@ export const gaItem = (c, index) => ({
 })
 const gaItems = (contents) => contents.filter((c) => c.id != null || c.name).map((c) => gaItem(c))
 
-// PDP viewed (product or offer). `value` is the unit price the shopper sees.
-export const trackViewContent = ({ id, name, value }) => {
+// PDP viewed (product or offer). `value` is the unit price the shopper sees. `productId` is the CATALOGUE product id
+// (not the content id, not an offer's): TikTok's ViewContent goes only for a product.
+export const trackViewContent = ({ id, name, value, productId = null }) => {
   const v = money(value)
   const cid = id != null ? [String(id)] : []
   fb('ViewContent', {
@@ -136,6 +166,8 @@ export const trackViewContent = ({ id, name, value }) => {
     value: v,
     items: gaItems([{ id, name, price: v, quantity: 1 }]),
   })
+  const pid = catalogueId(productId)
+  if (pid) tiktokBeacon('ViewContent', { product_id: pid })
 }
 
 // A result set shown on the listing (the page, the sort, the filters) — GA4 only, the first
@@ -197,8 +229,9 @@ export const trackViewCart = ({ value, contents = [] }) => {
 
 // Checkout started — the shopper has reached the checkout page with something in
 // the cart. `value` is the MERCHANDISE subtotal: shipping is not known until a
-// governorate is chosen, and it is not merchandise value in any case.
-export const trackInitiateCheckout = ({ value, contents = [], coupon = null }) => {
+// governorate is chosen, and it is not merchandise value in any case. `lines` ([{ product_id, quantity }], the catalogue's
+// products only) is what TikTok's InitiateCheckout is built from, priced by core.
+export const trackInitiateCheckout = ({ value, contents = [], coupon = null, lines = [] }) => {
   const v = money(value)
   const numItems = contents.reduce((sum, c) => sum + (Number(c.quantity) || 0), 0)
   fb('InitiateCheckout', {
@@ -217,6 +250,11 @@ export const trackInitiateCheckout = ({ value, contents = [], coupon = null }) =
     ...(coupon ? { coupon: String(coupon) } : {}),
     items: gaItems(contents),
   })
+  const tt = lines
+    .map((l) => ({ product_id: catalogueId(l?.product_id), quantity: Math.min(TIKTOK_QUANTITY, Math.max(1, Math.trunc(Number(l?.quantity) || 1))) }))
+    .filter((l) => l.product_id)
+    .slice(0, TIKTOK_LINES)
+  if (tt.length) tiktokBeacon('InitiateCheckout', { lines: tt })
 }
 
 // ── Purchase ─────────────────────────────────────────────────────────────────

@@ -239,3 +239,59 @@ describe('no TikTok anywhere (2026-11-14)', () => {
     expect(hits).toEqual([])
   })
 })
+
+describe("TikTok's two browser moments go to core as one beacon each, Watchizer only (2026-11-28, M2)", () => {
+  // the shop's code and the API base are read at import: load() with them stubbed, a sendBeacon spy on navigator
+  async function loadShop(code, { beacon = true } = {}) {
+    vi.stubEnv('NEXT_PUBLIC_STOREFRONT_CODE', code)
+    vi.stubEnv('NEXT_PUBLIC_API_BASE', 'https://api.example.test/api')
+    const sendBeacon = vi.fn(() => beacon)
+    const fetchSpy = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })))
+    vi.stubGlobal('navigator', { sendBeacon })
+    vi.stubGlobal('fetch', fetchSpy)
+    const loaded = await load()
+    globalThis.window.location = { pathname: '/ar/product/some-watch' }
+    globalThis.window.localStorage = localStorageStub // ttclid.js reads window.localStorage
+    return { ...loaded, sendBeacon, fetchSpy }
+  }
+  afterEach(() => vi.unstubAllGlobals())
+  const sent = (spy, i = 0) => ({ url: spy.mock.calls[i][0], body: JSON.parse(spy.mock.calls[i][1]) })
+
+  it('ViewContent: the product id and the path, never the value; nothing for an offer', async () => {
+    const { px, sendBeacon, fetchSpy, track } = await loadShop('watchizer')
+    px.trackViewContent({ id: 77, name: 'A', value: 10, productId: 77 })
+    px.trackViewContent({ id: 5, name: 'An offer', value: 10 })
+    expect(sendBeacon).toHaveBeenCalledTimes(1)
+    expect(sent(sendBeacon)).toEqual({ url: 'https://api.example.test/api/v2/watchizer/events', body: { event: 'ViewContent', product_id: 77, path: '/ar/product/some-watch' } })
+    expect(typeof sendBeacon.mock.calls[0][1]).toBe('string') // a string: text/plain, no preflight
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(track).not.toHaveBeenCalled()
+  })
+
+  it('InitiateCheckout: the catalogue lines, within core limits, with the click id the landing kept', async () => {
+    const { px, sendBeacon } = await loadShop('watchizer')
+    store.set('wz_ttclid', JSON.stringify({ id: 'E.C.P.abc123-XYZ_9', at: Date.now() }))
+    const lines = [{ product_id: 7, quantity: 2 }, { product_id: null, quantity: 1 }, { product_id: 8, quantity: 40 }]
+    px.trackInitiateCheckout({ value: 10, contents: [{ id: 7, quantity: 2, price: 5 }], lines })
+    expect(sent(sendBeacon).body).toEqual({ event: 'InitiateCheckout', lines: [{ product_id: 7, quantity: 2 }, { product_id: 8, quantity: 10 }], ttclid: 'E.C.P.abc123-XYZ_9', path: '/ar/product/some-watch' })
+    px.trackInitiateCheckout({ value: 10, contents: [] })
+    expect(sendBeacon).toHaveBeenCalledTimes(1) // no lines: no beacon
+  })
+
+  it('falls back to a keepalive fetch, never awaited, and never throws', async () => {
+    const { px, sendBeacon, fetchSpy } = await loadShop('watchizer', { beacon: false })
+    expect(px.trackViewContent({ id: 3, name: 'A', value: 1, productId: 3 })).toBeUndefined()
+    expect(sendBeacon).toHaveBeenCalledTimes(1)
+    expect(fetchSpy).toHaveBeenCalledWith('https://api.example.test/api/v2/watchizer/events', expect.objectContaining({ method: 'POST', keepalive: true, credentials: 'omit' }))
+    fetchSpy.mockImplementation(() => { throw new Error('offline') })
+    expect(() => px.trackViewContent({ id: 4, name: 'A', value: 1, productId: 4 })).not.toThrow()
+  })
+
+  it('sends nothing on Brand Fashion', async () => {
+    const { px, sendBeacon, fetchSpy } = await loadShop('brandfashion')
+    px.trackViewContent({ id: 77, name: 'A', value: 10, productId: 77 })
+    px.trackInitiateCheckout({ value: 10, contents: [], lines: [{ product_id: 7, quantity: 1 }] })
+    expect(sendBeacon).not.toHaveBeenCalled()
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Analytics;
 
+use App\Domain\Campaigns\CampaignPrices;
 use App\Domain\Orders\OrderCustomer;
 use App\Storefront\ContentIds;
+use App\Storefront\ProductCards;
 use App\Support\Coerce;
 use App\Transform\Row;
 use Illuminate\Http\Client\ConnectionException;
@@ -28,8 +30,12 @@ use Throwable;
  *                    and ttclid exist only in that request — and becomes `pending` when paid().
  *   AddToCart        the v2 cart's POST/PATCH, after the server confirms an INCREASE, with the delta (the browser
  *                    event's own rule, Frontend-next cartStore).
- * ViewContent and InitiateCheckout reach core in no request (the product page is rendered by the Next server, the
- * checkout page asks nothing until the order): not reported — a decision for Michael (28 Nov).
+ *   ViewContent      the product page's own call (28 Nov, Michael's M2 (a)): Watchizer's pixels.js sends the product
+ *   InitiateCheckout id, or the checkout's lines, to POST /api/v2/{storefront}/events with navigator.sendBeacon - never
+ *                    awaited, nothing else added to the page. browserEvent() below: core prices the products itself (a
+ *                    browser cannot set a value), refuses anything that is not a product on sale on Watchizer, and
+ *                    queues ONE row per visitor, product(s) and half hour (the dedupe key), under a cap on the rows
+ *                    waiting; the route has its own limiter per address and in all (`tiktok-events`).
  *
  * ── The discipline: MetaConversions', on its own channel ──────────────────────────────────────
  *  - QUEUED only, in the request (integration_outbox, channel `tiktok`), and never allowed to fail it: every queue is
@@ -39,7 +45,8 @@ use Throwable;
  *    is `purchase-{order number}`, Meta's, so a browser event added one day could deduplicate against it.
  *  - The customer data is Meta's and nothing more, in TikTok's fields: email, phone (E.164) and external_id hashed
  *    (trimmed, lower-cased, SHA-256) at QUEUE time, so the outbox never holds a raw e-mail or phone; ip, user agent and
- *    ttclid as they came. AddToCart carries no customer data (Meta's browser AddToCart has none).
+ *    ttclid as they came. AddToCart, ViewContent and InitiateCheckout carry no customer data: the ip, the user agent
+ *    and the ttclid only (Meta's browser events have no customer data either).
  *  - WATCHIZER ONLY: an order or cart of any other storefront queues nothing. No token or no pixel: nothing is queued.
  *  - The test event code is applied at SEND time; a token TikTok rejects fails the row at once, naming the token.
  */
@@ -50,6 +57,28 @@ final class TikTokEvents
     public const EVENT_PURCHASE = 'order.complete_payment';
 
     public const EVENT_ADD_TO_CART = 'cart.add_to_cart';
+
+    public const EVENT_VIEW_CONTENT = 'page.view_content';
+
+    public const EVENT_INITIATE_CHECKOUT = 'checkout.initiate_checkout';
+
+    /**
+     * the browser's two events: the dedupe key's prefix and the outbox event of each
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const BROWSER_EVENTS = ['ViewContent' => ['vc', self::EVENT_VIEW_CONTENT], 'InitiateCheckout' => ['ic', self::EVENT_INITIATE_CHECKOUT]];
+
+    /** a browser event repeated by the same visitor for the same product(s) within this many seconds is one row */
+    public const BROWSER_WINDOW = 1800;
+
+    /** at most this many lines, and this many of one product, in an InitiateCheckout */
+    public const MAX_LINES = 20;
+
+    public const MAX_QUANTITY = 10;
+
+    /** past this many TikTok rows waiting to be sent (the drain stopped, or a flood), a browser event is dropped */
+    public const BROWSER_QUEUE_CAP = 5000;
 
     /** the only storefront whose events are reported (Watchizer's pixel) */
     public const STOREFRONT = 'watchizer';
@@ -196,6 +225,99 @@ final class TikTokEvents
             $this->queue($event, 'tiktok:atc:'.$id, self::EVENT_ADD_TO_CART, 'cart', $cartId, 'pending');
         } catch (Throwable $e) {
             Log::warning('tiktok events: could not queue an add to cart', ['cart' => $cartId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * A browser event (POST /api/v2/{storefront}/events): ViewContent of one product, or InitiateCheckout of up to
+     * MAX_LINES lines. The body as the page sent it; anything that is not exactly that shape, a product that is not on
+     * sale on this storefront, another storefront, no user agent, no token, or a full queue: nothing is queued. Core
+     * prices every line itself (the campaign price when one applies, else the valid sale, else the price). Returns
+     * whether a NEW row was written. Never throws.
+     *
+     * @param  array<array-key, mixed>  $body
+     */
+    public function browserEvent(Request $request, int $storefrontId, array $body): bool
+    {
+        try {
+            $name = $body['event'] ?? null;
+            if (! is_string($name) || ! isset(self::BROWSER_EVENTS[$name]) || ! self::enabled() || ! self::reportsFor($storefrontId)) {
+                return false;
+            }
+            $lines = $name === 'ViewContent' ? [['product_id' => $body['product_id'] ?? null, 'quantity' => 1]] : $body['lines'] ?? null;
+            if (! is_array($lines) || $lines === [] || count($lines) > self::MAX_LINES) {
+                return false;
+            }
+            $wanted = [];
+            foreach ($lines as $line) {
+                $pid = is_array($line) ? $line['product_id'] ?? null : null;
+                $qty = is_array($line) ? $line['quantity'] ?? null : null;
+                if (! is_int($pid) || $pid < 1 || ! is_int($qty) || $qty < 1 || $qty > self::MAX_QUANTITY) {
+                    return false;
+                }
+                $wanted[$pid] = min(self::MAX_QUANTITY, ($wanted[$pid] ?? 0) + $qty);
+            }
+            $ua = self::ua($request);
+            if ($ua === null) {
+                return false;
+            }
+            $rows = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
+                ->whereIn('sp.product_id', array_keys($wanted))->orderBy('sp.product_id')
+                ->get(['sp.product_id', 'sp.effective_price', 'sp.effective_sale_price']);
+            if ($rows->count() !== count($wanted)) {
+                return false;                                   // a product that is not on sale here
+            }
+            if (DB::table('integration_outbox')->where('channel', self::CHANNEL)->where('status', 'pending')->count() >= self::BROWSER_QUEUE_CAP) {
+                Log::warning('tiktok events: the queue is full - a browser event was dropped', ['event' => $name]);
+
+                return false;
+            }
+            ksort($wanted);
+            $ids = ContentIds::map($storefrontId, array_keys($wanted));
+            $contents = [];
+            $value = 0.0;
+            foreach ($rows as $row) {
+                $r = Row::cast($row);
+                $pid = Row::int($r, 'product_id');
+                $price = Row::str($r, 'effective_price');
+                $sale = CampaignPrices::saleFor($storefrontId, $pid, $price, Row::nstr($r, 'effective_sale_price'))['sale'];
+                $unit = round(CampaignPrices::current((float) $price, $sale === null ? null : (float) $sale), 2);
+                $contents[] = ['content_id' => $ids[$pid] ?? (string) $pid, 'quantity' => $wanted[$pid], 'price' => $unit];
+                $value += $unit * $wanted[$pid];
+            }
+            [$prefix, $outboxEvent] = self::BROWSER_EVENTS[$name];
+            $visitor = hash('sha256', ($request->ip() ?? '').'|'.$ua);
+            $window = intdiv(now()->getTimestamp(), self::BROWSER_WINDOW);
+            $key = 'tiktok:'.$prefix.':'.substr(hash('sha256', $visitor.'|'.json_encode($wanted, JSON_THROW_ON_ERROR).'|'.$window), 0, 48);
+            $ttclid = $body['ttclid'] ?? null;
+            $user = array_filter([
+                'ip' => $request->ip(),
+                'user_agent' => $ua,
+                'ttclid' => is_string($ttclid) && preg_match('/^[A-Za-z0-9._\-]{8,500}$/', $ttclid) === 1 ? $ttclid : null,
+            ], fn (?string $v): bool => $v !== null && $v !== '');
+            $event = [
+                'event' => $name,
+                'event_time' => now()->getTimestamp(),
+                'event_id' => $prefix.'-'.Str::uuid()->toString(),
+                'user' => $user,
+                'properties' => [
+                    'currency' => self::currency($storefrontId),
+                    'value' => round($value, 2),
+                    'content_type' => 'product',
+                    'contents' => $contents,
+                ],
+                'page' => ['url' => self::browserPageUrl($body['path'] ?? null, $storefrontId)],
+            ];
+            if (DB::table('integration_outbox')->where('dedupe_key', $key)->exists()) {
+                return false;                                   // this visitor's same event of this half hour: one row
+            }
+            $this->queue($event, $key, $outboxEvent, 'storefront', $storefrontId, 'pending');
+
+            return true;
+        } catch (Throwable $e) {
+            Log::warning('tiktok events: could not queue a browser event', ['error' => $e->getMessage()]);
+
+            return false;
         }
     }
 
@@ -394,6 +516,15 @@ final class TikTokEvents
     private static function currency(int $storefrontId): string
     {
         return Coerce::str(DB::table('storefronts')->where('id', $storefrontId)->value('currency')) ?: 'EGP';
+    }
+
+    /** the page a browser event came from: its path on the shop's own domain (nothing else is taken), else the home */
+    private static function browserPageUrl(mixed $path, int $storefrontId): string
+    {
+        $domain = Coerce::str(DB::table('storefronts')->where('id', $storefrontId)->value('domain')) ?: 'watchizereg.com';
+        $ok = is_string($path) && strlen($path) <= 500 && preg_match('#^/[A-Za-z0-9\-._~%/]*$#', $path) === 1 && ! str_starts_with($path, '//');
+
+        return 'https://'.$domain.($ok ? $path : '/');
     }
 
     /** the page the shopper was on (the Referer, only when it is the shop's own site), else the shop's home */

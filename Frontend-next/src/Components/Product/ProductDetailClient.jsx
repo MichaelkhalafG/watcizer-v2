@@ -703,7 +703,8 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   const viewedContentId = isOffer ? viewedId : ((v2Product && v2Product.id === product?.id ? v2Product.content_id : null) ?? product?.content_id ?? viewedId)
   useEffect(() => {
     if (viewedId == null) return
-    trackViewContent({ id: viewedContentId, name: getName(item, 'en'), value: finalPrice })
+    // productId: the catalogue's id, a product only (TikTok's ViewContent, 2026-11-28; Watchizer only, pixels.js)
+    trackViewContent({ id: viewedContentId, name: getName(item, 'en'), value: finalPrice, productId: isOffer ? null : product?.id })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewedId])
 

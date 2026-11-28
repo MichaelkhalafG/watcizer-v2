@@ -159,6 +159,14 @@ class AppServiceProvider extends ServiceProvider
          * real people share one address: a tight per-address limit would turn real visitors away. These figures are
          * a ceiling for a script, not a gate for people.
          */
+        // TikTok's browser-moment events (2026-11-28, M2): a shopper views a few products a minute; past these a beacon is
+        // dropped (429, which no beacon reads). The last limit is the whole shop's, so no crowd of addresses can flood
+        // TikTok or the outbox either (TikTokEvents::BROWSER_QUEUE_CAP is the second guard).
+        RateLimiter::for('tiktok-events', fn (Request $request) => [
+            Limit::perMinute(30)->by('ip:'.($request->ip() ?? 'unknown'))->response(self::tooMany()),
+            Limit::perHour(300)->by('ip-hour:'.($request->ip() ?? 'unknown'))->response(self::tooMany()),
+            Limit::perMinute(600)->by('all')->response(self::tooMany()),
+        ]);
         RateLimiter::for('wheel-spin', fn (Request $request) => [
             Limit::perMinute(20)->by($request->ip() ?? 'unknown')->response(self::tooMany()),
             Limit::perHour(200)->by($request->ip() ?? 'unknown')->response(self::tooMany()),

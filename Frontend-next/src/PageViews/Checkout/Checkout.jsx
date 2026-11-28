@@ -530,6 +530,8 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
         price: Number(i.piece_price),
         discount: (promotion.lines[i.id] || 0) / (i.quantity || 1),
       })),
+      // TikTok's InitiateCheckout (2026-11-28): the catalogue's products and their quantities; core prices them
+      lines: items.filter((i) => i.product_id != null && i.offer_id == null).map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
     })
   }, [items, subtotal, promotion, couponApplied])
 
