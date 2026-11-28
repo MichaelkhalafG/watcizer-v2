@@ -1,0 +1,2967 @@
+{
+ "list": "checkpoints/2026-11-28_day/m6/M6_PRODUCT_NAMES_20261128.md",
+ "built_from": "scratch_shots_day_20261128",
+ "rows": [
+  {
+   "wa_code": "WAL-27W2NZ",
+   "product_id": 68,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "حامل بطاقة محفظة رجالي أصلي من الجلد الأسود من Tommy Hilfiger",
+   "to": "حامل بطاقة محفظة رجالي من الجلد الأسود من Tommy Hilfiger"
+  },
+  {
+   "wa_code": "MK6952",
+   "product_id": 479,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة مايكل كورس أصلية رن نسائية MK6952 كرونوغراف ذهبية",
+   "to": "ساعة مايكل كورس رن نسائية MK6952 كرونوغراف ذهبية"
+  },
+  {
+   "wa_code": "MK4721",
+   "product_id": 482,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة مايكل كورس أصلية MK Empire نسائية MK4721 بسوار جلد بني",
+   "to": "ساعة مايكل كورس MK Empire نسائية MK4721 بسوار جلد بني"
+  },
+  {
+   "wa_code": "MK4722",
+   "product_id": 485,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة مايكل كورس أصلية للنساء MK4722 إمباير بسوار جلد طبيعي أسود",
+   "to": "ساعة مايكل كورس للنساء MK4722 إمباير بسوار جلد طبيعي أسود"
+  },
+  {
+   "wa_code": "BF-3357",
+   "product_id": 796,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1513474",
+   "to": "ساعة Hugo Boss رجالي Men 1513474"
+  },
+  {
+   "wa_code": "BF-3357",
+   "product_id": 796,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513474",
+   "to": "Hugo Boss Watch For Men 1513474"
+  },
+  {
+   "wa_code": "BF-9681",
+   "product_id": 1022,
+   "field": "title",
+   "locale": "ar",
+   "rule": "brand twice",
+   "from": "TOMMY HILFIGER TOMMY HILFIGER Men's Water Resistant Analog 1791530",
+   "to": "TOMMY HILFIGER Men's Water Resistant Analog 1791530"
+  },
+  {
+   "wa_code": "BF-23143",
+   "product_id": 2357,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1513819",
+   "to": "ساعة Hugo Boss رجالي Men 1513819"
+  },
+  {
+   "wa_code": "BF-23143",
+   "product_id": 2357,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513819",
+   "to": "Hugo Boss Watch For Men 1513819"
+  },
+  {
+   "wa_code": "BF-23185",
+   "product_id": 2361,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1514081",
+   "to": "ساعة Hugo Boss رجالي Men 1514081"
+  },
+  {
+   "wa_code": "BF-23185",
+   "product_id": 2361,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514081",
+   "to": "Hugo Boss Watch For Men 1514081"
+  },
+  {
+   "wa_code": "BF-23428",
+   "product_id": 2397,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1514001",
+   "to": "ساعة Hugo Boss رجالي Men 1514001"
+  },
+  {
+   "wa_code": "BF-23428",
+   "product_id": 2397,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514001",
+   "to": "Hugo Boss Watch For Men 1514001"
+  },
+  {
+   "wa_code": "BF-26130",
+   "product_id": 2848,
+   "field": "title",
+   "locale": "ar",
+   "rule": "brand twice",
+   "from": "EMPORIO ARMANI EMPORIO ARMANI Stronger With You ABSOLUTELY EDP 100ml",
+   "to": "EMPORIO ARMANI Stronger With You ABSOLUTELY EDP 100ml"
+  },
+  {
+   "wa_code": "BF-29738",
+   "product_id": 3631,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1514121",
+   "to": "ساعة Hugo Boss رجالي Men 1514121"
+  },
+  {
+   "wa_code": "BF-29738",
+   "product_id": 3631,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514121",
+   "to": "Hugo Boss Watch For Men 1514121"
+  },
+  {
+   "wa_code": "BF-34350",
+   "product_id": 4538,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1514085",
+   "to": "ساعة Hugo Boss رجالي Men 1514085"
+  },
+  {
+   "wa_code": "BF-34350",
+   "product_id": 4538,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514085",
+   "to": "Hugo Boss Watch For Men 1514085"
+  },
+  {
+   "wa_code": "BF-34351",
+   "product_id": 4539,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1514086",
+   "to": "ساعة Hugo Boss رجالي Men 1514086"
+  },
+  {
+   "wa_code": "BF-34351",
+   "product_id": 4539,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514086",
+   "to": "Hugo Boss Watch For Men 1514086"
+  },
+  {
+   "wa_code": "BF-36731",
+   "product_id": 4779,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "ساعة Hugo Boss رجالي Men1514099",
+   "to": "ساعة Hugo Boss رجالي Men 1514099"
+  },
+  {
+   "wa_code": "BF-36731",
+   "product_id": 4779,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514099",
+   "to": "Hugo Boss Watch For Men 1514099"
+  },
+  {
+   "wa_code": "BF-40254",
+   "product_id": 5077,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Guess men Watch HeadLine GW0571G3",
+   "to": "Guess men Watch HeadLine GW0571G3"
+  },
+  {
+   "wa_code": "BF-47605",
+   "product_id": 5948,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Watch For men With grey dial 1514151",
+   "to": "Hugo Boss Watch For men With grey dial 1514151"
+  },
+  {
+   "wa_code": "BF-47613",
+   "product_id": 5949,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Watch For men With black dial 1514077",
+   "to": "Hugo Boss Watch For men With black dial 1514077"
+  },
+  {
+   "wa_code": "BF-47645",
+   "product_id": 5953,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Watch For men With black dial 1514161",
+   "to": "Hugo Boss Watch For men With black dial 1514161"
+  },
+  {
+   "wa_code": "BF-47659",
+   "product_id": 5955,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Women's Silver Dial Watch 1502716",
+   "to": "Hugo Boss Women's Silver Dial Watch 1502716"
+  },
+  {
+   "wa_code": "BF-58290",
+   "product_id": 6980,
+   "field": "title",
+   "locale": "ar",
+   "rule": "brand twice",
+   "from": "Armani Exchange Armani Exchange Women's Shiny Liz Small Shoulder",
+   "to": "Armani Exchange Women's Shiny Liz Small Shoulder"
+  },
+  {
+   "wa_code": "Y3H168 YFH1E [4.1]",
+   "product_id": 26778,
+   "field": "sku",
+   "locale": null,
+   "rule": "bracketed suffix",
+   "from": "Y3H168 YFH1E [4.1]",
+   "to": "Y3H168 YFH1E"
+  },
+  {
+   "wa_code": "CKHB5",
+   "product_id": 26783,
+   "field": "model_name",
+   "locale": "en",
+   "rule": "model name cut",
+   "from": "Calvin Klei",
+   "to": "Calvin Klein"
+  },
+  {
+   "wa_code": "BFL-884",
+   "product_id": 26789,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1791066",
+   "to": "Tommy HIlfiger Watch For Men 1791066"
+  },
+  {
+   "wa_code": "BFL-897",
+   "product_id": 26797,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERWomen's Silicone Analog Wrist Watch 1782282",
+   "to": "TOMMY HILFIGER Women's Silicone Analog Wrist Watch 1782282"
+  },
+  {
+   "wa_code": "BFL-903",
+   "product_id": 26801,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen's Rubber Chronograph Watch 1791475",
+   "to": "TOMMY HILFIGER Men's Rubber Chronograph Watch 1791475"
+  },
+  {
+   "wa_code": "BFL-1565",
+   "product_id": 26839,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "DIESELMen's Water Resistant Chronograph Watch DZ7349",
+   "to": "DIESEL Men's Water Resistant Chronograph Watch DZ7349"
+  },
+  {
+   "wa_code": "BFL-1565",
+   "product_id": 26839,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "DIESELMen's Water Resistant Chronograph Watch DZ7349",
+   "to": "DIESEL Men's Water Resistant Chronograph Watch DZ7349"
+  },
+  {
+   "wa_code": "BFL-1574",
+   "product_id": 26840,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "DIESELMen's Mega Chief Round Shape Silicone Strap Chronograph Wrist Watch 51 mm - Red - DZ4526",
+   "to": "DIESEL Men's Mega Chief Round Shape Silicone Strap Chronograph Wrist Watch 51 mm - Red - DZ4526"
+  },
+  {
+   "wa_code": "BFL-1574",
+   "product_id": 26840,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "DIESELMen's Mega Chief Round Shape Silicone Strap Chronograph Wrist Watch 51 mm - Red - DZ4526",
+   "to": "DIESEL Men's Mega Chief Round Shape Silicone Strap Chronograph Wrist Watch 51 mm - Red - DZ4526"
+  },
+  {
+   "wa_code": "BFL-1575",
+   "product_id": 26841,
+   "field": "title",
+   "locale": "ar",
+   "rule": "glued",
+   "from": "DIESELMen's Mr. Daddy 2.0 Chronograph Watch DZ7414",
+   "to": "DIESEL Men's Mr. Daddy 2.0 Chronograph Watch DZ7414"
+  },
+  {
+   "wa_code": "BFL-1575",
+   "product_id": 26841,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "DIESELMen's Mr. Daddy 2.0 Chronograph Watch DZ7414",
+   "to": "DIESEL Men's Mr. Daddy 2.0 Chronograph Watch DZ7414"
+  },
+  {
+   "wa_code": "BFL-2636",
+   "product_id": 26883,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1791575",
+   "to": "Tommy Hilfiger Watch For Men 1791575"
+  },
+  {
+   "wa_code": "BFL-3356",
+   "product_id": 26908,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513383",
+   "to": "Hugo Boss Watch For Men 1513383"
+  },
+  {
+   "wa_code": "BFL-3358",
+   "product_id": 26909,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513641",
+   "to": "Hugo Boss Watch For Men 1513641"
+  },
+  {
+   "wa_code": "BFL-3369",
+   "product_id": 26916,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "HUGO BOSSMen's Stainless Steel Chronograph Watch 1512883",
+   "to": "HUGO BOSS Men's Stainless Steel Chronograph Watch 1512883"
+  },
+  {
+   "wa_code": "BFL-3370",
+   "product_id": 26917,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "HUGO BOSSMen's Mens Supernova Chronograph Watch-1513361",
+   "to": "HUGO BOSS Men's Mens Supernova Chronograph Watch-1513361"
+  },
+  {
+   "wa_code": "BFL-3371",
+   "product_id": 26918,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "HUGO BOSSMen's Leather Chronograph Watch 1513087",
+   "to": "HUGO BOSS Men's Leather Chronograph Watch 1513087"
+  },
+  {
+   "wa_code": "BFL-3372",
+   "product_id": 26919,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "HUGO BOSSMen's Peak Water Resistance Silicone Chronograph Watch 1513763",
+   "to": "HUGO BOSS Men's Peak Water Resistance Silicone Chronograph Watch 1513763"
+  },
+  {
+   "wa_code": "BFL-3411",
+   "product_id": 26952,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513704 -",
+   "to": "Hugo Boss Watch For Men 1513704 -"
+  },
+  {
+   "wa_code": "BFL-3449",
+   "product_id": 26982,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "HUGO BOSSWomen's Ionic Plated Steel Chronograph Wrist Watch 1502422",
+   "to": "HUGO BOSS Women's Ionic Plated Steel Chronograph Wrist Watch 1502422"
+  },
+  {
+   "wa_code": "BFL-3457",
+   "product_id": 26990,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "HUGO BOSSMen's Time One Analog Quartz Watch 1513433",
+   "to": "HUGO BOSS Men's Time One Analog Quartz Watch 1513433"
+  },
+  {
+   "wa_code": "BFL-3461",
+   "product_id": 26992,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513642",
+   "to": "Hugo Boss Watch For Men 1513642"
+  },
+  {
+   "wa_code": "BFL-3939",
+   "product_id": 27024,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "EMPORIO ARMANIMen's Stainless Steel Classic Watch AR1635",
+   "to": "EMPORIO ARMANI Men's Stainless Steel Classic Watch AR1635"
+  },
+  {
+   "wa_code": "BFL-3967",
+   "product_id": 27029,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "EMPORIO ARMANIMen's Aviator Water Resistant Chronograph Watch AR11142",
+   "to": "EMPORIO ARMANI Men's Aviator Water Resistant Chronograph Watch AR11142"
+  },
+  {
+   "wa_code": "BFL-4056",
+   "product_id": 27033,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0934L1",
+   "to": "GUESS Women's Water Resistant Analog Watch W0934L1"
+  },
+  {
+   "wa_code": "BFL-4057",
+   "product_id": 27034,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Stainless Steel Analog Watch W0826L1",
+   "to": "GUESS Women's Water Resistant Stainless Steel Analog Watch W0826L1"
+  },
+  {
+   "wa_code": "BFL-4061",
+   "product_id": 27036,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0846L7",
+   "to": "GUESS Women's Water Resistant Analog Watch W0846L7"
+  },
+  {
+   "wa_code": "BFL-4062",
+   "product_id": 27037,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0638L6",
+   "to": "GUESS Women's Water Resistant Analog Watch W0638L6"
+  },
+  {
+   "wa_code": "BFL-4063",
+   "product_id": 27038,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Dial Stainless Steel Band Watch W0774L1",
+   "to": "GUESS Women's Dial Stainless Steel Band Watch W0774L1"
+  },
+  {
+   "wa_code": "BFL-4064",
+   "product_id": 27039,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0775L3",
+   "to": "GUESS Women's Water Resistant Analog Watch W0775L3"
+  },
+  {
+   "wa_code": "BFL-4065",
+   "product_id": 27040,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Analog Stainless Steel Clasp Round Wrist Watch W0846L1",
+   "to": "GUESS Women's Analog Stainless Steel Clasp Round Wrist Watch W0846L1"
+  },
+  {
+   "wa_code": "BFL-4066",
+   "product_id": 27041,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Silver Watch W1097L1",
+   "to": "GUESS Women's Silver Watch W1097L1"
+  },
+  {
+   "wa_code": "BFL-4067",
+   "product_id": 27042,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Analog Watch W0987L3",
+   "to": "GUESS Women's Analog Watch W0987L3"
+  },
+  {
+   "wa_code": "BFL-4068",
+   "product_id": 27043,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Analog Watch W0335L3",
+   "to": "GUESS Women's Analog Watch W0335L3"
+  },
+  {
+   "wa_code": "BFL-4070",
+   "product_id": 27045,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W1096L3",
+   "to": "GUESS Women's Water Resistant Analog Watch W1096L3"
+  },
+  {
+   "wa_code": "BFL-4071",
+   "product_id": 27046,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Constellation Water Resistant Analog Watch W1006l1",
+   "to": "GUESS Women's Constellation Water Resistant Analog Watch W1006l1"
+  },
+  {
+   "wa_code": "BFL-4072",
+   "product_id": 27047,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Stainless Steel Analog Watch W0111L1",
+   "to": "GUESS Women's Water Resistant Stainless Steel Analog Watch W0111L1"
+  },
+  {
+   "wa_code": "BFL-4075",
+   "product_id": 27048,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Stainless Steel Analog Watch GW0106L2",
+   "to": "GUESS Women's Stainless Steel Analog Watch GW0106L2"
+  },
+  {
+   "wa_code": "BFL-4076",
+   "product_id": 27049,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Stainless Steel Analog Watch W0330L11",
+   "to": "GUESS Women's Stainless Steel Analog Watch W0330L11"
+  },
+  {
+   "wa_code": "BFL-4077",
+   "product_id": 27050,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Water Resistant Analog Watch W0799G2",
+   "to": "GUESS Men's Water Resistant Analog Watch W0799G2"
+  },
+  {
+   "wa_code": "BFL-4078",
+   "product_id": 27051,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0911L5",
+   "to": "GUESS Women's Water Resistant Analog Watch W0911L5"
+  },
+  {
+   "wa_code": "BFL-4080",
+   "product_id": 27052,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Claudia Analog Watch W1279L1",
+   "to": "GUESS Women's Claudia Analog Watch W1279L1"
+  },
+  {
+   "wa_code": "BFL-4082",
+   "product_id": 27053,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W1156L2",
+   "to": "GUESS Women's Water Resistant Analog Watch W1156L2"
+  },
+  {
+   "wa_code": "BFL-4083",
+   "product_id": 27054,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Stainless Steel Analog Watch W0989L2",
+   "to": "GUESS Women's Stainless Steel Analog Watch W0989L2"
+  },
+  {
+   "wa_code": "BFL-4084",
+   "product_id": 27055,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Stainless Steel Analog Watch W0931L3",
+   "to": "GUESS Women's Stainless Steel Analog Watch W0931L3"
+  },
+  {
+   "wa_code": "BFL-4085",
+   "product_id": 27056,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Analog Watch W0014L2",
+   "to": "GUESS Women's Analog Watch W0014L2"
+  },
+  {
+   "wa_code": "BFL-4086",
+   "product_id": 27057,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Analog Watch W1082L3",
+   "to": "GUESS Women's Analog Watch W1082L3"
+  },
+  {
+   "wa_code": "BFL-4088",
+   "product_id": 27059,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Analog Wrist Watch W1263G1",
+   "to": "GUESS Men's Analog Wrist Watch W1263G1"
+  },
+  {
+   "wa_code": "BFL-4089",
+   "product_id": 27060,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Sunrise Analog Watch W0330L13",
+   "to": "GUESS Women's Sunrise Analog Watch W0330L13"
+  },
+  {
+   "wa_code": "BFL-4090",
+   "product_id": 27061,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Stainless Steel Analog Watch W0638L5",
+   "to": "GUESS Women's Stainless Steel Analog Watch W0638L5"
+  },
+  {
+   "wa_code": "BFL-4095",
+   "product_id": 27063,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Stainless Steel Analog Watch W0836L1",
+   "to": "GUESS Women's Water Resistant Stainless Steel Analog Watch W0836L1"
+  },
+  {
+   "wa_code": "BFL-9647",
+   "product_id": 27072,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERWomen's Water Resistant Analog Watch 1781689",
+   "to": "TOMMY HILFIGER Women's Water Resistant Analog Watch 1781689"
+  },
+  {
+   "wa_code": "BFL-9648",
+   "product_id": 27073,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen's Leather Analog Wrist Watch 1791730",
+   "to": "TOMMY HILFIGER Men's Leather Analog Wrist Watch 1791730"
+  },
+  {
+   "wa_code": "BFL-9665",
+   "product_id": 27085,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch Gw0001l1 - 37 mm - Silver",
+   "to": "GUESS Women's Water Resistant Analog Watch Gw0001l1 - 37 mm - Silver"
+  },
+  {
+   "wa_code": "BFL-9666",
+   "product_id": 27086,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Stainless Steel Chronograph Watch W0377G5",
+   "to": "GUESS Men's Stainless Steel Chronograph Watch W0377G5"
+  },
+  {
+   "wa_code": "BFL-9674",
+   "product_id": 27090,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Venus Water-Resistant Chronograph Watch GW0118L1 - 39 mm - Black",
+   "to": "GUESS Women's Venus Water-Resistant Chronograph Watch GW0118L1 - 39 mm - Black"
+  },
+  {
+   "wa_code": "BFL-9696",
+   "product_id": 27098,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Stainless Steel Analog Watch Gw0056g4",
+   "to": "GUESS Men's Stainless Steel Analog Watch Gw0056g4"
+  },
+  {
+   "wa_code": "BFL-9699",
+   "product_id": 27100,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Water Resistant Silicone Analog Watch W0864G2",
+   "to": "GUESS Men's Water Resistant Silicone Analog Watch W0864G2"
+  },
+  {
+   "wa_code": "BFL-9701",
+   "product_id": 27102,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen's Round Shape Leather Band Analog Wrist Watch 40 mm - Brown - 1791508",
+   "to": "TOMMY HILFIGER Men's Round Shape Leather Band Analog Wrist Watch 40 mm - Brown - 1791508"
+  },
+  {
+   "wa_code": "BFL-9740",
+   "product_id": 27125,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Shimmer Water Resistant Analog Watch W0632L1",
+   "to": "GUESS Women's Shimmer Water Resistant Analog Watch W0632L1"
+  },
+  {
+   "wa_code": "BFL-9754",
+   "product_id": 27131,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Rigor Water Resistant Chronograph Watch W0040G3",
+   "to": "GUESS Men's Rigor Water Resistant Chronograph Watch W0040G3"
+  },
+  {
+   "wa_code": "BFL-9758",
+   "product_id": 27132,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Casual Watch Rubber Watch",
+   "to": "GUESS Men's Casual Watch Rubber Watch"
+  },
+  {
+   "wa_code": "BFL-9777",
+   "product_id": 27142,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "EMPORIO ARMANIMen's Water Resistant Analog Watch AR 11219",
+   "to": "EMPORIO ARMANI Men's Water Resistant Analog Watch AR 11219"
+  },
+  {
+   "wa_code": "BFL-9782",
+   "product_id": 27144,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Stainless Steel Analog Watch Fs8413",
+   "to": "FOSSIL Men's Stainless Steel Analog Watch Fs8413"
+  },
+  {
+   "wa_code": "BFL-9785",
+   "product_id": 27147,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Perfect Boyfriend Analog Quartz Watch ES3885",
+   "to": "FOSSIL Women's Perfect Boyfriend Analog Quartz Watch ES3885"
+  },
+  {
+   "wa_code": "BFL-9788",
+   "product_id": 27148,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Stainless Steel Analog Watch W1143L2",
+   "to": "GUESS Women's Stainless Steel Analog Watch W1143L2"
+  },
+  {
+   "wa_code": "BFL-9792",
+   "product_id": 27149,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "EMPORIO ARMANIMen's Rubber Analog Wrist Watch AR11218",
+   "to": "EMPORIO ARMANI Men's Rubber Analog Wrist Watch AR11218"
+  },
+  {
+   "wa_code": "BFL-9797",
+   "product_id": 27150,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Stainless Steel Analog Quartz Watch ES3589 - 37 mm - Gold",
+   "to": "FOSSIL Women's Stainless Steel Analog Quartz Watch ES3589 - 37 mm - Gold"
+  },
+  {
+   "wa_code": "BFL-9803",
+   "product_id": 27151,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen's White Dial Band Watch 1791032",
+   "to": "TOMMY HILFIGER Men's White Dial Band Watch 1791032"
+  },
+  {
+   "wa_code": "BFL-9814",
+   "product_id": 27155,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Solar Analog Watch W1070L2",
+   "to": "GUESS Men's Solar Analog Watch W1070L2"
+  },
+  {
+   "wa_code": "BFL-9818",
+   "product_id": 27158,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Solar Water Resistant Chronograph Watch W1069L2",
+   "to": "GUESS Women's Solar Water Resistant Chronograph Watch W1069L2"
+  },
+  {
+   "wa_code": "BFL-9819",
+   "product_id": 27159,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0638L1",
+   "to": "GUESS Women's Water Resistant Analog Watch W0638L1"
+  },
+  {
+   "wa_code": "BFL-9821",
+   "product_id": 27161,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0831L2",
+   "to": "GUESS Women's Water Resistant Analog Watch W0831L2"
+  },
+  {
+   "wa_code": "BFL-9823",
+   "product_id": 27162,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Grant White Dial Leather Band Chronograph Watch FS5060",
+   "to": "FOSSIL Men's Grant White Dial Leather Band Chronograph Watch FS5060"
+  },
+  {
+   "wa_code": "BFL-9824",
+   "product_id": 27163,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Machine Chronograph Watch FS5232 - 45 mm - Brown",
+   "to": "FOSSIL Men's Machine Chronograph Watch FS5232 - 45 mm - Brown"
+  },
+  {
+   "wa_code": "BFL-9829",
+   "product_id": 27167,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's Water Resistant Chronograph Watch W1168G2",
+   "to": "GUESS Men's Water Resistant Chronograph Watch W1168G2"
+  },
+  {
+   "wa_code": "BFL-9830",
+   "product_id": 27168,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Water Resistant Analog Watch W0637L2",
+   "to": "GUESS Women's Water Resistant Analog Watch W0637L2"
+  },
+  {
+   "wa_code": "BFL-14965",
+   "product_id": 27230,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1791933",
+   "to": "Tommy Hilfiger Watch For Men 1791933"
+  },
+  {
+   "wa_code": "BFL-15044",
+   "product_id": 27251,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Women1782071",
+   "to": "Tommy HIlfiger Watch For Women 1782071"
+  },
+  {
+   "wa_code": "BFL-15657",
+   "product_id": 27311,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "BOSSSophio Mens Watch 1513942",
+   "to": "BOSS Sophio Mens Watch 1513942"
+  },
+  {
+   "wa_code": "BFL-16258",
+   "product_id": 27369,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch for Men1513674",
+   "to": "Hugo Boss Watch for Men 1513674"
+  },
+  {
+   "wa_code": "BFL-16263",
+   "product_id": 27374,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513884",
+   "to": "Hugo Boss Watch For Men 1513884"
+  },
+  {
+   "wa_code": "BFL-16943",
+   "product_id": 27468,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Women1502520",
+   "to": "Hugo Boss Watch For Women 1502520"
+  },
+  {
+   "wa_code": "BFL-17231",
+   "product_id": 27510,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513384",
+   "to": "Hugo Boss Watch For Men 1513384"
+  },
+  {
+   "wa_code": "BFL-20643",
+   "product_id": 28077,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Pilot 54 Water Resistant Chronograph Watch FS5141",
+   "to": "FOSSIL Men's Pilot 54 Water Resistant Chronograph Watch FS5141"
+  },
+  {
+   "wa_code": "BFL-20644",
+   "product_id": 28078,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Stainless Steel Analog Watch FS4682 - 42 mm - Black",
+   "to": "FOSSIL Men's Stainless Steel Analog Watch FS4682 - 42 mm - Black"
+  },
+  {
+   "wa_code": "BFL-20645",
+   "product_id": 28079,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Stainless Steel Analog Watch Fs5409",
+   "to": "FOSSIL Men's Stainless Steel Analog Watch Fs5409"
+  },
+  {
+   "wa_code": "BFL-20646",
+   "product_id": 28080,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Grant Chronograph Watch FS5373",
+   "to": "FOSSIL Men's Grant Chronograph Watch FS5373"
+  },
+  {
+   "wa_code": "BFL-23187",
+   "product_id": 28483,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513498",
+   "to": "Hugo Boss Watch For Men 1513498"
+  },
+  {
+   "wa_code": "BFL-23348",
+   "product_id": 28512,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513919",
+   "to": "Hugo Boss Watch For Men 1513919"
+  },
+  {
+   "wa_code": "BFL-23430",
+   "product_id": 28519,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513905",
+   "to": "Hugo Boss Watch For Men 1513905"
+  },
+  {
+   "wa_code": "BFL-23434",
+   "product_id": 28522,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1792028",
+   "to": "Tommy Hilfiger Watch For Men 1792028"
+  },
+  {
+   "wa_code": "BFL-23579",
+   "product_id": 28540,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1791563",
+   "to": "Tommy Hilfiger Watch For Men 1791563"
+  },
+  {
+   "wa_code": "BFL-23584",
+   "product_id": 28544,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1791308",
+   "to": "Tommy Hilfiger Watch For Men 1791308"
+  },
+  {
+   "wa_code": "BFL-23726",
+   "product_id": 28561,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1781942",
+   "to": "Tommy Hilfiger Watch For Men 1781942"
+  },
+  {
+   "wa_code": "BFL-24665",
+   "product_id": 28709,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514024",
+   "to": "Hugo Boss Watch For Men 1514024"
+  },
+  {
+   "wa_code": "BFL-24666",
+   "product_id": 28710,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514026",
+   "to": "Hugo Boss Watch For Men 1514026"
+  },
+  {
+   "wa_code": "BFL-24893",
+   "product_id": 28739,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1720025",
+   "to": "Tommy Hilfiger Watch For Men 1720025"
+  },
+  {
+   "wa_code": "BFL-24899",
+   "product_id": 28743,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Women1782120",
+   "to": "Tommy HIlfiger Watch For Women 1782120"
+  },
+  {
+   "wa_code": "BFL-25346",
+   "product_id": 28812,
+   "field": "title",
+   "locale": "en",
+   "rule": "stray bracket, glued",
+   "from": "Hugo Boss Watch For Men1514059]",
+   "to": "Hugo Boss Watch For Men 1514059"
+  },
+  {
+   "wa_code": "BFL-25502",
+   "product_id": 28847,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss WAtch For Men1513605",
+   "to": "Hugo Boss WAtch For Men 1513605"
+  },
+  {
+   "wa_code": "BFL-25504",
+   "product_id": 28849,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513961",
+   "to": "Hugo Boss Watch For Men 1513961"
+  },
+  {
+   "wa_code": "BFL-25506",
+   "product_id": 28851,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513926",
+   "to": "Hugo Boss Watch For Men 1513926"
+  },
+  {
+   "wa_code": "BFL-25507",
+   "product_id": 28852,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513702",
+   "to": "Hugo Boss Watch For Men 1513702"
+  },
+  {
+   "wa_code": "BFL-25509",
+   "product_id": 28854,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513973",
+   "to": "Hugo Boss Watch For Men 1513973"
+  },
+  {
+   "wa_code": "BFL-26435",
+   "product_id": 29025,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "حقيبة تومي هيلفيغر الأصلية بسحاب متوسط الحجم باللون الأزرق الداكن T-TB1",
+   "to": "حقيبة تومي هيلفيغر بسحاب متوسط الحجم باللون الأزرق الداكن T-TB1"
+  },
+  {
+   "wa_code": "BFL-26435",
+   "product_id": 29025,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "ORIGINAL Tommy Hilfiger Medium Zip Tote Bag in Navy Blue T-TB1",
+   "to": "Tommy Hilfiger Medium Zip Tote Bag in Navy Blue T-TB1"
+  },
+  {
+   "wa_code": "BFL-26862",
+   "product_id": 29112,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "CHANEL Bleu De Chanel 100ml original",
+   "to": "CHANEL Bleu De Chanel 100ml"
+  },
+  {
+   "wa_code": "BFL-28036",
+   "product_id": 29297,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1710435",
+   "to": "Tommy HIlfiger Watch For Men 1710435"
+  },
+  {
+   "wa_code": "BFL-28040",
+   "product_id": 29300,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513990",
+   "to": "Hugo Boss Watch For Men 1513990"
+  },
+  {
+   "wa_code": "BFL-28098",
+   "product_id": 29317,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1710474 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Men 1710474 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28364",
+   "product_id": 29385,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1791347 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Men 1791347 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28387",
+   "product_id": 29396,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Women1782198 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Women 1782198 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28388",
+   "product_id": 29397,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1791507 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Men 1791507 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30710",
+   "product_id": 30105,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1781893 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Men 1781893 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30711",
+   "product_id": 30106,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1791918 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Men 1791918 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30712",
+   "product_id": 30107,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1791917 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Men 1791917 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-30715",
+   "product_id": 30110,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1791951 + Gift perfume Tester 30 ml",
+   "to": "Tommy HIlfiger Watch For Men 1791951 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-31043",
+   "product_id": 30177,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1791711 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch For Men 1791711 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-31093",
+   "product_id": 30185,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen’s Kane Chronograph Watch 1791398+sun glasses gift sg18",
+   "to": "TOMMY HILFIGER Men’s Kane Chronograph Watch 1791398+sun glasses gift sg18"
+  },
+  {
+   "wa_code": "BFL-31097",
+   "product_id": 30189,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen’s Mason Round Shape Stainless Steel Analog Wrist Watch 45 mm – Silver – 1791788+sun glasses gift sg4",
+   "to": "TOMMY HILFIGER Men’s Mason Round Shape Stainless Steel Analog Wrist Watch 45 mm – Silver – 1791788+sun glasses gift sg4"
+  },
+  {
+   "wa_code": "BFL-31216",
+   "product_id": 30213,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1513905 + Sun glasses gift sg7",
+   "to": "Hugo Boss Watch For Men 1513905 + Sun glasses gift sg7"
+  },
+  {
+   "wa_code": "BFL-31759",
+   "product_id": 30336,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AL4359X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AL4359X"
+  },
+  {
+   "wa_code": "BFL-31760",
+   "product_id": 30337,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AL4367X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AL4367X"
+  },
+  {
+   "wa_code": "BFL-31761",
+   "product_id": 30338,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AL4369X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AL4369X"
+  },
+  {
+   "wa_code": "BFL-31762",
+   "product_id": 30339,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AL4373X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AL4373X"
+  },
+  {
+   "wa_code": "BFL-31763",
+   "product_id": 30340,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Silicon Analog Watch AL4381X",
+   "to": "ALBA Men's Silicon Analog Watch AL4381X"
+  },
+  {
+   "wa_code": "BFL-31764",
+   "product_id": 30341,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AM3889X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AM3889X"
+  },
+  {
+   "wa_code": "BFL-31765",
+   "product_id": 30342,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AM3891X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AM3891X"
+  },
+  {
+   "wa_code": "BFL-31766",
+   "product_id": 30343,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AM3893X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AM3893X"
+  },
+  {
+   "wa_code": "BFL-31767",
+   "product_id": 30344,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AM3895X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AM3895X"
+  },
+  {
+   "wa_code": "BFL-31768",
+   "product_id": 30345,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch AM3897X",
+   "to": "ALBA Men's Stainless Steel Analog Watch AM3897X"
+  },
+  {
+   "wa_code": "BFL-31771",
+   "product_id": 30347,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAWomen's Stainless Steel Analog Watch AN8063X",
+   "to": "ALBA Women's Stainless Steel Analog Watch AN8063X"
+  },
+  {
+   "wa_code": "BFL-31772",
+   "product_id": 30348,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAWomen's Stainless Steel Analog Watch AN8064X",
+   "to": "ALBA Women's Stainless Steel Analog Watch AN8064X"
+  },
+  {
+   "wa_code": "BFL-31774",
+   "product_id": 30350,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAWomen's Stainless Steel Analog Watch AN8068X",
+   "to": "ALBA Women's Stainless Steel Analog Watch AN8068X"
+  },
+  {
+   "wa_code": "BFL-31776",
+   "product_id": 30352,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch ARSY97X",
+   "to": "ALBA Men's Stainless Steel Analog Watch ARSY97X"
+  },
+  {
+   "wa_code": "BFL-31777",
+   "product_id": 30353,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "ALBAMen's Stainless Steel Analog Watch ARSY99X + Gift Versace Eros For Men PU100",
+   "to": "ALBA Men's Stainless Steel Analog Watch ARSY99X + Gift Versace Eros For Men PU100"
+  },
+  {
+   "wa_code": "BFL-33013",
+   "product_id": 30599,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Jacqueline Analog Leather Strap Watch ES4535",
+   "to": "FOSSIL Women's Jacqueline Analog Leather Strap Watch ES4535"
+  },
+  {
+   "wa_code": "BFL-33014",
+   "product_id": 30600,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Jacqueline Analog Leather Strap Watch ES4671",
+   "to": "FOSSIL Women's Jacqueline Analog Leather Strap Watch ES4671"
+  },
+  {
+   "wa_code": "BFL-33015",
+   "product_id": 30601,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Jacqueline Analog Leather Strap Watch ES4672",
+   "to": "FOSSIL Women's Jacqueline Analog Leather Strap Watch ES4672"
+  },
+  {
+   "wa_code": "BFL-33016",
+   "product_id": 30602,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Jacqueline Analog Leather strap Watch ES4673",
+   "to": "FOSSIL Women's Jacqueline Analog Leather strap Watch ES4673"
+  },
+  {
+   "wa_code": "BFL-33017",
+   "product_id": 30603,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Jacqueline Analog Leather strap Watch ES4813",
+   "to": "FOSSIL Women's Jacqueline Analog Leather strap Watch ES4813"
+  },
+  {
+   "wa_code": "BFL-33036",
+   "product_id": 30621,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Women1781569",
+   "to": "Tommy Hilfiger Watch For Women 1781569"
+  },
+  {
+   "wa_code": "BFL-33336",
+   "product_id": 30634,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "CALVIN KLEINWomen Bag CALVIN KLEIN BAG0012",
+   "to": "CALVIN KLEIN Women Bag CALVIN KLEIN BAG0012"
+  },
+  {
+   "wa_code": "BFL-33611",
+   "product_id": 30690,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen Hand Bag menbag028",
+   "to": "TOMMY HILFIGER Men Hand Bag menbag028"
+  },
+  {
+   "wa_code": "BFL-34349",
+   "product_id": 30721,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514087",
+   "to": "Hugo Boss Watch For Men 1514087"
+  },
+  {
+   "wa_code": "BFL-36729",
+   "product_id": 30960,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514100",
+   "to": "Hugo Boss Watch For Men 1514100"
+  },
+  {
+   "wa_code": "BFL-36732",
+   "product_id": 30961,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514108",
+   "to": "Hugo Boss Watch For Men 1514108"
+  },
+  {
+   "wa_code": "BFL-36733",
+   "product_id": 30962,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Hugo Boss Watch For Men1514101",
+   "to": "Hugo Boss Watch For Men 1514101"
+  },
+  {
+   "wa_code": "BFL-36736",
+   "product_id": 30965,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1710567",
+   "to": "Tommy Hilfiger Watch For Men 1710567"
+  },
+  {
+   "wa_code": "BFL-38174",
+   "product_id": 31088,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERDark Grey Toronto Cross Body Bag menbag030",
+   "to": "TOMMY HILFIGER Dark Grey Toronto Cross Body Bag menbag030"
+  },
+  {
+   "wa_code": "BFL-40825",
+   "product_id": 31446,
+   "field": "title",
+   "locale": "en",
+   "rule": "brand cut",
+   "from": "ini Focus Watch For Men MF0334L",
+   "to": "Mini Focus Watch For Men MF0334L"
+  },
+  {
+   "wa_code": "BFL-41523",
+   "product_id": 31539,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة إنفيكتا قوات التحالف 24707 أصلية 100%",
+   "to": "ساعة إنفيكتا قوات التحالف 24707 100%"
+  },
+  {
+   "wa_code": "BFL-41523",
+   "product_id": 31539,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Invicta Coalition Forces 24707 Watch 100% Original",
+   "to": "Invicta Coalition Forces 24707 Watch"
+  },
+  {
+   "wa_code": "BFL-41524",
+   "product_id": 31540,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية أصلية 100%",
+   "to": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية 100%"
+  },
+  {
+   "wa_code": "BFL-41524",
+   "product_id": 31540,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Invicta Coalition Forces Automatic Watch 100% Original",
+   "to": "Invicta Coalition Forces Automatic Watch"
+  },
+  {
+   "wa_code": "BFL-41525",
+   "product_id": 31541,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية أصلية 100%",
+   "to": "ساعة إنفيكتا قوات التحالف الأوتوماتيكية 100%"
+  },
+  {
+   "wa_code": "BFL-41525",
+   "product_id": 31541,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Invicta Coalition Forces Automatic Watch 100% Original",
+   "to": "Invicta Coalition Forces Automatic Watch"
+  },
+  {
+   "wa_code": "BFL-41815",
+   "product_id": 31560,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Women1782018",
+   "to": "Tommy Hilfiger Watch For Women 1782018"
+  },
+  {
+   "wa_code": "BFL-43405",
+   "product_id": 31704,
+   "field": "title",
+   "locale": "en",
+   "rule": "brand twice",
+   "from": "HUGO BOSS Hugo Boss Wallet and Medallion Set",
+   "to": "HUGO BOSS Wallet and Medallion Set"
+  },
+  {
+   "wa_code": "BFL-43444",
+   "product_id": 31710,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "حقيبة خصر رجالية من الجلد البني من تومي هيلفيغر أصلية",
+   "to": "حقيبة خصر رجالية من الجلد البني من تومي هيلفيغر"
+  },
+  {
+   "wa_code": "BFL-43444",
+   "product_id": 31710,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Tommy Hilfiger Brown Leather Men's Waist Bag Original",
+   "to": "Tommy Hilfiger Brown Leather Men's Waist Bag"
+  },
+  {
+   "wa_code": "BFL-47620",
+   "product_id": 32228,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Watch For men With silver dial 1514147",
+   "to": "Hugo Boss Watch For men With silver dial 1514147"
+  },
+  {
+   "wa_code": "BFL-47628",
+   "product_id": 32229,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة هوغو بوس الأصلية للرجال بمينا أسود 1502647",
+   "to": "ساعة هوغو بوس للرجال بمينا أسود 1502647"
+  },
+  {
+   "wa_code": "BFL-47628",
+   "product_id": 32229,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Watch For men With black dial 1502647",
+   "to": "Hugo Boss Watch For men With black dial 1502647"
+  },
+  {
+   "wa_code": "BFL-47636",
+   "product_id": 32230,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Watch For men With black dial 1514148",
+   "to": "Hugo Boss Watch For men With black dial 1514148"
+  },
+  {
+   "wa_code": "BFL-47652",
+   "product_id": 32231,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Hugo Boss Watch For men With black dial 1514153",
+   "to": "Hugo Boss Watch For men With black dial 1514153"
+  },
+  {
+   "wa_code": "BFL-51918",
+   "product_id": 32755,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy Hilfiger Watch For Men1792123",
+   "to": "Tommy Hilfiger Watch For Men 1792123"
+  },
+  {
+   "wa_code": "BFL-56734",
+   "product_id": 33031,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Yves Saint Laurent Y Eau de Parfum for men original",
+   "to": "Yves Saint Laurent Y Eau de Parfum for men"
+  },
+  {
+   "wa_code": "BFL-56738",
+   "product_id": 33032,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dior Sauvage Eau de Parfum Spray for Men ORIGINAL",
+   "to": "Dior Sauvage Eau de Parfum Spray for Men"
+  },
+  {
+   "wa_code": "BFL-56743",
+   "product_id": 33033,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dior Sauvage Eau de Parfum Spray for Men ORIGINAL",
+   "to": "Dior Sauvage Eau de Parfum Spray for Men"
+  },
+  {
+   "wa_code": "BFL-56746",
+   "product_id": 33034,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "إمبوريو أرماني - عطر Stronger With You Absolutely EDP الأصلي 100 مل",
+   "to": "إمبوريو أرماني - عطر Stronger With You Absolutely EDP 100 مل"
+  },
+  {
+   "wa_code": "BFL-56746",
+   "product_id": 33034,
+   "field": "title",
+   "locale": "en",
+   "rule": "brand cut, glued, original",
+   "from": "MPORIO ARMANIStronger With You ABSOLUTELY EDP 100ml ORIGINAL",
+   "to": "EMPORIO ARMANI Stronger With You ABSOLUTELY EDP 100ml"
+  },
+  {
+   "wa_code": "BFL-56750",
+   "product_id": 33035,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "إمبوريو أرماني سترونغ ويذ يو للرجال الأصلي",
+   "to": "إمبوريو أرماني سترونغ ويذ يو للرجال"
+  },
+  {
+   "wa_code": "BFL-56750",
+   "product_id": 33035,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Emporio Armani Stronger With You FOR MEN ORIGINAL",
+   "to": "Emporio Armani Stronger With You FOR MEN"
+  },
+  {
+   "wa_code": "BFL-56755",
+   "product_id": 33036,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "إمبوريو أرماني سترونغ ويذ يو للرجال الأصلي",
+   "to": "إمبوريو أرماني سترونغ ويذ يو للرجال"
+  },
+  {
+   "wa_code": "BFL-56755",
+   "product_id": 33036,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Emporio Armani Stronger With You fragrance FOR MEN ORIGINAL",
+   "to": "Emporio Armani Stronger With You fragrance FOR MEN"
+  },
+  {
+   "wa_code": "BFL-56785",
+   "product_id": 33037,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "Yves Saint Laurent Y L'Elixir، عطر أصلي للرجال",
+   "to": "Yves Saint Laurent Y L'Elixir، عطر للرجال"
+  },
+  {
+   "wa_code": "BFL-56785",
+   "product_id": 33037,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Yves Saint Laurent Y L'Elixir, a men's fragrance original",
+   "to": "Yves Saint Laurent Y L'Elixir, a men's fragrance"
+  },
+  {
+   "wa_code": "BFL-56813",
+   "product_id": 33044,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "VERSACE Eros EDP For Men 100ml original",
+   "to": "VERSACE Eros EDP For Men 100ml"
+  },
+  {
+   "wa_code": "BFL-56823",
+   "product_id": 33046,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Versace Eros Flame Eau De Parfum For Men original",
+   "to": "Versace Eros Flame Eau De Parfum For Men"
+  },
+  {
+   "wa_code": "BFL-56827",
+   "product_id": 33047,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Versace Men's Eros Energy original",
+   "to": "Versace Men's Eros Energy"
+  },
+  {
+   "wa_code": "BFL-56832",
+   "product_id": 33048,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل الاصلي",
+   "to": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل"
+  },
+  {
+   "wa_code": "BFL-56832",
+   "product_id": 33048,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml original",
+   "to": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml"
+  },
+  {
+   "wa_code": "BFL-56836",
+   "product_id": 33049,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل الاصلي",
+   "to": "جورجيو أرماني ماء تواليت أكوا دي جيو 100 مل"
+  },
+  {
+   "wa_code": "BFL-56836",
+   "product_id": 33049,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml original",
+   "to": "GIORGIO ARMANI Acqua Di Gio Eau De Toilette 100ml"
+  },
+  {
+   "wa_code": "BFL-56843",
+   "product_id": 33050,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر كارولينا هيريرا سي إتش للرجال أو دو تواليت أصلي",
+   "to": "عطر كارولينا هيريرا سي إتش للرجال أو دو تواليت"
+  },
+  {
+   "wa_code": "BFL-56843",
+   "product_id": 33050,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Carolina Herrera CH Men Eau de Toilette original",
+   "to": "Carolina Herrera CH Men Eau de Toilette"
+  },
+  {
+   "wa_code": "BFL-56860",
+   "product_id": 33053,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Yves Saint Laurent's La Nuit de L'Homme Eau de Parfum original",
+   "to": "Yves Saint Laurent's La Nuit de L'Homme Eau de Parfum"
+  },
+  {
+   "wa_code": "BFL-56867",
+   "product_id": 33054,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر ايف سان لوران لا نوي دو لوم 100 مل الأصلي",
+   "to": "عطر ايف سان لوران لا نوي دو لوم 100 مل"
+  },
+  {
+   "wa_code": "BFL-56867",
+   "product_id": 33054,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Yves Saint Laurent La Nuit de l'Homme 100ml original",
+   "to": "Yves Saint Laurent La Nuit de l'Homme 100ml"
+  },
+  {
+   "wa_code": "BFL-56871",
+   "product_id": 33055,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "بولغاري إن بلاك للرجال، أو دو بارفان، 100 مل الأصلي",
+   "to": "بولغاري إن بلاك للرجال، أو دو بارفان، 100 مل"
+  },
+  {
+   "wa_code": "BFL-56871",
+   "product_id": 33055,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Bvlgari In Black for Men, Eau de Parfum, 100 ml original",
+   "to": "Bvlgari In Black for Men, Eau de Parfum, 100 ml"
+  },
+  {
+   "wa_code": "BFL-56876",
+   "product_id": 33056,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر بولغاري مان إكستريم أو دي تواليت 100 مل أصلي",
+   "to": "عطر بولغاري مان إكستريم أو دي تواليت 100 مل"
+  },
+  {
+   "wa_code": "BFL-56876",
+   "product_id": 33056,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Bvlgari Man Extreme Eau de Toilette 100ml original",
+   "to": "Bvlgari Man Extreme Eau de Toilette 100ml"
+  },
+  {
+   "wa_code": "BFL-56891",
+   "product_id": 33058,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان - إنفيكتوس فيكتوري أو دو بارفان 100 مل الأصلي",
+   "to": "باكو رابان - إنفيكتوس فيكتوري أو دو بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-56891",
+   "product_id": 33058,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Paco Rabanne - Invictus Victory EDP 100ml original",
+   "to": "Paco Rabanne - Invictus Victory EDP 100ml"
+  },
+  {
+   "wa_code": "BFL-56898",
+   "product_id": 33059,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر رابان انفيكتوس أكوا أو دي تواليت للرجال 100 مل أصلي",
+   "to": "عطر رابان انفيكتوس أكوا أو دي تواليت للرجال 100 مل"
+  },
+  {
+   "wa_code": "BFL-56898",
+   "product_id": 33059,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Rabanne Invictus Aqua Eau de Toilette for men 100ml original",
+   "to": "Rabanne Invictus Aqua Eau de Toilette for men 100ml"
+  },
+  {
+   "wa_code": "BFL-56901",
+   "product_id": 33060,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان انفيكتوس او دي تواليت للرجال، 100 مل أصلي",
+   "to": "باكو رابان انفيكتوس او دي تواليت للرجال، 100 مل"
+  },
+  {
+   "wa_code": "BFL-56901",
+   "product_id": 33060,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Paco Rabanne Invictus Eau De Toilette For Men, 100 ml original",
+   "to": "Paco Rabanne Invictus Eau De Toilette For Men, 100 ml"
+  },
+  {
+   "wa_code": "BFL-56904",
+   "product_id": 33061,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان انفيكتوس للرجال 100 مل - او دى تواليت 100 مل اصلى",
+   "to": "باكو رابان انفيكتوس للرجال 100 مل - او دى تواليت 100 مل"
+  },
+  {
+   "wa_code": "BFL-56904",
+   "product_id": 33061,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Paco Rabanne Invictus For Men 100ml - Eau de Toilette 100ml original",
+   "to": "Paco Rabanne Invictus For Men 100ml - Eau de Toilette 100ml"
+  },
+  {
+   "wa_code": "BFL-56912",
+   "product_id": 33063,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "Givenchy Pi Eau De Toilette For Men 100 Ml اصلي",
+   "to": "Givenchy Pi Eau De Toilette For Men 100 Ml"
+  },
+  {
+   "wa_code": "BFL-56912",
+   "product_id": 33063,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Givenchy Pi Eau de Toilette for men 100ml original",
+   "to": "Givenchy Pi Eau de Toilette for men 100ml"
+  },
+  {
+   "wa_code": "BFL-56924",
+   "product_id": 33064,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "Silver Scent Intense من Jacques Bogart، عطر رجالي أصلي أو دو تواليت 100 مل",
+   "to": "Silver Scent Intense من Jacques Bogart، عطر رجالي أو دو تواليت 100 مل"
+  },
+  {
+   "wa_code": "BFL-56924",
+   "product_id": 33064,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Silver Scent Intense by Jacques Bogart, a men's Eau de Toilette 100ml original",
+   "to": "Silver Scent Intense by Jacques Bogart, a men's Eau de Toilette 100ml"
+  },
+  {
+   "wa_code": "BFL-56927",
+   "product_id": 33065,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "مون بلان ليجند سبيريت أو دي تواليت 100 مل أصلي",
+   "to": "مون بلان ليجند سبيريت أو دي تواليت 100 مل"
+  },
+  {
+   "wa_code": "BFL-56927",
+   "product_id": 33065,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Montblanc Legend Spirit Eau de Toilette 100ml original",
+   "to": "Montblanc Legend Spirit Eau de Toilette 100ml"
+  },
+  {
+   "wa_code": "BFL-56932",
+   "product_id": 33066,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر مون بلان ليجند ريد أو دي بارفان 100 مل الأصلي",
+   "to": "عطر مون بلان ليجند ريد أو دي بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-56932",
+   "product_id": 33066,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Montblanc Legend Red Eau de Parfum 100ml original",
+   "to": "Montblanc Legend Red Eau de Parfum 100ml"
+  },
+  {
+   "wa_code": "BFL-56937",
+   "product_id": 33067,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "جان بول غوتييه WOMAN LE BEAU EDP INTENSE 125 مل الأصلي",
+   "to": "جان بول غوتييه WOMAN LE BEAU EDP INTENSE 125 مل"
+  },
+  {
+   "wa_code": "BFL-56937",
+   "product_id": 33067,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "JEAN PAUL GAULTIER WOMAN LE BEAU EDP INTENSE 125 ML original",
+   "to": "JEAN PAUL GAULTIER WOMAN LE BEAU EDP INTENSE 125 ML"
+  },
+  {
+   "wa_code": "BFL-56942",
+   "product_id": 33068,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Jean Paul Gaultier Le Male Elixir Absolu, a men's fragrance 125ml original",
+   "to": "Jean Paul Gaultier Le Male Elixir Absolu, a men's fragrance 125ml"
+  },
+  {
+   "wa_code": "BFL-56948",
+   "product_id": 33069,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان 1 مليون للرجال 3.4 أونصة 100 مل ماء تواليت بخاخ أصلي",
+   "to": "باكو رابان 1 مليون للرجال 3.4 أونصة 100 مل ماء تواليت بخاخ"
+  },
+  {
+   "wa_code": "BFL-56948",
+   "product_id": 33069,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Paco rabanne 1 million for men 3.4 oz 100 ml edt spray original",
+   "to": "Paco rabanne 1 million for men 3.4 oz 100 ml edt spray"
+  },
+  {
+   "wa_code": "BFL-56952",
+   "product_id": 33070,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر دافيدوف كول ووتر (رجالي) 125 مل الأصلي",
+   "to": "عطر دافيدوف كول ووتر (رجالي) 125 مل"
+  },
+  {
+   "wa_code": "BFL-56952",
+   "product_id": 33070,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Davidoff Cool Water (M) Edt 125Ml original",
+   "to": "Davidoff Cool Water (M) Edt 125Ml"
+  },
+  {
+   "wa_code": "BFL-56955",
+   "product_id": 33071,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Carolina herrera 212 vip black edp m 100 ml original",
+   "to": "Carolina herrera 212 vip black edp m 100 ml"
+  },
+  {
+   "wa_code": "BFL-56957",
+   "product_id": 33072,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "كارولينا هيريرا 212 في آي بي بلاك أو دي بارفان 100 مل أصلي",
+   "to": "كارولينا هيريرا 212 في آي بي بلاك أو دي بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-56957",
+   "product_id": 33072,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Carolina herrera 212 vip black edp m 100 ml original",
+   "to": "Carolina herrera 212 vip black edp m 100 ml"
+  },
+  {
+   "wa_code": "BFL-56960",
+   "product_id": 33073,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر سو سكاندال! أو دو بارفان نسائي (٥٠ مل) أصلي",
+   "to": "عطر سو سكاندال! أو دو بارفان نسائي (٥٠ مل)"
+  },
+  {
+   "wa_code": "BFL-56960",
+   "product_id": 33073,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "So Scandal! Eau de Parfum Women Perfume (50ml) original",
+   "to": "So Scandal! Eau de Parfum Women Perfume (50ml)"
+  },
+  {
+   "wa_code": "BFL-56976",
+   "product_id": 33074,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dolce & Gabbana The One Royal Night Eau de Parfum, an oriental woody fragrance for men original",
+   "to": "Dolce & Gabbana The One Royal Night Eau de Parfum, an oriental woody fragrance for men"
+  },
+  {
+   "wa_code": "BFL-56979",
+   "product_id": 33075,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر دولتشي آند غابانا ذا ون ميستيريوس نايت الأصلي",
+   "to": "عطر دولتشي آند غابانا ذا ون ميستيريوس نايت"
+  },
+  {
+   "wa_code": "BFL-56979",
+   "product_id": 33075,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dolce & Gabbana The One Mysterious Night Eau de Parfum original",
+   "to": "Dolce & Gabbana The One Mysterious Night Eau de Parfum"
+  },
+  {
+   "wa_code": "BFL-56982",
+   "product_id": 33076,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "دولتشي آند غابانا ذا ون إكسكلوسيف إيديشن أو دي بارفان 100 مل أصلي",
+   "to": "دولتشي آند غابانا ذا ون إكسكلوسيف إيديشن أو دي بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-56982",
+   "product_id": 33076,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dolce&Gabbana The One Exclusive Edition Eau de Parfum 100ml original",
+   "to": "Dolce&Gabbana The One Exclusive Edition Eau de Parfum 100ml"
+  },
+  {
+   "wa_code": "BFL-56986",
+   "product_id": 33077,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر بولغاري مان وود إيسنس أو دو بارفيوم، 100 مل أصلي",
+   "to": "عطر بولغاري مان وود إيسنس أو دو بارفيوم، 100 مل"
+  },
+  {
+   "wa_code": "BFL-56986",
+   "product_id": 33077,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Bvlgari Man Wood Essence Eau de Parfum.100ml original",
+   "to": "Bvlgari Man Wood Essence Eau de Parfum.100ml"
+  },
+  {
+   "wa_code": "BFL-56990",
+   "product_id": 33078,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر جان بول غوتييه سكاندال لو بارفان أصلي 100 مل",
+   "to": "عطر جان بول غوتييه سكاندال لو بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-56990",
+   "product_id": 33078,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Jean Paul Gaultier Scandal Le Parfum Edp 100Ml original",
+   "to": "Jean Paul Gaultier Scandal Le Parfum Edp 100Ml"
+  },
+  {
+   "wa_code": "BFL-56994",
+   "product_id": 33079,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "فالنتينو بورن إن روما أومو أو دي تواليت 100 مل أصلي",
+   "to": "فالنتينو بورن إن روما أومو أو دي تواليت 100 مل"
+  },
+  {
+   "wa_code": "BFL-56994",
+   "product_id": 33079,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Valentino Born in Roma Uomo Eau de Toilette 100ml original",
+   "to": "Valentino Born in Roma Uomo Eau de Toilette 100ml"
+  },
+  {
+   "wa_code": "BFL-56998",
+   "product_id": 33080,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان بيور اكس اس للرجال، أو دو تواليت - 100 مل أصلي",
+   "to": "باكو رابان بيور اكس اس للرجال، أو دو تواليت - 100 مل"
+  },
+  {
+   "wa_code": "BFL-56998",
+   "product_id": 33080,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Paco Rabanne Pure XS for Men, Eau de Toilette - 100ml original",
+   "to": "Paco Rabanne Pure XS for Men, Eau de Toilette - 100ml"
+  },
+  {
+   "wa_code": "BFL-57005",
+   "product_id": 33081,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر أزارو وانتد باي نايت للرجال - أو دي بارفان، 100 مل اصلي",
+   "to": "عطر أزارو وانتد باي نايت للرجال - أو دي بارفان، 100 مل"
+  },
+  {
+   "wa_code": "BFL-57005",
+   "product_id": 33081,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Azzaro Wanted By Night for Men Eau de Parfum 100ml original",
+   "to": "Azzaro Wanted By Night for Men Eau de Parfum 100ml"
+  },
+  {
+   "wa_code": "BFL-57007",
+   "product_id": 33082,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر أزارو وانتد أو دو تواليت للرجال 100 مل أصلي",
+   "to": "عطر أزارو وانتد أو دو تواليت للرجال 100 مل"
+  },
+  {
+   "wa_code": "BFL-57007",
+   "product_id": 33082,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "AZZARO WANTED EAU DE TOILETTE SPRAY FOR MEN 100ml original",
+   "to": "AZZARO WANTED EAU DE TOILETTE SPRAY FOR MEN 100ml"
+  },
+  {
+   "wa_code": "BFL-57016",
+   "product_id": 33085,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "مونت بلانك إمبليم أو دي تواليت سبراي للرجال - 100 مل أصلي",
+   "to": "مونت بلانك إمبليم أو دي تواليت سبراي للرجال - 100 مل"
+  },
+  {
+   "wa_code": "BFL-57016",
+   "product_id": 33085,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Mont Blanc Emblem Eau de Toilette Spray for Men-100 ML original",
+   "to": "Mont Blanc Emblem Eau de Toilette Spray for Men-100 ML"
+  },
+  {
+   "wa_code": "BFL-57020",
+   "product_id": 33086,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ليجند من مونت بلانك للرجال، أو دو بارفان - 100 مل أصلي",
+   "to": "ليجند من مونت بلانك للرجال، أو دو بارفان - 100 مل"
+  },
+  {
+   "wa_code": "BFL-57020",
+   "product_id": 33086,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Legend by mont blanc for men , eau de parfum - 100ml original",
+   "to": "Legend by mont blanc for men , eau de parfum - 100ml"
+  },
+  {
+   "wa_code": "BFL-57026",
+   "product_id": 33088,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dolce & Gabbana Pour Homme FOR MEN EDT ,125 ML original",
+   "to": "Dolce & Gabbana Pour Homme FOR MEN EDT ,125 ML"
+  },
+  {
+   "wa_code": "BFL-57029",
+   "product_id": 33089,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Born In Roma Intense By Valentino Uomo For Women EDP 100 ML original",
+   "to": "Born In Roma Intense By Valentino Uomo For Women EDP 100 ML"
+  },
+  {
+   "wa_code": "BFL-57033",
+   "product_id": 33090,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "كارولينا هيريرا 212 سيكسي (رجال) أو دي تواليت 100 مل أصلي",
+   "to": "كارولينا هيريرا 212 سيكسي (رجال) أو دي تواليت 100 مل"
+  },
+  {
+   "wa_code": "BFL-57033",
+   "product_id": 33090,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "CAROLINA HERRERA 212 SEXY (M) EDT 100ML original",
+   "to": "CAROLINA HERRERA 212 SEXY (M) EDT 100ML"
+  },
+  {
+   "wa_code": "BFL-57036",
+   "product_id": 33091,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "كارولينا هيريرا 212 VIP للرجال - أو دو تواليت، 100 مل أصلي",
+   "to": "كارولينا هيريرا 212 VIP للرجال - أو دو تواليت، 100 مل"
+  },
+  {
+   "wa_code": "BFL-57036",
+   "product_id": 33091,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "CAROLINA HERRERA 212 VIP Men for Men - Eau de Toilette, 100ml original",
+   "to": "CAROLINA HERRERA 212 VIP Men for Men - Eau de Toilette, 100ml"
+  },
+  {
+   "wa_code": "BFL-57045",
+   "product_id": 33092,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر ديور هوم أو دي تواليت للرجال 100 مل أصلي",
+   "to": "عطر ديور هوم أو دي تواليت للرجال 100 مل"
+  },
+  {
+   "wa_code": "BFL-57045",
+   "product_id": 33092,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dior Homme Eau de Toilette fragrance for men 100ml original",
+   "to": "Dior Homme Eau de Toilette fragrance for men 100ml"
+  },
+  {
+   "wa_code": "BFL-57049",
+   "product_id": 33093,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ديور فهرنهايت أو دي تواليت 100 مل عطر رجالي أصلي",
+   "to": "ديور فهرنهايت أو دي تواليت 100 مل عطر رجالي"
+  },
+  {
+   "wa_code": "BFL-57049",
+   "product_id": 33093,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "DIOR Fahrenheit Eau de Toilette 100ml Men's Fragrance original",
+   "to": "DIOR Fahrenheit Eau de Toilette 100ml Men's Fragrance"
+  },
+  {
+   "wa_code": "BFL-57061",
+   "product_id": 33095,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر دانهيل ديزاير فور مان أو دو تواليت (EDT) الأصلي",
+   "to": "عطر دانهيل ديزاير فور مان أو دو تواليت (EDT)"
+  },
+  {
+   "wa_code": "BFL-57061",
+   "product_id": 33095,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dunhill Desire for a Man Eau de Toilette (EDT) spray ORIGINAL",
+   "to": "Dunhill Desire for a Man Eau de Toilette (EDT) spray"
+  },
+  {
+   "wa_code": "BFL-57065",
+   "product_id": 33096,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ديور ديور هوم إنتنس للرجال أو دو بارفان 100 مل أصلي",
+   "to": "ديور ديور هوم إنتنس للرجال أو دو بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-57065",
+   "product_id": 33096,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Dior Dior Homme Intense For Him EDP 100ml ORIGINAL",
+   "to": "Dior Dior Homme Intense For Him EDP 100ml"
+  },
+  {
+   "wa_code": "BFL-57070",
+   "product_id": 33097,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان مليون جولد (M) أو دو بارفان مكثف 100 مل أصلي",
+   "to": "باكو رابان مليون جولد (M) أو دو بارفان مكثف 100 مل"
+  },
+  {
+   "wa_code": "BFL-57070",
+   "product_id": 33097,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "PACO RABANNE MILLION GOLD (M) EDP INTENSE 100ML ORIGINAL",
+   "to": "PACO RABANNE MILLION GOLD (M) EDP INTENSE 100ML"
+  },
+  {
+   "wa_code": "BFL-57073",
+   "product_id": 33098,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "paco rabanne 1 Million Lucky for Men - Eau de Toilette, 100 ml ORIGINAL",
+   "to": "paco rabanne 1 Million Lucky for Men - Eau de Toilette, 100 ml"
+  },
+  {
+   "wa_code": "BFL-57076",
+   "product_id": 33099,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان ون مليون رويال (M) بارفان 100 مل أصلي",
+   "to": "باكو رابان ون مليون رويال (M) بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-57076",
+   "product_id": 33099,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Paco Rabanne 1 Million Royal (M) Parfum 100Ml ORIGINAL",
+   "to": "Paco Rabanne 1 Million Royal (M) Parfum 100Ml"
+  },
+  {
+   "wa_code": "BFL-57080",
+   "product_id": 33100,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان عطر ون مليون إليكسير انتنس الأصلي 100 مل",
+   "to": "باكو رابان عطر ون مليون إليكسير انتنس 100 مل"
+  },
+  {
+   "wa_code": "BFL-57080",
+   "product_id": 33100,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Paco rabanne one million elixir parfum intense 100 ml ORIGINAL",
+   "to": "Paco rabanne one million elixir parfum intense 100 ml"
+  },
+  {
+   "wa_code": "BFL-57083",
+   "product_id": 33101,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان ون مليون جولدن عود (رجال) عطر مكثف 100 مل أصلي",
+   "to": "باكو رابان ون مليون جولدن عود (رجال) عطر مكثف 100 مل"
+  },
+  {
+   "wa_code": "BFL-57083",
+   "product_id": 33101,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "PACO RABANNE 1 MILLION GOLDEN OUD (M) PARFUM INTENSE 100ML ORIGINAL",
+   "to": "PACO RABANNE 1 MILLION GOLDEN OUD (M) PARFUM INTENSE 100ML"
+  },
+  {
+   "wa_code": "BFL-57087",
+   "product_id": 33102,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "كول ووتر إنتنس من دافيدوف، بخاخ أو دو برفوم، 4.2 أونصة للرجال، 125مل، أصلي",
+   "to": "كول ووتر إنتنس من دافيدوف، بخاخ أو دو برفوم، 4.2 أونصة للرجال، 125مل،"
+  },
+  {
+   "wa_code": "BFL-57087",
+   "product_id": 33102,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Cool Water Intense by Davidoff Eau De Parfum Spray 4.2 oz for Men 125ML ORIGINAL",
+   "to": "Cool Water Intense by Davidoff Eau De Parfum Spray 4.2 oz for Men 125ML"
+  },
+  {
+   "wa_code": "BFL-57091",
+   "product_id": 33103,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "جورجيو أرماني كود بروفومو (M) EDP 110ML الأصلي",
+   "to": "جورجيو أرماني كود بروفومو (M) EDP 110ML"
+  },
+  {
+   "wa_code": "BFL-57091",
+   "product_id": 33103,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "GIORGIO ARMANI CODE PROFUMO (M) EDP 110ML ORIGINAL",
+   "to": "GIORGIO ARMANI CODE PROFUMO (M) EDP 110ML"
+  },
+  {
+   "wa_code": "BFL-57096",
+   "product_id": 33104,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "جنتلمان أو دو تواليت للرجال 100 مل أصلي",
+   "to": "جنتلمان أو دو تواليت للرجال 100 مل"
+  },
+  {
+   "wa_code": "BFL-57096",
+   "product_id": 33104,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Gentleman Eau De Toilette For Men 100ml ORIGINAL",
+   "to": "Gentleman Eau De Toilette For Men 100ml"
+  },
+  {
+   "wa_code": "BFL-57099",
+   "product_id": 33105,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "عطر جنتلمان سوسايتي أو دو بارفان 100 مل أصلي",
+   "to": "عطر جنتلمان سوسايتي أو دو بارفان 100 مل"
+  },
+  {
+   "wa_code": "BFL-57099",
+   "product_id": 33105,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "GENTLEMAN SOCIETY EAU DE PARFUM 100ML ORIGINAL",
+   "to": "GENTLEMAN SOCIETY EAU DE PARFUM 100ML"
+  },
+  {
+   "wa_code": "BFL-57104",
+   "product_id": 33106,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "باكو رابان جرين (م) أو دو تواليت 100 مل للرجال الأصلي",
+   "to": "باكو رابان جرين (م) أو دو تواليت 100 مل للرجال"
+  },
+  {
+   "wa_code": "BFL-57104",
+   "product_id": 33106,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "PACO RABANNE GREEN (M) EDT 100ML FOR MEN ORIGINAL",
+   "to": "PACO RABANNE GREEN (M) EDT 100ML FOR MEN"
+  },
+  {
+   "wa_code": "BFL-57107",
+   "product_id": 33107,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "كارولينا هيريرا 212 للرجال إن واي سي أو دو تواليت كولونيا بخاخ 3.3 أونصة 100 مل أصلي",
+   "to": "كارولينا هيريرا 212 للرجال إن واي سي أو دو تواليت كولونيا بخاخ 3.3 أونصة 100 مل"
+  },
+  {
+   "wa_code": "BFL-57107",
+   "product_id": 33107,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Carolina Herrera 212 Men NYC Eau de Toilette Cologne Spray 3.3 oz 100 ml ORIGINAL",
+   "to": "Carolina Herrera 212 Men NYC Eau de Toilette Cologne Spray 3.3 oz 100 ml"
+  },
+  {
+   "wa_code": "BFL-57121",
+   "product_id": 33108,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "إمبوريو أرماني سترونغِر ويذ يو من جورجيو أرماني للرجال - أو دو تواليت أصلي",
+   "to": "إمبوريو أرماني سترونغِر ويذ يو من جورجيو أرماني للرجال - أو دو تواليت"
+  },
+  {
+   "wa_code": "BFL-57121",
+   "product_id": 33108,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Emporio Armani Stronger with You by Giorgio Armani for Men - Eau de Toilette ORIGINAL",
+   "to": "Emporio Armani Stronger with You by Giorgio Armani for Men - Eau de Toilette"
+  },
+  {
+   "wa_code": "BFL-57124",
+   "product_id": 33109,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "جورجيو أرماني سترونجر ويذ يو أوم أو دو تواليت - 100 مل أصلي",
+   "to": "جورجيو أرماني سترونجر ويذ يو أوم أو دو تواليت - 100 مل"
+  },
+  {
+   "wa_code": "BFL-57124",
+   "product_id": 33109,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Giorgio Armani Stronger With You Homme Eau de Toilette - 100ml ORIGINAL",
+   "to": "Giorgio Armani Stronger With You Homme Eau de Toilette - 100ml"
+  },
+  {
+   "wa_code": "BFL-57796",
+   "product_id": 33171,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILMen's Townsman Analog Watch ME3062 - 45 mm - Black",
+   "to": "FOSSIL Men's Townsman Analog Watch ME3062 - 45 mm - Black"
+  },
+  {
+   "wa_code": "BFL-57797",
+   "product_id": 33172,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة فوسيل الأصلية للرجال إيفانستون BQ2621",
+   "to": "ساعة فوسيل للرجال إيفانستون BQ2621"
+  },
+  {
+   "wa_code": "BFL-57797",
+   "product_id": 33172,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Fossil Men’s Watch Evanston BQ2621",
+   "to": "Fossil Men’s Watch Evanston BQ2621"
+  },
+  {
+   "wa_code": "BFL-57800",
+   "product_id": 33173,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة فوسيل الأصلية للرجال إيفانستون BQ2620",
+   "to": "ساعة فوسيل للرجال إيفانستون BQ2620"
+  },
+  {
+   "wa_code": "BFL-57800",
+   "product_id": 33173,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Fossil Men’s Watch Evanston BQ2620",
+   "to": "Fossil Men’s Watch Evanston BQ2620"
+  },
+  {
+   "wa_code": "BFL-58010",
+   "product_id": 33209,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Silver GW0528L1",
+   "to": "GUESS Women's Silver GW0528L1"
+  },
+  {
+   "wa_code": "BFL-58014",
+   "product_id": 33210,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Silver GW0528L2",
+   "to": "GUESS Women's Silver GW0528L2"
+  },
+  {
+   "wa_code": "BFL-58036",
+   "product_id": 33216,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSWomen's Shimmer Water Resistant GW0769L1",
+   "to": "GUESS Women's Shimmer Water Resistant GW0769L1"
+  },
+  {
+   "wa_code": "BFL-58201",
+   "product_id": 33250,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "GUESSMen's GW0579G1",
+   "to": "GUESS Men's GW0579G1"
+  },
+  {
+   "wa_code": "BFL-59000",
+   "product_id": 33346,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen's Watch 1792167",
+   "to": "TOMMY HILFIGER Men's Watch 1792167"
+  },
+  {
+   "wa_code": "BFL-59004",
+   "product_id": 33347,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "TOMMY HILFIGERMen's Watch 1792170",
+   "to": "TOMMY HILFIGER Men's Watch 1792170"
+  },
+  {
+   "wa_code": "BFL-59087",
+   "product_id": 33366,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Watch ES5400",
+   "to": "FOSSIL Women's Watch ES5400"
+  },
+  {
+   "wa_code": "BFL-59091",
+   "product_id": 33367,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Watch ES5399",
+   "to": "FOSSIL Women's Watch ES5399"
+  },
+  {
+   "wa_code": "BFL-59094",
+   "product_id": 33368,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Watch ES5398",
+   "to": "FOSSIL Women's Watch ES5398"
+  },
+  {
+   "wa_code": "BFL-59099",
+   "product_id": 33369,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "FOSSILWomen's Watch FS6121",
+   "to": "FOSSIL Women's Watch FS6121"
+  },
+  {
+   "wa_code": "BFL-59360",
+   "product_id": 33406,
+   "field": "title",
+   "locale": "en",
+   "rule": "glued",
+   "from": "Tommy HIlfiger Watch For Men1792022",
+   "to": "Tommy HIlfiger Watch For Men 1792022"
+  },
+  {
+   "wa_code": "BFL-60430",
+   "product_id": 33513,
+   "field": "title",
+   "locale": "ar",
+   "rule": "original",
+   "from": "ساعة فوسيل الأصلية للنساء ES5220",
+   "to": "ساعة فوسيل للنساء ES5220"
+  },
+  {
+   "wa_code": "BFL-60430",
+   "product_id": 33513,
+   "field": "title",
+   "locale": "en",
+   "rule": "original",
+   "from": "Original Fossil Watch For Women ES5220",
+   "to": "Fossil Watch For Women ES5220"
+  }
+ ]
+}
