@@ -18,7 +18,19 @@ import CampaignRail from '@/src/Components/Promo/CampaignRail'
 import { useHotDealsMode, useLiveCampaign, useLivePrices } from '@/src/Hooks/queries/usePromo'
 import { livePrice } from '@/src/lib/campaign'
 import { money as dealMoney } from '@/src/lib/campaign'
+import { optimized, pictureSources } from '@/src/utils/picture'
 import './BfHome.css'
+
+// A SMALL PICTURE AT ITS BOX (2026-11-28, the home's weight): the brand logos and category tiles were the original
+// files (15-75 KB each for a 44-56 px box; Lighthouse: 282 KiB to save). The optimiser's copy at the box's width, and
+// a 256 px one for a dense screen; a picture the optimiser does not take (not under /Uploads_Images/) is drawn as it was.
+const small = (src, width) => {
+  const one = optimized(src, width)
+  return { src: one, srcSet: one !== src ? `${one} 1x, ${optimized(src, 256)} 2x` : undefined }
+}
+// the hero strip's deal photos: the card's recorded renditions at the strip's size (56 px high on a phone, a sixth of
+// the hero on a desktop), else the optimiser's 320 px copy
+const STRIP_SIZES = '(min-width: 1024px) 180px, 64px'
 
 /*
  * B6 — the Brand Fashion home (spec v2.11 §10.1; built 2026-10-17 on v2 `home` + `meta`, re-cut 2026-10-18 in the
@@ -70,6 +82,20 @@ const BRAND_STRIP_AFTER = 6
 // localized legacy table name: current language → English fallback (the twin Nav's rule)
 const label = (item, key, language) =>
   item?.translations?.find((x) => x.locale === language)?.[key] ?? item?.translations?.find((x) => x.locale === 'en')?.[key] ?? item?.[key] ?? ''
+
+function StripPhoto({ image, alt, eager }) {
+  const src = image?.src
+  if (!src) return null
+  const sources = pictureSources(image.srcset, 480)
+  const fallback = optimized(src, 320)
+  return (
+    <picture>
+      {sources.avif ? <source type="image/avif" srcSet={sources.avif} sizes={STRIP_SIZES} /> : null}
+      {sources.webp ? <source type="image/webp" srcSet={sources.webp} sizes={STRIP_SIZES} /> : null}
+      <img src={fallback} alt={alt} loading={eager ? 'eager' : 'lazy'} />
+    </picture>
+  )
+}
 
 export default function BfHome({ home, meta }) {
   const language = useUIStore((s) => s.language)
@@ -169,7 +195,7 @@ export default function BfHome({ home, meta }) {
                     <span className="bf-cat__tile" aria-hidden="true">
                       {c.image?.src ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={c.image.src} alt={lang === 'ar' ? `تشكيلة ${txt(c.name, lang)}` : `${txt(c.name, lang)} collection`} loading="lazy" />
+                        <img {...small(c.image.src, 96)} alt={lang === 'ar' ? `تشكيلة ${txt(c.name, lang)}` : `${txt(c.name, lang)} collection`} loading="lazy" />
                       ) : null}
                     </span>
                     <span className="bf-cat__text">
@@ -206,7 +232,7 @@ export default function BfHome({ home, meta }) {
             {brands.map((b) => (
               <a key={b.id} className="bf-brand" href={L(`/brand/${b.slug}`)}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- brand logo, asset-host URL */}
-                <img src={b.logo.src} alt={lang === 'ar' ? `شعار ${txt(b.name, lang)}` : `${txt(b.name, lang)} logo`} loading="lazy" />
+                <img {...small(b.logo.src, 128)} alt={lang === 'ar' ? `شعار ${txt(b.name, lang)}` : `${txt(b.name, lang)} logo`} loading="lazy" />
                 <span className="bf-brand__name" lang="en">{txt(b.name, lang)}</span>
                 <span className="bf-brand__count">{b.count}</span>
               </a>
@@ -324,8 +350,7 @@ export default function BfHome({ home, meta }) {
             <div className="bf-hero__strip" aria-hidden="true">
               {deals.slice(0, 6).map((c, i) => (
                 <a className="bf-hero__photo" key={c.id} href={L(`/product/${c.slug}`)} tabIndex={-1} style={i >= 3 ? { display: 'var(--bf-hero-extra, none)' } : undefined}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={c.image?.src} alt={txt(c.title, lang) || txt(c.name, lang) || ''} loading={i < 3 ? 'eager' : 'lazy'} />
+                  <StripPhoto image={c.image} alt={txt(c.title, lang) || txt(c.name, lang) || ''} eager={i < 3} />
                 </a>
               ))}
             </div>

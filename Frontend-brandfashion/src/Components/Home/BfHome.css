@@ -58,6 +58,8 @@
 .bf-hero__photo { height: 56px; border-radius: 6px; background: var(--wz-tile); display: block; overflow: hidden; }
 @media (min-width: 1024px) { .bf-hero__photo { height: auto; aspect-ratio: 1 / 1; } }
 .bf-hero__photo img { width: 100%; height: 100%; object-fit: contain; padding: 8%; }
+/* the strip's photo sits in a <picture> since 2026-11-28 (its renditions): the box still sizes the <img> */
+.bf-hero__photo picture { display: contents; }
 .bf-deals__desktop-only { display: none; }
 @media (min-width: 1024px) { .bf-deals__desktop-only { display: block; } .bf-hero__strip { --bf-hero-extra: block; } }
 
