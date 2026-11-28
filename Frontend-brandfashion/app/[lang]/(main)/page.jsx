@@ -7,9 +7,9 @@ import { requestLang, alternatesFor, localePath, SITE } from '@/src/lib/requestL
 
 // ISR: render on the server (with the rails' cards in the HTML for SEO), cache, and
 // revalidate every 5 min — also how soon a change on the dashboard's Home rails screen shows.
-// CACHED (2026-11-28, Michael's M3): one copy per address (en and ar apart), held at most five minutes and dropped
-// at once when core's stamp changes (cache-handler.js). Refreshed in the background from four minutes on.
-export const revalidate = 240
+// Rendered for every request, NOT cached (2026-11-28, M3): cached, this home measured slower on a phone (Lighthouse,
+// 5 runs each: TBT 462 -> 725 ms, LCP the same), so it stays as it was. The product pages are cached.
+export const dynamic = 'force-dynamic'
 
 // Home metadata (overrides the layout defaults) — ported from Home.jsx's <Helmet>, in the URL's
 // language (S-AR stage 1): English on /, Arabic on /ar, each self-canonical with hreflang to the
