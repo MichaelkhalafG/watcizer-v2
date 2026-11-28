@@ -19,7 +19,7 @@ beforeEach(function () {
 
 it('gives a new storefront_product row 1 when nothing names its sort value (the column default)', function () {
     $default = DB::selectOne("SELECT COLUMN_DEFAULT AS d FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'storefront_product' AND COLUMN_NAME = 'sort_order'");
-    expect(T::str($default->d ?? null))->toBe('1');
+    expect(T::str(T::row($default)->d ?? null))->toBe('1');
 });
 
 it('turns every value into 1 in four passes: a dry run that writes nothing, the apply, a second run with nothing to do, an exact undo', function () {
@@ -82,7 +82,7 @@ it('writes 1 for a product placed without a sort value, and a category reorder n
     $placed = DB::table('storefront_category_product')->where('storefront_id', 1)->select('storefront_category_id')
         ->groupBy('storefront_category_id')->havingRaw('COUNT(*) >= 2')->orderBy('storefront_category_id')->value('storefront_category_id');
     $category = T::int($placed);
-    $ids = array_map(fn ($v): int => T::int($v), DB::table('storefront_category_product')->where('storefront_id', 1)->where('storefront_category_id', $category)->orderBy('product_id')->limit(2)->pluck('product_id')->all());
+    $ids = array_values(array_map(fn ($v): int => T::int($v), DB::table('storefront_category_product')->where('storefront_id', 1)->where('storefront_category_id', $category)->orderBy('product_id')->limit(2)->pluck('product_id')->all()));
     app(PlacementWriter::class)->sortInCategory(1, $category, $ids);
     expect(DB::table('storefront_category_product')->where('storefront_category_id', $category)->whereIn('product_id', $ids)->orderBy('sort_order')->pluck('sort_order')->all())->toBe([1, 2]);
 });

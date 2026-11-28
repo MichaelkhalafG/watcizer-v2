@@ -21,7 +21,11 @@ beforeEach(function () {
     PromotionFixture::moneyRewards(true);
 });
 
-/** A visible product on shop 1 with a SKU, and its SKU. @return array{id: int, sku: string} */
+/**
+ * A visible product on shop 1 with a SKU, and its SKU.
+ *
+ * @return array{id: int, sku: string}
+ */
 function ctProduct(int $nth = 0): array
 {
     $row = DB::table('catalog_products as p')
@@ -36,7 +40,10 @@ function ctProduct(int $nth = 0): array
     return ['id' => T::int($row->id ?? null), 'sku' => T::str($row->sku ?? null)];
 }
 
-/** @param array<string, mixed> $extra @return array<string, mixed> */
+/**
+ * @param  array<string, mixed>  $extra
+ * @return array<string, mixed>
+ */
 function ctBody(array $extra = []): array
 {
     return $extra + [
@@ -68,7 +75,8 @@ it('answers a refused draft with its reasons and ok false, which the panel shows
         'rewards' => [['type' => 'free_product', 'product_id' => $product['id'], 'quantity' => 9999]],
     ]));
     $refused->assertStatus(422);
-    expect($refused->json('ok'))->toBeFalse()->and($refused->json('errors'))->toBeArray()->not->toBeEmpty();
+    expect($refused->json('ok'))->toBeFalse()->and($refused->json('errors'))->toBeArray();
+    expect(count((array) $refused->json('errors')))->toBeGreaterThan(0);
 });
 
 it('puts pasted SKUs into the test cart with their quantities, and names what it could not use and why', function () {

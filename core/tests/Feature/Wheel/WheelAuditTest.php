@@ -10,6 +10,7 @@ use App\Domain\Wheel\WheelPrizes;
 use App\Domain\Wheel\WheelPrizeWriter;
 use App\Storefront\StorefrontCache;
 use App\Transform\Row;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -34,7 +35,11 @@ beforeEach(function () {
     Wheel::setTerms(1, Wheel::DEFAULT_TTL_HOURS, null);
 });
 
-/** A wheel of the subject prize (odds 97, so roll 1 draws it) and three "better luck" segments. @param array<string, mixed> $subject */
+/**
+ * A wheel of the subject prize (odds 97, so roll 1 draws it) and three "better luck" segments.
+ *
+ * @param  array<string, mixed>  $subject
+ */
 function waWheel(array $subject): void
 {
     $luck = fn (string $c): array => ['label_en' => 'Better luck', 'label_ar' => 'حظًا أوفر', 'type' => 'none', 'value' => null, 'odds' => 1, 'color' => $c, 'cap' => null,
@@ -46,7 +51,11 @@ function waWheel(array $subject): void
     app(StorefrontCache::class)->forgetStorefront(1, T::str(DB::table('storefronts')->where('id', 1)->value('code')));
 }
 
-/** The n-th visible product of a category on Watchizer, priced by the test. @return array{id: int, price: float} */
+/**
+ * The n-th visible product of a category on Watchizer, priced by the test.
+ *
+ * @return array{id: int, price: float}
+ */
 function waProduct(string $slug, int $nth, float $price): array
 {
     $path = T::str(DB::table('storefront_categories')->where('id', T::int(WheelPrizes::seededCategory(1, $slug)))->value('path'));
@@ -55,7 +64,7 @@ function waProduct(string $slug, int $nth, float $price): array
             $j->on('sp.product_id', '=', 'p.id')->where('sp.storefront_id', '=', 1);
         })
         ->where('sp.is_visible', 1)->whereNull('p.deleted_at')->where('p.is_active', 1)
-        ->whereExists(fn ($q) => $q->select(DB::raw('1'))->from('storefront_category_product as scp')
+        ->whereExists(fn (Builder $q) => $q->select(DB::raw('1'))->from('storefront_category_product as scp')
             ->join('storefront_categories as c', 'c.id', '=', 'scp.storefront_category_id')
             ->whereColumn('scp.product_id', 'p.id')->where('c.path', 'like', $path.'%'))
         ->orderBy('p.id')->skip($nth)->value('p.id'));
@@ -83,15 +92,19 @@ dataset('options', [
 ]);
 
 it('works end to end: on the disc with something to read, a code at the spin, applied in the cart, and checked at order time', function (array $subject, array $cart, float $expected) {
-    $scope = $subject['scope_slug'] ?? null;
+    $scope = is_string($subject['scope_slug'] ?? null) ? $subject['scope_slug'] : null;
     unset($subject['scope_slug']);
-    waWheel($subject + ['scope_category_id' => $scope === null ? null : WheelPrizes::seededCategory(1, $scope)]);
+    $named = [];
+    foreach ($subject as $k => $v) {
+        $named[(string) $k] = $v;
+    }
+    waWheel($named + ['scope_category_id' => $scope === null ? null : WheelPrizes::seededCategory(1, $scope)]);
 
     // the disc: the segment is drawn, with a number or words - never empty
     $segment = WheelPrizes::segments(1)[0];
     expect($segment['type'])->toBe($subject['type'])->and($segment['display_type'])->toBe($subject['type']);
     if (in_array($subject['type'], ['percent_discount', 'fixed_discount'], true)) {
-        expect($segment['value'])->toBe((float) $subject['value']);
+        expect($segment['value'])->toBe(T::float($subject['value'] ?? null));
     }
 
     // the spin issues a code
@@ -102,7 +115,7 @@ it('works end to end: on the disc with something to read, a code at the spin, ap
     expect($code)->not->toBe('');
 
     // the cart applies it
-    $items = array_map(fn (array $c): array => waProduct($c[0], $c[1], $c[2]), $cart);
+    $items = array_values(array_map(fn (mixed $c): array => waProduct(T::str(((array) $c)[0] ?? null), T::int(((array) $c)[1] ?? null), T::float(((array) $c)[2] ?? null)), $cart));
     $snapshot = waCart($items, $code, $phone);
     $out = app(PromotionEngine::class)->evaluate($snapshot);
     expect($out->coupon['status'] ?? null)->toBe(CouponStatus::APPLIED)->and($out->discount)->toBe($expected);
@@ -118,7 +131,7 @@ it('refuses on the dashboard a money prize on a shop whose money rewards are off
     foreach ([['type' => 'percent_discount', 'value' => 5], ['type' => 'fixed_discount', 'value' => 100], ['type' => 'referral', 'value' => 15]] as $money) {
         try {
             waWheel(['label_en' => 'A prize', 'label_ar' => 'جائزة'] + $money);
-            $this->fail("the writer took a {$money['type']} prize with money rewards off");
+            throw new RuntimeException("the writer took a {$money['type']} prize with money rewards off");
         } catch (ValidationException $e) {
             expect(array_keys($e->errors()))->toContain('segments.0.type');
         }
