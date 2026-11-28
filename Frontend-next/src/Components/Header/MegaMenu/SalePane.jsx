@@ -63,7 +63,7 @@ export default function SalePane({ sale, lang, dir, to, go, t }) {
                   <span className="mm__tile-pic" aria-hidden="true">
                     {c.image?.src ? (
                       // eslint-disable-next-line @next/next/no-img-element -- category picture, asset-host URL
-                      <img src={c.image.src} alt="" loading="lazy" />
+                      <img src={c.image.src} alt={txt(c.name, lang)} loading="lazy" />
                     ) : (
                       <span>{txt(c.name, lang).trim().charAt(0)}</span>
                     )}

@@ -251,7 +251,9 @@ export default function BfProductCard({
                   className="bf-card__img bf-card__img--hover is-photo"
                   src={hoverPlain ? optimized(hoverSrc) : hoverSrc}
                   srcSet={hoverPlain ? optimizedSet(hoverSrc) : undefined}
-                  alt=""
+                  // the second photo says so (2026-11-28, Bing: about 420 images with an empty alt); the tile is aria-hidden,
+                  // so this is for search engines only
+                  alt={title ? `${title}${lang === 'ar' ? '، صورة أخرى' : ', another view'}` : ''}
                   loading="lazy"
                   decoding="async"
                   onLoad={() => setHoverReady(true)}

@@ -111,7 +111,7 @@ export default function MegaDrawer({ active = false, hrefs = {}, omit = [], onNa
                   <span className="md__brand-logo" aria-hidden="true">
                     {b.logo?.src ? (
                       // eslint-disable-next-line @next/next/no-img-element -- brand logo, asset-host URL
-                      <img src={b.logo.src} alt="" loading="lazy" />
+                      <img src={b.logo.src} alt={lang === 'ar' ? `شعار ${txt(b.name, lang)}` : `${txt(b.name, 'en')} logo`} loading="lazy" />
                     ) : (
                       <span>{txt(b.name, 'en').slice(0, 2)}</span>
                     )}
@@ -134,7 +134,7 @@ export default function MegaDrawer({ active = false, hrefs = {}, omit = [], onNa
                       <span className="md__tile-pic" aria-hidden="true">
                         {child.image?.src ? (
                           // eslint-disable-next-line @next/next/no-img-element -- category picture, asset-host URL
-                          <img src={child.image.src} alt="" loading="lazy" />
+                          <img src={child.image.src} alt={txt(child.name, lang)} loading="lazy" />
                         ) : (
                           <span>{txt(child.name, lang).trim().charAt(0)}</span>
                         )}
@@ -164,7 +164,7 @@ export default function MegaDrawer({ active = false, hrefs = {}, omit = [], onNa
               <Link className="md__feature" href={to.product(featured.product)} onClick={go} prefetch={false}>
                 <span className="md__feature-pic" aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element -- product photo, asset-host URL */}
-                  <img src={featured.product.image?.src} alt="" loading="lazy" />
+                  <img src={featured.product.image?.src} alt={txt(featured.product.title, lang)} loading="lazy" />
                 </span>
                 <span className="md__feature-text">
                   <span className="md__feature-brand" lang="en">
@@ -195,7 +195,7 @@ export default function MegaDrawer({ active = false, hrefs = {}, omit = [], onNa
               <span className={`md__pic md__pic--${entry.kind}`} aria-hidden="true">
                 {pic ? (
                   // eslint-disable-next-line @next/next/no-img-element -- category picture, asset-host URL
-                  <img src={pic} alt="" loading="lazy" />
+                  <img src={pic} alt={entry.label || ''} loading="lazy" />
                 ) : GLYPH[entry.kind] ? (
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d={GLYPH[entry.kind]} />

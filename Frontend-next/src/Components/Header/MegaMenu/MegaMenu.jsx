@@ -578,7 +578,7 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
                             <span className="mm__brand-logo" aria-hidden="true">
                               {b.logo?.src ? (
                                 // eslint-disable-next-line @next/next/no-img-element -- brand logo, asset-host URL
-                                <img src={b.logo.src} alt="" loading="lazy" />
+                                <img src={b.logo.src} alt={lang === 'ar' ? `شعار ${txt(b.name, lang)}` : `${txt(b.name, 'en')} logo`} loading="lazy" />
                               ) : (
                                 <span>{txt(b.name, 'en').slice(0, 2)}</span>
                               )}
@@ -603,7 +603,7 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
                               <span className="mm__tile-pic" aria-hidden="true">
                                 {child.image?.src ? (
                                   // eslint-disable-next-line @next/next/no-img-element -- category picture, asset-host URL
-                                  <img src={child.image.src} alt="" loading="lazy" />
+                                  <img src={child.image.src} alt={txt(child.name, lang)} loading="lazy" />
                                 ) : (
                                   <span>{txt(child.name, lang).trim().charAt(0)}</span>
                                 )}
@@ -625,7 +625,7 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
                                 <Link className="mm__pick" href={to.product(p)} data-mm-tile="" onClick={go} prefetch={false}>
                                   <span className="mm__pick-pic" aria-hidden="true">
                                     {/* eslint-disable-next-line @next/next/no-img-element -- product photo, asset-host URL */}
-                                    <img src={p.image?.src} alt="" loading="lazy" />
+                                    <img src={p.image?.src} alt={txt(p.title, lang) || txt(p.brand?.name, 'en')} loading="lazy" />
                                     {p.price?.has_sale && p.price.discount_pct > 0 ? <span className="mm__tile-off">{t.off(p.price.discount_pct)}</span> : null}
                                   </span>
                                   <span className="mm__pick-brand" lang="en">{txt(p.brand?.name, 'en')}</span>
@@ -661,7 +661,7 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
               <Link className="mm__feature" href={to.product(featured.product)} onClick={go} onMouseEnter={cancelSwitch} prefetch={false}>
                 <span className="mm__feature-pic" aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element -- product photo, asset-host URL */}
-                  <img src={featured.product.image?.src} alt="" loading="lazy" />
+                  <img src={featured.product.image?.src} alt={txt(featured.product.title, lang)} loading="lazy" />
                 </span>
                 {livePrice(featured.product.price, featured.product.id, livePriceMap)?.has_sale && livePrice(featured.product.price, featured.product.id, livePriceMap).discount_pct > 0 ? (
                   <span className="mm__feature-off">{t.off(livePrice(featured.product.price, featured.product.id, livePriceMap).discount_pct)}</span>

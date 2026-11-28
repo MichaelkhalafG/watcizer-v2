@@ -136,6 +136,27 @@ export function productName(product, lang) {
   return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
 }
 
+/**
+ * A <title> of at most `max` characters, the shop's name kept (2026-11-28, Bing: Brand Fashion's long titles; a name
+ * typed by a supplier ran to 227). The name is cut at the last whole word that fits, trailing punctuation dropped;
+ * a name that fits is left exactly as it is. The page's heading and its structured data keep the whole name.
+ */
+export function fitTitle(name, shopName, max = 70) {
+  const tail = shopName ? ` | ${shopName}` : ''
+  const whole = `${name}${tail}`
+  if ([...whole].length <= max) return whole
+  const room = max - [...tail].length
+  const words = String(name).split(/\s+/)
+  let kept = ''
+  for (const w of words) {
+    const next = kept ? `${kept} ${w}` : w
+    if ([...next].length > room) break
+    kept = next
+  }
+  if (!kept) kept = [...String(name)].slice(0, room).join('')
+  return `${kept.replace(/[\s,;:–—\-|/&+(]+$/u, '')}${tail}`
+}
+
 /** The <title>: the name and the shop. */
 export function productTitle(product, lang, shop) {
   const name = productName(product, lang)

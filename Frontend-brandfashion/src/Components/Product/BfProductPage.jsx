@@ -376,7 +376,7 @@ export default function BfProductPage({ detail, related, pickup = null }) {
                       <picture className="bf-gal__picture">
                         {sourcesOf(img).avif ? <source type="image/avif" srcSet={sourcesOf(img).avif} sizes={SIZES.thumbLarge} /> : null}
                         {sourcesOf(img).webp ? <source type="image/webp" srcSet={sourcesOf(img).webp} sizes={SIZES.thumbLarge} /> : null}
-                        <img src={img.src} alt="" loading="lazy" decoding="async" />
+                        <img src={img.src} alt={img.id != null ? imageAlt(p, img, i, images.length, lang) : txt(p.title, lang)} loading="lazy" decoding="async" />
                       </picture>
                     </button>
                   ))}
@@ -427,7 +427,7 @@ export default function BfProductPage({ detail, related, pickup = null }) {
                     const photo = swatchFor(allImages, variants, c.id)
                     return (
                       <button key={c.id} type="button" role="radio" aria-checked={colorId === c.id} className={`bf-opt__swatch ${photo ? 'bf-opt__swatch--photo' : ''} ${st.dead ? 'is-dead' : ''}`} style={photo ? undefined : { background: c.hex }} aria-label={`${txt(c.name, lang)}${st.dead ? ` — ${t.soldOut}` : ''}`} title={txt(c.name, lang)} onClick={() => chooseColour(colorId === c.id ? null : c.id)}>
-                        {photo ? <img src={photo.src} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
+                        {photo ? <img src={photo.src} alt={txt(c.name, lang)} loading="lazy" decoding="async" draggable={false} /> : null}
                         <span className="bf-swatch__hit" aria-hidden="true" />
                       </button>
                     )

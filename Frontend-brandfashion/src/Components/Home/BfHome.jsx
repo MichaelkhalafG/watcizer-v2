@@ -169,7 +169,7 @@ export default function BfHome({ home, meta }) {
                     <span className="bf-cat__tile" aria-hidden="true">
                       {c.image?.src ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={c.image.src} alt="" loading="lazy" />
+                        <img src={c.image.src} alt={lang === 'ar' ? `تشكيلة ${txt(c.name, lang)}` : `${txt(c.name, lang)} collection`} loading="lazy" />
                       ) : null}
                     </span>
                     <span className="bf-cat__text">
@@ -206,7 +206,7 @@ export default function BfHome({ home, meta }) {
             {brands.map((b) => (
               <a key={b.id} className="bf-brand" href={L(`/brand/${b.slug}`)}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- brand logo, asset-host URL */}
-                <img src={b.logo.src} alt="" loading="lazy" />
+                <img src={b.logo.src} alt={lang === 'ar' ? `شعار ${txt(b.name, lang)}` : `${txt(b.name, lang)} logo`} loading="lazy" />
                 <span className="bf-brand__name" lang="en">{txt(b.name, lang)}</span>
                 <span className="bf-brand__count">{b.count}</span>
               </a>
@@ -325,7 +325,7 @@ export default function BfHome({ home, meta }) {
               {deals.slice(0, 6).map((c, i) => (
                 <a className="bf-hero__photo" key={c.id} href={L(`/product/${c.slug}`)} tabIndex={-1} style={i >= 3 ? { display: 'var(--bf-hero-extra, none)' } : undefined}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={c.image?.src} alt="" loading={i < 3 ? 'eager' : 'lazy'} />
+                  <img src={c.image?.src} alt={txt(c.title, lang) || txt(c.name, lang) || ''} loading={i < 3 ? 'eager' : 'lazy'} />
                 </a>
               ))}
             </div>

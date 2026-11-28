@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { imageAlt, isCopyOrStyle, productDescription, productMaterial, productName, productTitle } from '../src/lib/productWords.js'
+import { fitTitle, imageAlt, isCopyOrStyle, productDescription, productMaterial, productName, productTitle } from '../src/lib/productWords.js'
 
 /*
  * A PRODUCT'S TITLE AND DESCRIPTION FROM THE CATALOGUE (2026-11-14, SEO Phase 1 item 3). A twin. The brief's own
@@ -138,4 +138,19 @@ describe("each photo's alt text (2026-11-14)", () => {
   it("never puts Arabic letters in an English page's alt", () => {
     expect(imageAlt(product, { alt_text: { en: 'ساعة' } }, 0, 1, 'en')).toBe("Hugo Boss Grand Prix 1513477 Men's Chronograph Watch")
   })
+})
+
+// fitTitle (2026-11-28, Bing's long titles on Brand Fashion): at most 70 characters with the shop's name, cut at a whole
+// word, trailing punctuation dropped; a title that fits is left as it is
+it('fits a long product name into a 70-character title at a whole word, the shop kept', () => {
+  const long = 'Jacop&Philipp Elegant Silk Sleep Cap for Women, Single Layer Satin Sleep Cap, High-Tech Care, Can Be Worn While Sleeping'
+  const out = fitTitle(long, 'Brand Fashion', 70)
+  expect([...out].length).toBeLessThanOrEqual(70)
+  expect(out).toBe('Jacop&Philipp Elegant Silk Sleep Cap for Women, Single | Brand Fashion')
+  expect(fitTitle("Fossil ME3080 Men's Watch", 'Brand Fashion')).toBe("Fossil ME3080 Men's Watch | Brand Fashion")
+  const ar = fitTitle('حقيبة يد نسائية من تومي هيلفيغر باللون البيج من الجلد الطبيعي للاستخدام اليومي الأنيق', 'براند فاشون', 70)
+  expect([...ar].length).toBeLessThanOrEqual(70)
+  expect(ar.endsWith(' | براند فاشون')).toBe(true)
+  // one word longer than the room: cut inside it rather than lose the title
+  expect([...fitTitle('A'.repeat(90), 'Brand Fashion')].length).toBe(70)
 })

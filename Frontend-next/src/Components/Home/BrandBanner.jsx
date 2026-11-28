@@ -141,7 +141,7 @@ export default function BrandBanner({ model, lang = 'en', dir = 'ltr', bleed = f
                       {/* eslint-disable-next-line @next/next/no-img-element -- product photo, asset-host URL */}
                       {/* the optimiser's copy at the tile's size (the performance pass, 2026-11-05): these were 1200 px
                           files for a tile about 200 px wide; the box is square (homeZone.css), so are the attributes */}
-                      <img src={optimized(p.image)} srcSet={optimizedSet(p.image)} alt="" loading="lazy" decoding="async" width="320" height="320" />
+                      <img src={optimized(p.image)} srcSet={optimizedSet(p.image)} alt={p.title || ''} loading="lazy" decoding="async" width="320" height="320" />
                     </span>
                     {p.off > 0 ? <span className="bb__off">{t.off(p.off)}</span> : null}
                     <span className="bb__name">{p.title}</span>

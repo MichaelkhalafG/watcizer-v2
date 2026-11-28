@@ -7,7 +7,7 @@ import { brandLd } from '@/src/lib/productBrand'
 import BfProductPage from '@/src/Components/Product/BfProductPage'
 import { safeJsonLd } from '@/src/lib/safeJsonLd'
 import { categoryPage } from '@/src/lib/categoryHref'
-import { productName, productDescription, productMaterial } from '@/src/lib/productWords'
+import { productName, productDescription, productMaterial, fitTitle } from '@/src/lib/productWords'
 import { reviewsLd } from '@/src/lib/reviewsLd'
 
 // B5 — Brand Fashion's product page (spec v2.9 §10.3), on v2 `products/{slug}` + `products/{slug}/related`
@@ -45,7 +45,8 @@ export async function generateMetadata({ params }) {
   const path = `/product/${slug}`
   const images = (p.images || []).map((i) => i.src).filter(Boolean)
   return {
-    title: `${title} | ${urlLang === 'ar' ? 'براند فاشون' : 'Brand Fashion'}`,
+    // at most 70 characters with the shop's name (2026-11-28, Bing's long titles); the heading keeps the whole name
+    title: fitTitle(title, urlLang === 'ar' ? 'براند فاشون' : 'Brand Fashion', 70),
     description,
     alternates: {
       canonical: `${SITE}${localePath(path, urlLang)}`,
