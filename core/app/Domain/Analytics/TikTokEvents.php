@@ -1,0 +1,409 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Analytics;
+
+use App\Domain\Orders\OrderCustomer;
+use App\Storefront\ContentIds;
+use App\Support\Coerce;
+use App\Transform\Row;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * TikTok Events API — WATCHIZER's server-side events (2026-11-28; RUN_2026-11-17.md, 28 Nov, item 2).
+ *
+ * ── Why server only ───────────────────────────────────────────────────────────────────────────
+ * The TikTok browser pixel raised Watchizer's phone TBT from 440 to 830 ms (checkpoints/2026-11-28_tiktok), so no
+ * TikTok script runs in the browser. The server can report only the moments a shopper's own request reaches core:
+ *   CompletePayment  a CASH order at placement (where the browser fires its cash Purchase); a CARD order when the payment
+ *                    callback records it paid (MetaConversions::purchase's two places). Never a failed or pending
+ *                    payment. A card order's event is written at placement as `waiting` — the shopper's ip, user agent
+ *                    and ttclid exist only in that request — and becomes `pending` when paid().
+ *   AddToCart        the v2 cart's POST/PATCH, after the server confirms an INCREASE, with the delta (the browser
+ *                    event's own rule, Frontend-next cartStore).
+ * ViewContent and InitiateCheckout reach core in no request (the product page is rendered by the Next server, the
+ * checkout page asks nothing until the order): not reported — a decision for Michael (28 Nov).
+ *
+ * ── The discipline: MetaConversions', on its own channel ──────────────────────────────────────
+ *  - QUEUED only, in the request (integration_outbox, channel `tiktok`), and never allowed to fail it: every queue is
+ *    wrapped, a failure is logged. Nothing is SENT in a request: `tiktok:drain` sends what is due every minute, so
+ *    TikTok being slow or down never delays a page, a cart or a payment callback.
+ *  - ONE CompletePayment per order: `dedupe_key = tiktok:purchase:{order id}` whichever path got there; the event id
+ *    is `purchase-{order number}`, Meta's, so a browser event added one day could deduplicate against it.
+ *  - The customer data is Meta's and nothing more, in TikTok's fields: email, phone (E.164) and external_id hashed
+ *    (trimmed, lower-cased, SHA-256) at QUEUE time, so the outbox never holds a raw e-mail or phone; ip, user agent and
+ *    ttclid as they came. AddToCart carries no customer data (Meta's browser AddToCart has none).
+ *  - WATCHIZER ONLY: an order or cart of any other storefront queues nothing. No token or no pixel: nothing is queued.
+ *  - The test event code is applied at SEND time; a token TikTok rejects fails the row at once, naming the token.
+ */
+final class TikTokEvents
+{
+    public const CHANNEL = 'tiktok';
+
+    public const EVENT_PURCHASE = 'order.complete_payment';
+
+    public const EVENT_ADD_TO_CART = 'cart.add_to_cart';
+
+    /** the only storefront whose events are reported (Watchizer's pixel) */
+    public const STOREFRONT = 'watchizer';
+
+    /** a card order's CompletePayment before its payment is confirmed: never sent from this state */
+    public const WAITING = 'waiting';
+
+    /** a waiting row older than this is never sent (an unpaid order has expired long before) */
+    public const WAITING_DAYS = 7;
+
+    public static function enabled(): bool
+    {
+        $cfg = config()->array('services.tiktok_events');
+
+        return trim(Coerce::str($cfg['token'] ?? '')) !== '' && trim(Coerce::str($cfg['pixel_id'] ?? '')) !== '';
+    }
+
+    /** whether this storefront id is the one TikTok reports for */
+    public static function reportsFor(int $storefrontId): bool
+    {
+        return $storefrontId > 0 && Coerce::str(DB::table('storefronts')->where('id', $storefrontId)->value('code')) === self::STOREFRONT;
+    }
+
+    /** TikTok's click id from the request (the storefront sends what the landing URL carried); anything else: null */
+    public static function ttclid(Request $request): ?string
+    {
+        $v = $request->input('ttclid');
+        $v = is_string($v) ? trim($v) : '';
+
+        return preg_match('/^[A-Za-z0-9._\-]{8,500}$/', $v) === 1 ? $v : null;
+    }
+
+    /**
+     * An order was just written: a cash order's CompletePayment is queued now, a card order's waits for paid(). Call it
+     * INSIDE the order transaction (it rolls back with the order). Never throws.
+     */
+    public function orderPlaced(int $orderId, Request $request, string $paymentMethod): void
+    {
+        try {
+            if (! self::enabled() || ! in_array($paymentMethod, ['cash', 'paymob'], true)) {
+                return;
+            }
+            $event = $this->completePaymentEvent($orderId, [
+                'ip' => $request->ip(),
+                'user_agent' => self::ua($request),
+                'ttclid' => self::ttclid($request),
+            ]);
+            if ($event === null) {
+                return;
+            }
+            $this->queue($event, 'tiktok:purchase:'.$orderId, self::EVENT_PURCHASE, 'order', $orderId, $paymentMethod === 'cash' ? 'pending' : self::WAITING);
+        } catch (Throwable $e) {
+            Log::warning('tiktok events: could not queue a placed order', ['order' => $orderId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * A card payment was confirmed: the order's waiting CompletePayment becomes due, timed now. Without a waiting row
+     * (an order placed before this code, or while the token was empty) the event is queued from the order's recorded
+     * signals (ip, user agent; no ttclid). Call it INSIDE the payment transaction. Never throws.
+     */
+    public function paid(int $orderId): void
+    {
+        try {
+            if (! self::enabled()) {
+                return;
+            }
+            $key = 'tiktok:purchase:'.$orderId;
+            $row = DB::table('integration_outbox')->where('dedupe_key', $key)->first(['id', 'status', 'payload']);
+            if ($row !== null) {
+                $r = Row::cast($row);
+                if (Row::str($r, 'status') !== self::WAITING) {
+                    return;   // already due or sent: one CompletePayment per order
+                }
+                $event = Coerce::arr(json_decode(Row::str($r, 'payload'), true));
+                $event['event_time'] = now()->getTimestamp();
+                DB::table('integration_outbox')->where('id', Row::int($r, 'id'))->where('status', self::WAITING)->update([
+                    'status' => 'pending', 'available_at' => now(),
+                    'payload' => json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                ]);
+
+                return;
+            }
+            $signals = DB::table('core_order_signals')->where('order_id', $orderId)->first(['ip', 'user_agent']);
+            $event = $this->completePaymentEvent($orderId, [
+                'ip' => $signals === null ? null : Row::nstr($signals, 'ip'),
+                'user_agent' => $signals === null ? null : Row::nstr($signals, 'user_agent'),
+                'ttclid' => null,
+            ]);
+            if ($event !== null) {
+                $this->queue($event, $key, self::EVENT_PURCHASE, 'order', $orderId, 'pending');
+            }
+        } catch (Throwable $e) {
+            Log::warning('tiktok events: could not queue a paid order', ['order' => $orderId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** the quantity of one cart line before a write, for addedToCart() (null: no such line yet) */
+    public static function lineQuantity(int $cartId, int $productId, ?int $variantId, string $bucket): int
+    {
+        $q = DB::table('cart_items')->where('cart_id', $cartId)->where('product_id', $productId)->where('type_stock', $bucket)->whereNull('offer_id');
+        $variantId === null ? $q->whereNull('variant_id') : $q->where('variant_id', $variantId);
+
+        return Coerce::int($q->value('quantity'));
+    }
+
+    /**
+     * A cart write the server confirmed: an INCREASE is TikTok's AddToCart, with the delta (a decrease is nothing).
+     * Never throws.
+     */
+    public function addedToCart(Request $request, int $storefrontId, int $cartId, int $productId, ?int $variantId, string $bucket, int $before): void
+    {
+        try {
+            if (! self::enabled() || ! self::reportsFor($storefrontId)) {
+                return;
+            }
+            $q = DB::table('cart_items')->where('cart_id', $cartId)->where('product_id', $productId)->where('type_stock', $bucket)->whereNull('offer_id');
+            $variantId === null ? $q->whereNull('variant_id') : $q->where('variant_id', $variantId);
+            $line = $q->first(['id', 'quantity', 'piece_price']);
+            if ($line === null) {
+                return;
+            }
+            $line = Row::cast($line);
+            $added = Row::int($line, 'quantity') - $before;
+            if ($added < 1) {
+                return;
+            }
+            $price = (float) Row::str($line, 'piece_price');
+            $id = Str::uuid()->toString();
+            $user = array_filter(['ip' => $request->ip(), 'user_agent' => self::ua($request), 'ttclid' => self::ttclid($request)], fn (?string $v): bool => $v !== null && $v !== '');
+            $event = [
+                'event' => 'AddToCart',
+                'event_time' => now()->getTimestamp(),
+                'event_id' => 'atc-'.$id,
+                'user' => $user,
+                'properties' => [
+                    'currency' => self::currency($storefrontId),
+                    'value' => round($price * $added, 2),
+                    'content_type' => 'product',
+                    'contents' => [['content_id' => ContentIds::of($storefrontId, $productId), 'quantity' => $added, 'price' => $price]],
+                ],
+                'page' => ['url' => self::pageUrl($request, $storefrontId)],
+            ];
+            $this->queue($event, 'tiktok:atc:'.$id, self::EVENT_ADD_TO_CART, 'cart', $cartId, 'pending');
+        } catch (Throwable $e) {
+            Log::warning('tiktok events: could not queue an add to cart', ['cart' => $cartId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Send every due pending row (the cron's job). Rows left `sending` longer than 10 minutes — a process killed
+     * mid-send — go back to `pending` first; a `waiting` row older than WAITING_DAYS is skipped (never paid).
+     *
+     * @return array{sent: int, not_sent: int}
+     */
+    public function drain(int $limit = 100): array
+    {
+        DB::table('integration_outbox')->where('channel', self::CHANNEL)->where('status', 'sending')
+            ->where('available_at', '<', now()->subMinutes(10))->update(['status' => 'pending']);
+        DB::table('integration_outbox')->where('channel', self::CHANNEL)->where('status', self::WAITING)
+            ->where('created_at', '<', now()->subDays(self::WAITING_DAYS))
+            ->update(['status' => 'skipped', 'processed_at' => now(), 'last_error' => 'the card payment was never confirmed']);
+        $sent = 0;
+        $notSent = 0;
+        foreach (DB::table('integration_outbox')->where('channel', self::CHANNEL)->where('status', 'pending')
+            ->where('available_at', '<=', now())->orderBy('id')->limit($limit)->pluck('id') as $id) {
+            $this->deliver(Coerce::int($id)) ? $sent++ : $notSent++;
+        }
+
+        return ['sent' => $sent, 'not_sent' => $notSent];
+    }
+
+    /** Claim one pending, due row and send it. Never throws. */
+    public function deliver(int $id): bool
+    {
+        $claimed = DB::table('integration_outbox')->where('id', $id)->where('channel', self::CHANNEL)->where('status', 'pending')
+            ->where('available_at', '<=', now())
+            ->update(['status' => 'sending', 'attempts' => DB::raw('attempts + 1'), 'available_at' => now()]);
+        if ($claimed === 0) {
+            return false;
+        }
+        $row = DB::table('integration_outbox')->where('id', $id)->first(['payload', 'attempts']);
+        $event = $row === null ? [] : Coerce::arr(json_decode(Row::str(Row::cast($row), 'payload'), true));
+        $attempts = $row === null ? 1 : Row::int(Row::cast($row), 'attempts');
+        $result = self::enabled() ? $this->send($event)
+            : ['ok' => false, 'status' => 0, 'token_rejected' => true, 'error' => 'no TikTok Events API token / pixel — not sent', 'body' => []];
+        if ($result['ok']) {
+            DB::table('integration_outbox')->where('id', $id)->update(['status' => 'sent', 'processed_at' => now(), 'last_error' => null]);
+
+            return true;
+        }
+        $ladder = array_values(array_map(fn (mixed $v): int => Coerce::int($v), config()->array('services.tiktok_events.backoff_minutes')));
+        $final = $result['token_rejected'] || $attempts >= count($ladder) + 1;
+        DB::table('integration_outbox')->where('id', $id)->update([
+            'status' => $final ? 'failed' : 'pending',
+            'available_at' => $final ? now() : now()->addMinutes($ladder[max(0, min($attempts - 1, count($ladder) - 1))] ?? 60),
+            'processed_at' => $final ? now() : null,
+            'last_error' => mb_substr($result['error'] ?? 'unknown', 0, 2000),
+        ]);
+        Log::warning('tiktok events: send not accepted', ['outbox_id' => $id, 'attempts' => $attempts, 'final' => $final, 'error' => $result['error']]);
+
+        return false;
+    }
+
+    /**
+     * POST one event to TikTok and say plainly what happened.
+     *
+     * @param  array<array-key, mixed>  $event
+     * @return array{ok: bool, status: int, token_rejected: bool, error: ?string, body: array<array-key, mixed>}
+     */
+    public function send(array $event): array
+    {
+        $cfg = config()->array('services.tiktok_events');
+        $body = ['event_source' => 'web', 'event_source_id' => trim(Coerce::str($cfg['pixel_id'] ?? '')), 'data' => [$event]];
+        $test = trim(Coerce::str($cfg['test_event_code'] ?? ''));
+        if ($test !== '') {
+            $body['test_event_code'] = $test;
+        }
+        try {
+            $response = Http::asJson()->withHeaders(['Access-Token' => trim(Coerce::str($cfg['token'] ?? ''))])
+                ->timeout(Coerce::int($cfg['timeout'] ?? 10))->post(Coerce::str($cfg['endpoint'] ?? ''), $body);
+        } catch (ConnectionException $e) {
+            return ['ok' => false, 'status' => 0, 'token_rejected' => false, 'error' => 'could not reach TikTok: '.$e->getMessage(), 'body' => []];
+        } catch (Throwable $e) {
+            return ['ok' => false, 'status' => 0, 'token_rejected' => false, 'error' => $e::class.': '.$e->getMessage(), 'body' => []];
+        }
+        $json = Coerce::arr($response->json());
+        if ($response->successful() && array_key_exists('code', $json) && Coerce::int($json['code']) === 0) {
+            return ['ok' => true, 'status' => $response->status(), 'token_rejected' => false, 'error' => null, 'body' => $json];
+        }
+
+        return ['ok' => false, 'status' => $response->status()] + self::explain($json, $response->status());
+    }
+
+    /**
+     * TikTok's answer as one sentence a person can act on — and whether it is the token.
+     *
+     * @param  array<array-key, mixed>  $json
+     * @return array{token_rejected: bool, error: string, body: array<array-key, mixed>}
+     */
+    public static function explain(array $json, int $status): array
+    {
+        $code = Coerce::int($json['code'] ?? 0);
+        $message = Coerce::str($json['message'] ?? '');
+        $tokenRejected = in_array($code, [40100, 40104, 40105], true) || $status === 401 || stripos($message, 'access token') !== false || stripos($message, 'access_token') !== false;
+        $what = match (true) {
+            $tokenRejected => 'THE TOKEN IS WRONG OR EXPIRED — TikTok rejected TIKTOK_EVENTS_TOKEN',
+            $code === 40001 || $code === 40002 => 'TikTok refused a parameter (or the pixel id is wrong / not this token\'s)',
+            $status >= 500 => 'TikTok had a server error — retried automatically',
+            default => 'TikTok did not accept the event',
+        };
+
+        return [
+            'token_rejected' => $tokenRejected,
+            'error' => sprintf('%s (HTTP %d, code %d)%s', $what, $status, $code, $message !== '' ? ': '.mb_substr($message, 0, 300) : ''),
+            'body' => $json,
+        ];
+    }
+
+    /**
+     * An order's CompletePayment, hashed — null when the order does not exist or is not Watchizer's.
+     *
+     * @param  array{ip: ?string, user_agent: ?string, ttclid: ?string}  $browser
+     * @return array<string, mixed>|null
+     */
+    public function completePaymentEvent(int $orderId, array $browser): ?array
+    {
+        $order = DB::table('orders as o')->leftJoin('storefronts as s', 's.id', '=', 'o.storefront_id')->where('o.id', $orderId)
+            ->first(['o.order_number', 'o.total_price_for_order', 'o.storefront_id', 's.code', 's.domain', 's.currency']);
+        if ($order === null) {
+            return null;
+        }
+        $order = Row::cast($order);
+        // an order with no storefront stamped is the primary's (MetaConversions::pairForOrder)
+        if ((Row::nstr($order, 'code') ?? self::STOREFRONT) !== self::STOREFRONT) {
+            return null;
+        }
+        $sf = Row::nint($order, 'storefront_id') ?? 0;
+        $customer = OrderCustomer::of($orderId);
+        $lines = [];
+        foreach (DB::table('order_items')->where('order_id', $orderId)->whereNotNull('product_id')->orderBy('id')->get(['product_id', 'quantity', 'piece_price']) as $line) {
+            $lines[] = Row::cast($line);
+        }
+        $ids = ContentIds::map($sf, array_values(array_unique(array_map(fn (object $l): int => Row::int($l, 'product_id'), $lines))));
+        $contents = [];
+        foreach ($lines as $line) {
+            $pid = Row::int($line, 'product_id');
+            $contents[] = ['content_id' => $ids[$pid] ?? (string) $pid, 'quantity' => Row::int($line, 'quantity'), 'price' => (float) Row::str($line, 'piece_price')];
+        }
+        $phone = MetaConversions::normPhone($customer?->phone);
+        $email = mb_strtolower(trim((string) $customer?->email));
+        $user = array_filter([
+            'email' => filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? hash('sha256', $email) : null,
+            'phone' => $phone === null ? null : hash('sha256', '+'.$phone),
+            'external_id' => $customer?->userId !== null ? hash('sha256', 'user-'.$customer->userId) : null,
+            'ip' => $browser['ip'],
+            'user_agent' => $browser['user_agent'],
+            'ttclid' => $browser['ttclid'],
+        ], fn (?string $v): bool => $v !== null && $v !== '');
+        $number = Row::str($order, 'order_number');
+
+        return [
+            'event' => 'CompletePayment',
+            'event_time' => now()->getTimestamp(),
+            'event_id' => 'purchase-'.$number,
+            'user' => $user,
+            'properties' => [
+                'currency' => Row::nstr($order, 'currency') ?? 'EGP',
+                'value' => round((float) Row::str($order, 'total_price_for_order'), 2),
+                'order_id' => $number,
+                'content_type' => 'product',
+                'contents' => $contents,
+            ],
+            'page' => ['url' => 'https://'.(Row::nstr($order, 'domain') ?? 'watchizereg.com').'/'],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $event */
+    private function queue(array $event, string $key, string $name, string $aggregate, int $aggregateId, string $status): void
+    {
+        DB::table('integration_outbox')->insertOrIgnore([
+            'channel' => self::CHANNEL,
+            'event' => $name,
+            'dedupe_key' => $key,
+            'aggregate_type' => $aggregate,
+            'aggregate_id' => $aggregateId,
+            'payload' => json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            'status' => $status,
+            'attempts' => 0,
+            'available_at' => now(),
+            'created_at' => now(),
+        ]);
+    }
+
+    private static function ua(Request $request): ?string
+    {
+        $ua = trim((string) $request->userAgent());
+
+        return $ua === '' ? null : mb_substr($ua, 0, 512);
+    }
+
+    private static function currency(int $storefrontId): string
+    {
+        return Coerce::str(DB::table('storefronts')->where('id', $storefrontId)->value('currency')) ?: 'EGP';
+    }
+
+    /** the page the shopper was on (the Referer, only when it is the shop's own site), else the shop's home */
+    private static function pageUrl(Request $request, int $storefrontId): string
+    {
+        $domain = Coerce::str(DB::table('storefronts')->where('id', $storefrontId)->value('domain')) ?: 'watchizereg.com';
+        $ref = Coerce::str($request->headers->get('referer'));
+        $host = strtolower((string) parse_url($ref, PHP_URL_HOST));
+        $bare = (string) preg_replace('/^www\./', '', strtolower($domain));
+
+        return $ref !== '' && ($host === $bare || $host === 'www.'.$bare) && str_starts_with($ref, 'https://') ? mb_substr((string) strtok($ref, '#'), 0, 500) : 'https://'.$domain.'/';
+    }
+}

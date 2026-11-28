@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Payment;
 
 use App\Compat\CompatCheckout;
 use App\Domain\Analytics\MetaConversions;
+use App\Domain\Analytics\TikTokEvents;
 use App\Domain\Inventory\Actor;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Orders\LatePayment;
@@ -385,6 +386,7 @@ final class PaymentCallbackController
 
                             $mailIds = $this->mailer->placed($orderId, notifyCustomer: true);
                             $metaIds = $this->meta->purchase($orderId);
+                            app(TikTokEvents::class)->paid($orderId);
                         } else {
                             $detail += ['reinstated' => false, 'refused' => $late['reason']];
                         }
@@ -430,6 +432,7 @@ final class PaymentCallbackController
                         $mailIds = $this->mailer->placed($orderId, notifyCustomer: true);
                         // The card Purchase for Meta (B2): the only place that knows the money arrived.
                         $metaIds = $this->meta->purchase($orderId);
+                        app(TikTokEvents::class)->paid($orderId);
                     }
                     /*
                      * A DECLINE on a pending order lands in neither branch (2026-11-05): the

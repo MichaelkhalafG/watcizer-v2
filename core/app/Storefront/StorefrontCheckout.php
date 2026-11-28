@@ -5,6 +5,7 @@ namespace App\Storefront;
 use App\Compat\CompatCart;
 use App\Compat\CompatCheckout;
 use App\Domain\Analytics\MetaConversions;
+use App\Domain\Analytics\TikTokEvents;
 use App\Domain\Inventory\Actor;
 use App\Domain\Inventory\InsufficientOfferStock;
 use App\Domain\Inventory\InsufficientStock;
@@ -234,6 +235,8 @@ final class StorefrontCheckout
                 DB::table('orders')->where('id', $orderId)->update(['free_shipping_over' => $freeOver]);
             }
             MetaConversions::recordSignals($orderId, $request);
+            // TikTok's CompletePayment (2026-11-28): a cash order's now, a card order's waiting for its payment
+            app(TikTokEvents::class)->orderPlaced($orderId, $request, $paymentMethod);
             $this->carts->clear($cart);
 
             DB::commit();

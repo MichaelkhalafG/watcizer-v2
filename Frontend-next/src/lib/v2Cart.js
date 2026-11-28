@@ -1,6 +1,7 @@
 import http from '../Context/api'
 import { STOREFRONT_CODE } from './env'
 import { couponParams } from './coupon'
+import { ttclidField } from './ttclid'
 
 // THE CART on core's v2 API — `/api/v2/{storefront}/cart` (slice 3, 2026-10-21).
 //
@@ -127,6 +128,7 @@ export const v2CartSet = async ({ productId, variantId = null, bucket = 'Express
       variant_id: variantId,
       bucket,
       quantity,
+      ...ttclidField(),
     }, { params: couponParams() })
     return ok(data)
   } catch (err) {
@@ -137,7 +139,7 @@ export const v2CartSet = async ({ productId, variantId = null, bucket = 'Express
 /** Change a line's quantity, by the line's own id. */
 export const v2CartUpdate = async (lineId, quantity) => {
   try {
-    const { data } = await http.patch(`v2/${STOREFRONT_CODE}/cart/items/${lineId}`, { quantity }, { params: couponParams() })
+    const { data } = await http.patch(`v2/${STOREFRONT_CODE}/cart/items/${lineId}`, { quantity, ...ttclidField() }, { params: couponParams() })
     return ok(data)
   } catch (err) {
     return refused(err)

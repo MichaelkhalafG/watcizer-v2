@@ -6,6 +6,7 @@ use App\Compat\CartIdentity;
 use App\Compat\CompatCheckout;
 use App\Compat\CompatServices;
 use App\Domain\Analytics\MetaConversions;
+use App\Domain\Analytics\TikTokEvents;
 use App\Domain\Inventory\Actor;
 use App\Domain\Inventory\InsufficientOfferStock;
 use App\Domain\Inventory\InsufficientStock;
@@ -349,6 +350,8 @@ class CheckoutCompatController extends Controller
             // from the payment callback, which has no browser in it (B2). A fact about this order:
             // inside the transaction, gone with it if the order rolls back.
             MetaConversions::recordSignals($orderId, $request);
+            // TikTok's CompletePayment (2026-11-28): a cash order's now, a card order's waiting for its payment
+            app(TikTokEvents::class)->orderPlaced($orderId, $request, $paymentMethod);
 
             // Clear the cart so an ordered/removed line can never inflate the NEXT order's total.
             if (! $isGuest && $cart !== null) {
@@ -586,6 +589,7 @@ class CheckoutCompatController extends Controller
                         $mailIds = $this->mailer->placed($orderId, notifyCustomer: true);
                         // The card Purchase for Meta (B2): the only place that knows the money arrived.
                         $metaIds = $this->meta->purchase($orderId);
+                        app(TikTokEvents::class)->paid($orderId);
                     }
                     // Every other decision: the attempt is on record, a finding is raised where the
                     // table says so, and the ORDER IS NOT TOUCHED. Since 2026-11-05 that includes a

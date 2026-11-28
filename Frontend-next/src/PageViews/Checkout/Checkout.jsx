@@ -39,6 +39,7 @@ import TrustSignals from '../../Components/Merchandising/TrustSignals'
 import { trustSignals } from '../../config/trust.config'
 import { PAYMOB_ENABLED } from '../../lib/env'
 import { trackInitiateCheckout, savePendingPurchase } from '../../scripts/pixels'
+import { ttclidField } from '../../lib/ttclid'
 import { useOrderConfirmStore } from '../../Store/orderConfirmStore'
 import PaymentBadges, { MethodBadge, usePaymentBadgeOf } from '../../Components/Promo/PaymentBadges'
 import './Checkout.css'
@@ -667,6 +668,8 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
       total: sentTotal,
       // the code the cart showed (M1u): core prices it again, and refuses the order if it no longer applies
       ...(sentCoupon ? { coupon: sentCoupon } : {}),
+      // TikTok's click id, when the visit came from a TikTok ad (core reports the CompletePayment; src/lib/ttclid.js)
+      ...ttclidField(),
     }
 
     if (isPickup) {

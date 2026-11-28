@@ -3,6 +3,7 @@ import Script from 'next/script'
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { META_PIXEL_IDS, GA4_MEASUREMENT_ID } from '@/src/lib/env'
+import { rememberTtclid } from '@/src/lib/ttclid'
 
 /*
  * ── Meta (Facebook) pixel ──────────────────────────────────────────────────────────────────────
@@ -77,6 +78,8 @@ function PageViewOnRoute() {
   const pathname = usePathname()
 
   useEffect(() => {
+    // TikTok's click id from the address, for core's server-side events (Watchizer only; src/lib/ttclid.js)
+    rememberTtclid()
     if (lastPath === null) {
       lastPath = pathname // the bootstrap script already counted this one
       return

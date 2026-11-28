@@ -117,6 +117,13 @@ Schedule::command('carts:prune')->dailyAt('03:20')->withoutOverlapping();
 Schedule::command('meta:drain')->everyMinute()->withoutOverlapping();
 
 /*
+| TikTok Events API (2026-11-28): Watchizer's CompletePayment and AddToCart. A request only QUEUES them; this tick is
+| the only place they are sent, so TikTok can never slow a page, a cart or a payment callback. Does nothing while
+| TIKTOK_EVENTS_TOKEN is empty.
+*/
+Schedule::command('tiktok:drain')->everyMinute()->withoutOverlapping();
+
+/*
 | The listing index (2026-09-28, CatalogWarmer). It lives 10 minutes (`compat.ttl.all_product`)
 | and takes ~1 s to build; rebuilt every 5 it never expires under a shopper, and the stock it
 | sorts by is never more than 5 minutes old. A write that makes it stale rebuilds it at once

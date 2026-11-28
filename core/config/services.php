@@ -158,4 +158,18 @@ return [
         // Tests only: they run inside a transaction, where a real flush leaves rows to meta:drain.
         'send_inside_transaction' => false,
     ],
+
+    // TikTok Events API (2026-11-28, App\Domain\Analytics\TikTokEvents): WATCHIZER only, server only. The token lives in
+    // the core server's .env and nowhere else (the deploy script reads it with read -rs); with no token nothing is queued
+    // or sent. The pixel id is public (it is what a browser pixel would carry). The test event code sends every event
+    // to Events Manager's Test events tab instead of the live data.
+    'tiktok_events' => [
+        'token' => (string) env('TIKTOK_EVENTS_TOKEN', ''),
+        'pixel_id' => (string) (env('TIKTOK_EVENTS_PIXEL_ID') ?: 'DBU68E3C77U7CBT66A50'),   // an empty line in .env keeps Watchizer's
+        'test_event_code' => (string) env('TIKTOK_EVENTS_TEST_EVENT_CODE', ''),
+        'endpoint' => 'https://business-api.tiktok.com/open_api/v1.3/event/track/',
+        'timeout' => 10,
+        // Retry ladder (minutes) for a send TikTok did not accept; after the last rung the row is `failed`.
+        'backoff_minutes' => [1, 5, 15, 60, 240],
+    ],
 ];

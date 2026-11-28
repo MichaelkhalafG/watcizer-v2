@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\V2;
 
+use App\Domain\Analytics\TikTokEvents;
 use App\Http\Controllers\Controller;
 use App\Storefront\StorefrontCart;
 use App\Support\LegacyJwt;
 use App\Support\Val;
+use App\Transform\Row;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -31,6 +34,8 @@ use Illuminate\Support\Str;
 class CartController extends Controller
 {
     public const HEADER = 'X-Guest-Token';
+
+    public function __construct(private readonly TikTokEvents $tiktok) {}
 
     public function show(Request $request, StorefrontCart $carts): JsonResponse
     {
@@ -59,10 +64,14 @@ class CartController extends Controller
         }
         $token ??= (string) Str::uuid();
         $cart = $carts->resolve($userId, $token);
+        $cartId = Row::int($cart, 'id');
+        // TikTok's AddToCart (2026-11-28): the delta the server confirms, so the line's quantity before the write
+        $before = TikTokEvents::enabled() ? TikTokEvents::lineQuantity($cartId, $productId, $variantId, $check['bucket']) : 0;
         $refusal = $carts->set($cart, $productId, $variantId, $check['bucket'], $quantity);
         if ($refusal !== null) {
             return $this->refuse($refusal, $userId === null ? $token : null);
         }
+        $this->tiktok->addedToCart($request, Row::int($cart, 'storefront_id'), $cartId, $productId, $variantId, $check['bucket'], $before);
 
         return $this->respond($carts->payload($cart, self::coupon($request), $userId, self::phone($request), self::pickup($request)), $userId === null ? $token : null);
     }
@@ -75,9 +84,14 @@ class CartController extends Controller
         if ($cart === null) {
             return $this->refuse('not_found', $userId === null ? $token : null);
         }
+        $line = TikTokEvents::enabled() ? DB::table('cart_items')->where('id', $item)->where('cart_id', Row::int($cart, 'id'))->first(['product_id', 'variant_id', 'type_stock', 'quantity']) : null;
         $refusal = $carts->update($cart, $item, Val::int($data, 'quantity'));
         if ($refusal !== null) {
             return $this->refuse($refusal, $userId === null ? $token : null);
+        }
+        if ($line !== null) {
+            $this->tiktok->addedToCart($request, Row::int($cart, 'storefront_id'), Row::int($cart, 'id'), Row::int($line, 'product_id'),
+                Row::nint($line, 'variant_id'), Row::nstr($line, 'type_stock') ?? 'Express', Row::int($line, 'quantity'));
         }
 
         return $this->respond($carts->payload($cart, self::coupon($request), $userId, self::phone($request), self::pickup($request)), $userId === null ? $token : null);

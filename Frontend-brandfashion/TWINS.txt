@@ -537,3 +537,9 @@ src/Components/Footer/SiteFooter.jsx
 src/Components/Footer/SiteFooter.css
 src/Components/Footer/FootSection.jsx
 tests/siteFooter.test.mjs
+# 2026-11-28 (TikTok Events API, server only): TWO NEW TWINS - src/lib/ttclid.js (and its tests/ttclid.test.mjs) keeps TikTok's click id from the landing URL
+# for core's server-side events; it is active only where the storefront code is watchizer, so Brand Fashion's copy does
+# nothing and that shop sends TikTok nothing. app/analytics.jsx (rememberTtclid on each page view) and src/lib/v2Cart.js
+# (ttclidField on the cart writes) changed on both sides, identically; Watchizer's diverged Checkout.jsx sends it with the order.
+src/lib/ttclid.js
+tests/ttclid.test.mjs
