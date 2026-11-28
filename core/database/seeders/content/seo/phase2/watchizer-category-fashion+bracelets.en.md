@@ -26,7 +26,7 @@ Measure your wrist just above the bone with a tape or a strip of paper, then add
 
 ## Stacking with a watch
 
-The simplest rule is to wear the bracelet on the same wrist as the watch, on the side away from your hand, and to match the metal: silver-tone chains with a steel watch, gold-tone beads with a gold watch. A slim watch of 28 to 34 mm stacks best with 1 or 2 bracelets. With a larger watch, one beaded bracelet is enough. The [watches page](/subtypes/watches) helps you find a matching piece.
+The simplest rule is to wear the bracelet on the same wrist as the watch, on the side away from your hand, and to match the metal: silver-tone chains with a steel watch, gold-tone beads with a gold watch. A slim watch of 28 to 34 mm stacks best with 1 or 2 bracelets. With a larger watch, one beaded bracelet is enough. The [watches page](/category/watches) helps you find a matching piece.
 
 ## Wearing several bracelets
 

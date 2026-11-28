@@ -18,7 +18,7 @@ Joyroom power banks of 10 or 20 thousand mAh charge at 22.5 W and show the remai
 
 ## Problem: noise on the commute
 
-Joyroom's hybrid ANC headphones and its ANC earbuds, including the third-generation T03S Pro, cut the steady noise of the metro and traffic. The T03S Pro Max focuses on comfort and simple controls. For a laptop or an older phone, the metal in-ear earphone with a 3.5 mm plug needs no charging. The [audio page](/subtypes/audio) explains fit and battery.
+Joyroom's hybrid ANC headphones and its ANC earbuds, including the third-generation T03S Pro, cut the steady noise of the metro and traffic. The T03S Pro Max focuses on comfort and simple controls. For a laptop or an older phone, the metal in-ear earphone with a 3.5 mm plug needs no charging. The [audio page](/subtypes/earphones-headphones) explains fit and battery.
 
 ## Problem: the phone slides around the car
 
@@ -58,7 +58,7 @@ During a power cut, a 20 thousand mAh power bank keeps the family's phones going
 
 ## Ordering
 
-Every order is confirmed by phone or WhatsApp before it ships, and delivery reaches every governorate within 24 hours. The [returns page](/returns) explains returns and exchanges within 14 days, and the [electronics page](/subtypes/electronics) gathers every accessory in the shop.
+Every order is confirmed by phone or WhatsApp before it ships, and delivery reaches every governorate within 24 hours. The [returns page](/returns) explains returns and exchanges within 14 days, and the [electronics page](/category/electronics) gathers every accessory in the shop.
 
 ## Questions and answers
 

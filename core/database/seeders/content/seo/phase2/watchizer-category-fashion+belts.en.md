@@ -46,7 +46,7 @@ The page is almost entirely men's, with only a few women's pieces. Several men's
 
 ## Belts as gifts
 
-A belt is a safe gift if you know the waist size, and a gift set is safe even if you do not, since most belts can be shortened. Choose black for a formal man, navy or brown for a casual one. Add a matching watch from the [watches page](/subtypes/watches) for a complete present. Every gift can be exchanged within 14 days if it is unused.
+A belt is a safe gift if you know the waist size, and a gift set is safe even if you do not, since most belts can be shortened. Choose black for a formal man, navy or brown for a casual one. Add a matching watch from the [watches page](/category/watches) for a complete present. Every gift can be exchanged within 14 days if it is unused.
 
 ## Wallets that match
 

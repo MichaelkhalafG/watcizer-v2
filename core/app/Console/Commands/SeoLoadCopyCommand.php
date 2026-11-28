@@ -50,31 +50,18 @@ final class SeoLoadCopyCommand extends Command
         }
         $touched = [];
         foreach ($pages as $id => $page) {
-            $sf = Coerce::int(DB::table('storefronts')->where('code', $page['shop'])->value('id'));
-            if ($sf === 0 || ! isset($page['en'], $page['ar'])) {
+            if (! isset($page['en'], $page['ar'])) {
                 $this->warn("skip {$id} (no such shop, or a language is missing)");
 
                 continue;
             }
-            $type = $page['type'];
-            $key = $page['key'];
-            $names = self::names($sf, $type, $key);
-            if ($names === null) {
-                $this->warn("skip {$id} (the shop has no such page now)");
+            $composed = self::compose($page['shop'], $page['type'], $page['key'], $page['en'], $page['ar']);
+            if (is_string($composed)) {
+                $this->warn("skip {$id} ({$composed})");
 
                 continue;
             }
-            $shop = SeoSeedTextsCommand::SHOP_NAMES[$page['shop']] ?? ['en' => $page['shop'], 'ar' => $page['shop']];
-            $facts = $type === 'landing' ? ['en' => '', 'ar' => ''] : SeoFacts::section($page['shop'], $type, $key, $shop, $names);
-            $byLocale = [];
-            foreach (['en', 'ar'] as $locale) {
-                $text = $page[$locale];
-                $byLocale[$locale] = [
-                    'intro' => str_replace('{shop}', $shop[$locale], $text['intro']),
-                    'description' => SeoFacts::fill(str_replace('{shop}', $shop[$locale], $text['body']), $facts[$locale]),
-                    'meta_description' => str_replace('{shop}', $shop[$locale], $text['meta']),
-                ];
-            }
+            ['sf' => $sf, 'type' => $type, 'key' => $key, 'byLocale' => $byLocale] = $composed;
             $this->line(($apply ? 'load   ' : 'would load ')."{$id}");
             if ($apply) {
                 SeoTexts::save($sf, $type, $key, $byLocale, null, "{$type} {$key} — seo:load-copy");
@@ -98,8 +85,40 @@ final class SeoLoadCopyCommand extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * One page's texts as they are saved: `{shop}` and `{facts}` filled from the shop's names and facts.json. Shared with
+     * seo:held-texts (2026-11-28), so a data step loads a page exactly as this command does. A string is why it cannot.
+     *
+     * @param  array{intro: string, meta: string, body: string}  $en
+     * @param  array{intro: string, meta: string, body: string}  $ar
+     * @return array{sf: int, type: string, key: string, byLocale: array{en: array{intro: string, description: string, meta_description: string}, ar: array{intro: string, description: string, meta_description: string}}}|string
+     */
+    public static function compose(string $shopCode, string $type, string $key, array $en, array $ar): array|string
+    {
+        $sf = Coerce::int(DB::table('storefronts')->where('code', $shopCode)->value('id'));
+        if ($sf === 0) {
+            return 'no such shop, or a language is missing';
+        }
+        $names = self::names($sf, $type, $key);
+        if ($names === null) {
+            return 'the shop has no such page now';
+        }
+        $shop = SeoSeedTextsCommand::SHOP_NAMES[$shopCode] ?? ['en' => $shopCode, 'ar' => $shopCode];
+        $facts = $type === 'landing' ? ['en' => '', 'ar' => ''] : SeoFacts::section($shopCode, $type, $key, $shop, $names);
+        $byLocale = [];
+        foreach (['en' => $en, 'ar' => $ar] as $locale => $text) {
+            $byLocale[$locale] = [
+                'intro' => str_replace('{shop}', $shop[$locale], $text['intro']),
+                'description' => SeoFacts::fill(str_replace('{shop}', $shop[$locale], $text['body']), $facts[$locale]),
+                'meta_description' => str_replace('{shop}', $shop[$locale], $text['meta']),
+            ];
+        }
+
+        return ['sf' => $sf, 'type' => $type, 'key' => $key, 'byLocale' => $byLocale];
+    }
+
     /** @return array{intro: string, meta: string, body: string} */
-    private static function read(string $path): array
+    public static function read(string $path): array
     {
         $raw = str_replace("\r", '', (string) file_get_contents($path));
         $front = [];

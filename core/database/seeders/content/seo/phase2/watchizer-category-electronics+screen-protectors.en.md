@@ -46,7 +46,7 @@ Protectors for new iPhone models are in high demand and arrive in batches. When 
 
 ## Accessories that go together
 
-A new iPhone deserves a full set: a protector, a fast charger and a 1 m or 1.2 m Type-C cable. The [chargers page](/subtypes/chargers) has 20 W chargers that fast charge every iPhone 17 model, and the [electronics page](/subtypes/electronics) gathers power banks, earbuds and car holders.
+A new iPhone deserves a full set: a protector, a fast charger and a 1 m or 1.2 m Type-C cable. The [chargers page](/subtypes/chargers) has 20 W chargers that fast charge every iPhone 17 model, and the [electronics page](/category/electronics) gathers power banks, earbuds and car holders.
 
 ## Protectors in daily life
 

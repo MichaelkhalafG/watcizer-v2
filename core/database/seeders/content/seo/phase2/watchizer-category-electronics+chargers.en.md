@@ -46,7 +46,7 @@ Popular chargers and cables sell out quickly, and new batches arrive regularly. 
 
 ## Chargers as gifts
 
-A GaN charger and a 100 W cable are a practical gift for a student or a professional with a laptop. A 3-in-1 charger is perfect for someone with an iPhone and an Apple Watch. A pair of 1.2 m cables is a thoughtful small present for anyone who always borrows a charger. The [electronics page](/subtypes/electronics) lists the other accessories.
+A GaN charger and a 100 W cable are a practical gift for a student or a professional with a laptop. A 3-in-1 charger is perfect for someone with an iPhone and an Apple Watch. A pair of 1.2 m cables is a thoughtful small present for anyone who always borrows a charger. The [electronics page](/category/electronics) lists the other accessories.
 
 ## Ordering
 

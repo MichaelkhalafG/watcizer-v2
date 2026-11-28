@@ -46,7 +46,7 @@ Car holders arrive in batches and the most popular models can sell out. When a h
 
 ## Phone holders as gifts
 
-A car phone holder is a practical gift for a new driver, a ride-hailing driver or anyone who travels by car every day. Add a fast car charger and a 1.2 m cable for a complete set. For more accessories, the [electronics page](/subtypes/electronics) gathers chargers, power banks, earbuds and screen protectors.
+A car phone holder is a practical gift for a new driver, a ride-hailing driver or anyone who travels by car every day. Add a fast car charger and a 1.2 m cable for a complete set. For more accessories, the [electronics page](/category/electronics) gathers chargers, power banks, earbuds and screen protectors.
 
 ## Ordering
 

@@ -54,7 +54,7 @@ Phone holders arrive in batches. If the model you want is unavailable, leave you
 
 ## Holders as gifts
 
-A phone holder is a useful present for a new driver, a professional driver or a cyclist. Add a car charger and a cable for a complete kit. The [electronics page](/subtypes/electronics) gathers power banks, earbuds and screen protectors for a bigger gift.
+A phone holder is a useful present for a new driver, a professional driver or a cyclist. Add a car charger and a cable for a complete kit. The [electronics page](/category/electronics) gathers power banks, earbuds and screen protectors for a bigger gift.
 
 ## Phone holders on Egyptian roads
 

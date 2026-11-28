@@ -6,7 +6,7 @@ The right accessories keep your phone charged, protected and easy to use on the 
 
 ## What the section includes
 
-Electronics at Watchizer is divided into 5 pages: [chargers and cables](/subtypes/chargers), [power banks](/subtypes/power-banks), [audio](/subtypes/audio), [phone holders](/subtypes/phone-holders) and [screen protectors](/subtypes/screen-protectors). Chargers and cables are the largest group, followed by screen protectors. Each page has its own guide, so you can start from the type of accessory you need.
+Electronics at Watchizer is divided into 5 pages: [chargers and cables](/subtypes/chargers), [power banks](/subtypes/power-banks), [audio](/subtypes/earphones-headphones), [phone holders](/subtypes/phone-holders) and [screen protectors](/subtypes/screen-protectors). Chargers and cables are the largest group, followed by screen protectors. Each page has its own guide, so you can start from the type of accessory you need.
 
 ## Why Joyroom
 
@@ -46,7 +46,7 @@ Electronics stock arrives in batches, and popular chargers and protectors can se
 
 ## Electronics as gifts
 
-Practical gifts are often the most appreciated. A GaN charger with a matching cable suits a student or a traveller. A power bank is perfect for someone who spends long days outside. Wireless earbuds suit commuters and gym regulars. Pair an accessory with a smartwatch or a watch from the [watches page](/subtypes/watches) for a complete present.
+Practical gifts are often the most appreciated. A GaN charger with a matching cable suits a student or a traveller. A power bank is perfect for someone who spends long days outside. Wireless earbuds suit commuters and gym regulars. Pair an accessory with a smartwatch or a watch from the [watches page](/category/watches) for a complete present.
 
 ## Electronics in daily life
 

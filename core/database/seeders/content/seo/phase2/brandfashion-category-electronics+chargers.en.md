@@ -46,7 +46,7 @@ A GaN charger with a 100 W cable suits a student or a professional with a laptop
 
 ## Related pages
 
-If you want power away from the socket, the [power banks page](/subtypes/power-banks) has models from 10 to 30 thousand mAh. For the car, the [phone holders page](/subtypes/phone-holders) completes the setup. The [electronics page](/subtypes/electronics) gathers everything in one place.
+If you want power away from the socket, the [power banks page](/subtypes/power-banks) has models from 10 to 30 thousand mAh. For the car, the [phone holders page](/subtypes/phone-holders) completes the setup. The [electronics page](/category/electronics) gathers everything in one place.
 
 ## Charging habits that help the battery
 

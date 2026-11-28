@@ -46,11 +46,11 @@ Power banks sell out between batches, especially the magnetic models. When the o
 
 ## Power banks as gifts
 
-A magnetic power bank is a thoughtful gift for an iPhone owner; the 30 thousand model suits a traveller or a family; a mini model with a built-in cable suits a student. Pair one with earbuds from the [audio page](/subtypes/audio). Every item can be exchanged within 14 days if unused.
+A magnetic power bank is a thoughtful gift for an iPhone owner; the 30 thousand model suits a traveller or a family; a mini model with a built-in cable suits a student. Pair one with earbuds from the [audio page](/subtypes/earphones-headphones). Every item can be exchanged within 14 days if unused.
 
 ## Related pages
 
-The [chargers page](/subtypes/chargers) has the wall chargers and cables that refill these power banks fastest, and the [electronics page](/subtypes/electronics) gathers every accessory, including smartwatches and phone holders.
+The [chargers page](/subtypes/chargers) has the wall chargers and cables that refill these power banks fastest, and the [electronics page](/category/electronics) gathers every accessory, including smartwatches and phone holders.
 
 ## Power banks in Egyptian daily life
 

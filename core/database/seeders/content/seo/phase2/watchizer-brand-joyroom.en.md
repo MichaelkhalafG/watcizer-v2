@@ -18,7 +18,7 @@ For the car, Watchizer carries car phone holders for the air vent, the dashboard
 
 ## Audio and wearables
 
-The audio range includes true wireless earbuds in a Pro Max version and a third-generation ANC version, over-ear headphones with hybrid noise cancelling, and a metal wired earphone with a 3.5 mm plug. For wearables, a 3-in-1 magnetic charger powers an Apple Watch, an iPhone and a Type-C device from 1 cable. The [audio page](/subtypes/audio) covers fit, battery and Bluetooth.
+The audio range includes true wireless earbuds in a Pro Max version and a third-generation ANC version, over-ear headphones with hybrid noise cancelling, and a metal wired earphone with a 3.5 mm plug. For wearables, a 3-in-1 magnetic charger powers an Apple Watch, an iPhone and a Type-C device from 1 cable. The [audio page](/subtypes/earphones-headphones) covers fit, battery and Bluetooth.
 
 ## Daily Accessories
 
@@ -42,7 +42,7 @@ A useful starter set is a 20 W charger, a 1.2 m cable for your phone, a screen p
 
 ## Joyroom as a gift
 
-Joyroom accessories make practical gifts for students, travellers and new phone owners. A power bank, a pair of earbuds or a GaN charger is used every day and appreciated long after the occasion. For a bigger present, pair an accessory with a watch from the [watches page](/subtypes/watches).
+Joyroom accessories make practical gifts for students, travellers and new phone owners. A power bank, a pair of earbuds or a GaN charger is used every day and appreciated long after the occasion. For a bigger present, pair an accessory with a watch from the [watches page](/category/watches).
 
 ## Joyroom in daily life
 

@@ -46,7 +46,7 @@ Protectors for new iPhones are in high demand and arrive in batches. If the one 
 
 ## Complete the set
 
-A new iPhone or tablet deserves a protector, a fast charger and a good cable. The [chargers page](/subtypes/chargers) has 20 W chargers for every iPhone 17 model and 45 W chargers for tablets, and the [electronics page](/subtypes/electronics) gathers power banks, earbuds and phone holders.
+A new iPhone or tablet deserves a protector, a fast charger and a good cable. The [chargers page](/subtypes/chargers) has 20 W chargers for every iPhone 17 model and 45 W chargers for tablets, and the [electronics page](/category/electronics) gathers power banks, earbuds and phone holders.
 
 ## Common mistakes
 

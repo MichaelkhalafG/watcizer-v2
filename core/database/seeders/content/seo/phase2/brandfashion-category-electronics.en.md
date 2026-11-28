@@ -6,7 +6,7 @@ Good accessories make a phone, a laptop or a smartwatch easier to live with. Thi
 
 ## The 5 pages of the section
 
-Start from the page that matches what you need: [chargers and cables](/subtypes/chargers), [power banks](/subtypes/power-banks), [audio](/subtypes/audio), [phone holders](/subtypes/phone-holders) and [screen protectors](/subtypes/screen-protectors). Each has its own guide and filters. Smartwatches are listed on this main page, alongside a handful of other gadgets.
+Start from the page that matches what you need: [chargers and cables](/subtypes/chargers), [power banks](/subtypes/power-banks), [audio](/subtypes/earphones-headphones), [phone holders](/subtypes/phone-holders) and [screen protectors](/subtypes/screen-protectors). Each has its own guide and filters. Smartwatches are listed on this main page, alongside a handful of other gadgets.
 
 ## Smartwatches
 
@@ -26,7 +26,7 @@ The range starts with slim 10 thousand mAh models, some magnetic for MagSafe iPh
 
 ## Listening
 
-Earbuds with ANC and ENC cancel noise around you and around your microphone, for calmer calls. Over-ear headphones with hybrid ANC suit travel and study. Wired half in-ear earphones with a 3.5 mm plug need no charging and suit laptops and older phones. The [audio page](/subtypes/audio) explains how to choose a fit.
+Earbuds with ANC and ENC cancel noise around you and around your microphone, for calmer calls. Over-ear headphones with hybrid ANC suit travel and study. Wired half in-ear earphones with a 3.5 mm plug need no charging and suit laptops and older phones. The [audio page](/subtypes/earphones-headphones) explains how to choose a fit.
 
 ## Mounts for the car and the bike
 
@@ -46,7 +46,7 @@ For a new iPhone: a protector, a 20 W charger and a Type-C cable. For a student:
 
 ## Electronics with a watch
 
-Many customers pair a gadget with a watch purchase: a smartwatch for workouts and a classic watch for the office, or a power bank and earbuds alongside a new chronograph. The [watches page](/subtypes/watches) gathers every watch at Brand Fashion if you want to build a gift around both.
+Many customers pair a gadget with a watch purchase: a smartwatch for workouts and a classic watch for the office, or a power bank and earbuds alongside a new chronograph. The [watches page](/category/watches) gathers every watch at Brand Fashion if you want to build a gift around both.
 
 ## Gift ideas
 

@@ -4,9 +4,10 @@ import { NextRequest } from 'next/server'
 
 // BRAND FASHION'S SUBTYPE PAGES ARE NOT REDIRECTED (2026-11-26, Michael). /ar/subtypes/diver is the shop's most-cited
 // page in Bing's AI answers (Copilot). The /subtypes and /category redirects of 24 Nov belong to WATCHIZER's
-// next.config.js. Brand Fashion's config redirects EXACTLY two subtype addresses, which answered 404 and which our
+// next.config.js. Brand Fashion's config redirects EXACTLY three subtype addresses, which answered 404 and which our
 // own Electronics text linked (Bing's Site Scan, 2026-11-27): /subtypes/audio and /subtypes/watches and their /ar
-// twins, each to its right live page; no other /subtypes or /category address. Its middleware lets a live subtype
+// twins, each to its right live page, and /subtypes/electronics (the third link of that text, 2026-11-28); no other
+// /subtypes or /category address. Its middleware lets a live subtype
 // page through untouched, without even asking core's map of old addresses.
 
 const require = createRequire(import.meta.url)
@@ -24,7 +25,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('redirects exactly the two dead subtype addresses and their /ar twins, and no other subtype or category', async () => {
+it('redirects exactly the three dead subtype addresses and their /ar twins, and no other subtype or category', async () => {
   const config = require('../next.config.js')
   const rules = typeof config.redirects === 'function' ? await config.redirects() : []
   const sources = rules.map((r) => r.source)
@@ -35,9 +36,11 @@ it('redirects exactly the two dead subtype addresses and their /ar twins, and no
     ['/ar/subtypes/audio', '/ar/subtypes/earphones-headphones', 301],
     ['/subtypes/watches', '/category/watches', 301],
     ['/ar/subtypes/watches', '/ar/category/watches', 301],
+    ['/subtypes/electronics', '/category/electronics', 301],
+    ['/ar/subtypes/electronics', '/ar/category/electronics', 301],
   ])
-  // Watchizer's other four stay Watchizer's: on this shop /subtypes/dress is a live page
-  for (const watchizerOnly of ['/subtypes/electronics', '/subtypes/fashion', '/subtypes/dress', '/category/chronograph']) {
+  // Watchizer's other three stay Watchizer's: on this shop /subtypes/dress is a live page
+  for (const watchizerOnly of ['/subtypes/fashion', '/subtypes/dress', '/category/chronograph']) {
     expect(sources).not.toContain(watchizerOnly)
   }
 })

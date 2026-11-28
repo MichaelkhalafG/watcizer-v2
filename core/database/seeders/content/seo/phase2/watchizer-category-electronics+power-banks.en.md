@@ -46,7 +46,7 @@ Power banks arrive in batches and can sell out. When a model is unavailable, lea
 
 ## Power banks as gifts
 
-A power bank is one of the most useful gifts for a student, a traveller or anyone whose phone runs out before the day ends. Pair it with fast-charging cables, or with wireless earbuds from the [audio page](/subtypes/audio). The [electronics page](/subtypes/electronics) gathers every accessory if you want to build a gift set.
+A power bank is one of the most useful gifts for a student, a traveller or anyone whose phone runs out before the day ends. Pair it with fast-charging cables, or with wireless earbuds from the [audio page](/subtypes/earphones-headphones). The [electronics page](/category/electronics) gathers every accessory if you want to build a gift set.
 
 ## Power banks in daily life
 

@@ -30,7 +30,7 @@ Most fashion necklaces are around 45 cm long, so the pendant sits just below the
 
 ## Matching with your watch
 
-Gold-tone necklaces look best with a gold, rose gold or two-tone watch, such as many Michael Kors and Alba Fashion models. The two-tone geometric pendant bridges gold and silver, so it also suits a steel watch with gold details. Browse the [watches page](/subtypes/watches) to find a matching piece, and the [bracelets page](/subtypes/bracelets) for a gold-tone bracelet.
+Gold-tone necklaces look best with a gold, rose gold or two-tone watch, such as many Michael Kors and Alba Fashion models. The two-tone geometric pendant bridges gold and silver, so it also suits a steel watch with gold details. Browse the [watches page](/category/watches) to find a matching piece, and the [bracelets page](/subtypes/bracelets) for a gold-tone bracelet.
 
 ## Building a set
 
@@ -46,7 +46,7 @@ A pendant necklace is one of the easiest gifts for a woman: there is no size to 
 
 ## Accessories that complete the look
 
-Pair a gold-tone necklace with a bag whose hardware is also gold, from the [bags page](/subtypes/bags), and with a watch on a gold or two-tone bracelet. The [fashion page](/subtypes/fashion) gathers every accessory in the shop if you want to build a complete gift around one necklace.
+Pair a gold-tone necklace with a bag whose hardware is also gold, from the [bags page](/subtypes/bags), and with a watch on a gold or two-tone bracelet. The [fashion page](/category/fashion) gathers every accessory in the shop if you want to build a complete gift around one necklace.
 
 ## Necklaces for Egyptian occasions
 

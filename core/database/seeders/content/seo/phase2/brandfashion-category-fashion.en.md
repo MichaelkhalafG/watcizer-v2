@@ -38,7 +38,7 @@ Black is the most common colour by far, then brown, white, blue and beige. Black
 
 ## Matching accessories to a watch
 
-Match the metal first: gold hardware with a gold watch, silver with steel. Match the leather next: a brown watch strap with a brown wallet and belt. Then match the style: a sports watch with a nylon bag or backpack, a dress watch with structured leather. The [watches page](/subtypes/watches) has thousands of watches to pair with.
+Match the metal first: gold hardware with a gold watch, silver with steel. Match the leather next: a brown watch strap with a brown wallet and belt. Then match the style: a sports watch with a nylon bag or backpack, a dress watch with structured leather. The [watches page](/category/watches) has thousands of watches to pair with.
 
 ## Care for leather and canvas
 

@@ -54,7 +54,7 @@ Belt and wallet sets lead the gift list for Eid, Father's Day on 21 June, gradua
 
 ## Gifts for every man
 
-For a father, a black Calvin Klein set. For a brother, a Tommy Hilfiger set with a brown belt. For a colleague, a single black leather belt. For a graduate, a set plus a watch from the [watches page](/subtypes/watches). Every belt and set can be exchanged within 14 days if unused.
+For a father, a black Calvin Klein set. For a brother, a Tommy Hilfiger set with a brown belt. For a colleague, a single black leather belt. For a graduate, a set plus a watch from the [watches page](/category/watches). Every belt and set can be exchanged within 14 days if unused.
 
 ## A belt wardrobe in 3 pieces
 

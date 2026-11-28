@@ -121,6 +121,8 @@ const nextConfig = {
       // statusCode 301 (Michael asked for 301; Next's permanent: true answers 308)
       { source: '/subtypes/audio', destination: '/subtypes/earphones-headphones', statusCode: 301 },
       { source: '/subtypes/watches', destination: '/category/watches', statusCode: 301 },
+      // the third dead link of the same text (2026-11-28): Brand Fashion has no electronics subtype, only the category
+      { source: '/subtypes/electronics', destination: '/category/electronics', statusCode: 301 },
     ])
   },
   images: {
