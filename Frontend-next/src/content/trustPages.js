@@ -29,7 +29,7 @@ const MAP_ARKADIA = 'https://maps.app.goo.gl/jA9owX6N3L6bCpXP8'
 const MAP_HELIOPOLIS = 'https://maps.app.goo.gl/c5wtDgsmLEP398ht7'
 // The shop's accounts. 2026-10-01 kept these apart from the home page's `sameAs`, which carried a different pair — a
 // bare `/watchizer` vanity name on each network, matching neither of these; 2026-10-19 (the developer): these
-// are the real accounts, and `app/(main)/page.jsx` now imports them rather than typing them a second time, so the
+// are the real accounts, and `app/[lang]/(main)/page.jsx` now imports them rather than typing them a second time, so the
 // structured data cannot drift from the site again.
 // 2026-11-05 (the client's accounts, replaced everywhere): a new Facebook page, a new Instagram account and TikTok,
 // which the site had never linked. They are typed once, in `./social.js`, which the header and the footer import

@@ -1,4 +1,5 @@
 'use client'
+import { Suspense } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { writeLanguageCookie } from '../../Store/uiStore'
 import { barePath, localePath } from '../../utils/localePath'
@@ -14,8 +15,11 @@ export function useLanguageHref(lang) {
   return localePath(barePath(pathname), lang === 'ar' ? 'ar' : 'en') + (search ? `?${search}` : '')
 }
 
-export default function LanguageLink({ lang, className = '', onNavigate, children, ...rest }) {
-  const href = useLanguageHref(lang)
+// A CACHED page (2026-11-28, M3) is rendered once for every visitor, without its query: there the query is read in the
+// browser only (useSearchParams under a Suspense boundary), and the server's HTML carries the same link to the page in
+// the other language without it - which is exactly what a crawler is shown anyway. A page rendered for its request
+// resolves the boundary on the server: its HTML is what it was, query and all.
+function Link({ href, lang, className, onNavigate, children, rest }) {
   return (
     <a
       href={href}
@@ -30,5 +34,19 @@ export default function LanguageLink({ lang, className = '', onNavigate, childre
     >
       {children}
     </a>
+  )
+}
+
+function WithQuery(props) {
+  return <Link {...props} href={useLanguageHref(props.lang)} />
+}
+
+export default function LanguageLink({ lang, className = '', onNavigate, children, ...rest }) {
+  const pathOnly = localePath(barePath(usePathname() || '/'), lang === 'ar' ? 'ar' : 'en')
+  const props = { lang, className, onNavigate, children, rest }
+  return (
+    <Suspense fallback={<Link {...props} href={pathOnly} />}>
+      <WithQuery {...props} />
+    </Suspense>
   )
 }

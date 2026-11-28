@@ -42,7 +42,7 @@ function settableFilterKeys(): array
 {
     $keys = [];
 
-    $client = storefrontFile('app/(main)/listing/ListingClient.jsx');
+    $client = storefrontFile('app/[lang]/(main)/listing/ListingClient.jsx');
     if (preg_match('/setFilters\(\{(.*?)\}\)/s', $client, $reset) !== 1) {
         throw new RuntimeException('ListingClient no longer resets its filters with setFilters({...}) — update this parser.');
     }

@@ -13,7 +13,7 @@ import './GrandPrixBanner.css'
  * Replaces the 3D hero IN CODE for the campaign's run; there is no dashboard switch. Its box is the old hero's,
  * to the pixel (WatchHero.css: 50vh within 400–600 px on a wide screen, 55vh on a tablet, the viewport under the
  * 52 px header on a phone), so nothing below it moves when the campaign ends and `<WatchHero />` returns in
- * app/(main)/HomeClient.jsx (one import, one line; that hero's code is untouched in src/Components/Hero/).
+ * app/[lang]/(main)/HomeClient.jsx (one import, one line; that hero's code is untouched in src/Components/Hero/).
  *
  * THE WATCH BEHAVES AS THE OLD HERO'S DID (GrandPrixCanvas.jsx lists every setting carried over) — OrbitControls,
  * the same damping, speed, limits and touch — but starts face-on, and is larger (~85 % of the banner's height).

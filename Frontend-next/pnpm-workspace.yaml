@@ -48,3 +48,4 @@ overrides:
 
 patchedDependencies:
   '@react-three/fiber@9.6.1': patches/@react-three__fiber@9.6.1.patch
+  next@15.5.28: patches/next@15.5.28.patch

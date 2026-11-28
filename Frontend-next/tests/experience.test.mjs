@@ -124,7 +124,7 @@ describe('productSeoFor', () => {
     const page = recorded()
     const tables = {}
     for (const lang of ['en', 'ar']) {
-      // what app/(main)/product/[slug]/page.jsx does (resolveFromV2 → buildProductSeo), step for step
+      // what app/[lang]/(main)/product/[slug]/page.jsx does (resolveFromV2 → buildProductSeo), step for step
       const adapted = fromV2Product(page)
       const [product] = transformProductData(adapted.payload.products, tables, adapted.payload.ratings, adapted.payload.images, 'en')
       const localized = transformProductData(adapted.payload.products, tables, adapted.payload.ratings, adapted.payload.images, lang)[0]

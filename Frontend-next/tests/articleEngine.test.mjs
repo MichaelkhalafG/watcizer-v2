@@ -94,7 +94,7 @@ describe('the team page and the editorial policy', () => {
   it('exist in both languages with a route, a description Google shows whole, and the same sections', () => {
     for (const key of ['team', 'editorial']) {
       const page = TRUST_PAGES[key]
-      expect(existsSync(new URL(`../app/(main)${page.path}/page.jsx`, import.meta.url)), key).toBe(true)
+      expect(existsSync(new URL(`../app/[lang]/(main)${page.path}/page.jsx`, import.meta.url)), key).toBe(true)
       for (const lang of ['en', 'ar']) {
         expect(page[lang].description.length, `${key} ${lang}`).toBeLessThanOrEqual(155)
         expect(page[lang].sections.length, `${key} ${lang}`).toBeGreaterThanOrEqual(4)
@@ -113,8 +113,8 @@ describe('the team page and the editorial policy', () => {
     }
   })
   it('the feed route and the article page exist', () => {
-    expect(existsSync(new URL('../app/(main)/blog/feed/route.js', import.meta.url))).toBe(true)
-    expect(existsSync(new URL('../app/(main)/blog/[name]/page.jsx', import.meta.url))).toBe(true)
+    expect(existsSync(new URL('../app/[lang]/(main)/blog/feed/route.js', import.meta.url))).toBe(true)
+    expect(existsSync(new URL('../app/[lang]/(main)/blog/[name]/page.jsx', import.meta.url))).toBe(true)
   })
 })
 

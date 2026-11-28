@@ -33,11 +33,11 @@ describe('the review markup', () => {
 
 describe('the review page', () => {
   it('exists, is never indexed, and posts to core under this shop', () => {
-    const page = new URL('../app/(main)/review/[token]/page.jsx', import.meta.url)
+    const page = new URL('../app/[lang]/(main)/review/[token]/page.jsx', import.meta.url)
     expect(existsSync(page)).toBe(true)
     const src = readFileSync(page, 'utf8')
     expect(src).toContain('robots: { index: false, follow: false }')
-    const form = readFileSync(new URL('../app/(main)/review/[token]/ReviewForm.jsx', import.meta.url), 'utf8')
+    const form = readFileSync(new URL('../app/[lang]/(main)/review/[token]/ReviewForm.jsx', import.meta.url), 'utf8')
     expect(form).toContain('/v2/${STOREFRONT_CODE}/reviews')
     expect(form).not.toContain('STOREFRONT_SERVER_KEY')
   })

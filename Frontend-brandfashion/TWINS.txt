@@ -13,8 +13,8 @@
 # whether a home page draws the 3D watch or the dashboard's banners, so both apps need the same banner hero:
 # src/Components/Home/BannerHero.jsx + .css, and src/Hooks/useRailScroll.js — the drag hook it needs, moved out
 # of Brand Fashion's BfRail.jsx (which re-exports it under the name its own callers use) because Watchizer has
-# no BfRail to import from. app/(main)/HomeClient.jsx stays a twin and carries the switch in both apps.
-# 2026-10-22 (the design items): app/(main)/(shop)/cart/layout.jsx is NEW and a twin. The cart PAGE is a
+# no BfRail to import from. app/[lang]/(main)/HomeClient.jsx stays a twin and carries the switch in both apps.
+# 2026-10-22 (the design items): app/[lang]/(main)/(shop)/cart/layout.jsx is NEW and a twin. The cart PAGE is a
 # client component, which cannot export metadata, so the English cart inherited the root layout's Arabic
 # title; a layout is where a client route can be given one. It carries no brand name on purpose, which is
 # exactly what lets it be a twin — see the note in the file.
@@ -23,13 +23,13 @@
 # 2026-10-22 (Search Console): tests/facetRedirect.test.mjs is NEW and a twin — the brand/grade variant redirect helper in
 # src/lib/listingSeo.js (diverged by one title line, the helper identical on both sides).
 # 2026-10-27 (the hero product page, WATCHIZER ONLY — not a twin, not a divergence of one): one page for one Watchizer watch,
-# reached from a home banner. app/(main)/experience/hugo-boss-grand-prix-1513477/page.jsx, src/Components/Experience/
+# reached from a home banner. app/[lang]/(main)/experience/hugo-boss-grand-prix-1513477/page.jsx, src/Components/Experience/
 # (GrandPrixExperience.jsx, ExperienceMedia.jsx, ExperienceGlb.jsx, experience.css), src/content/grandPrix1513477.js,
 # src/lib/experienceSpecs.js, tests/experience.test.mjs and tests/fixtures/v2-product-26101.json exist in Frontend-next ONLY.
 # Brand Fashion has no copy and must not get one by a sweep: the page names a Watchizer product id and Watchizer's domain.
-# app/(main)/HomeClient.jsx STAYS A TWIN: the banner strip under the 3D hero (drawn only with hero `three_d` and at least one
+# app/[lang]/(main)/HomeClient.jsx STAYS A TWIN: the banner strip under the 3D hero (drawn only with hero `three_d` and at least one
 # active banner) landed on both sides, identical.
-# 2026-10-28 (the campaign hero, WATCHIZER ONLY): app/(main)/HomeClient.jsx now DIVERGES (see the DIVERGED section) — Watchizer's
+# 2026-10-28 (the campaign hero, WATCHIZER ONLY): app/[lang]/(main)/HomeClient.jsx now DIVERGES (see the DIVERGED section) — Watchizer's
 # draws src/Components/Home/GrandPrixBanner.jsx (+ .css) in place of the 3D WatchHero for the Hugo Boss Grand Prix 1513477 campaign; the
 # campaign's files exist in Frontend-next ONLY and must not be copied by a sweep: src/Components/Home/GrandPrixBanner.jsx + .css,
 # src/Components/Experience/ (GrandPrixExperience.jsx, WatchStage.jsx, watchModel.js, explode.js, timeline.js, experience.css — ExperienceMedia.jsx
@@ -48,7 +48,7 @@
 # Footer.jsx, Cart.jsx, Checkout.jsx - all diverged long ago). src/Components/Promo/ (Countdown, DealCard, CampaignRail, CampaignPage,
 # CampaignNav, PaymentBadges, icons, promo.css), src/Components/Header/MegaMenu/ (MegaMenu.jsx, megaMenu.css), src/Components/Home/
 # HeroZone.jsx + BrandBanner.jsx + homeZone.css, src/lib/campaign.js, src/lib/pageFaq.js, src/Hooks/queries/usePromo.js, the two pages
-# app/(main)/hot-deals and app/(main)/flash-sale, tests/campaign.test.mjs, tests/pageFaq.test.mjs; and app/fonts/elMessiri.js with the
+# app/[lang]/(main)/hot-deals and app/[lang]/(main)/flash-sale, tests/campaign.test.mjs, tests/pageFaq.test.mjs; and app/fonts/elMessiri.js with the
 # three El Messiri files and their licence (next/font/local - Watchizer also has Cormorant Garamond for its experience page, not a twin).
 # Changed on both sides, identically, and still twins: src/Hooks/queries/useListing.js (Hot Deals mode narrows a listing),
 # src/Components/FacetIntro/FacetIntro.jsx + .css (a page text is Markdown, and its questions are FAQPage data).
@@ -74,36 +74,36 @@
 #                 differs per shop (core, HomeRebuildCommand::ORDER). The phone's floating Hot Deals pill is lifted 60 px on Brand
 #                 Fashion, over its bottom bar (--pm-float-lift).
 
-app/(auth)/auth/callback/page.jsx
-app/(auth)/error.jsx
-app/(auth)/forgot-password/page.jsx
-app/(auth)/layout.jsx
-app/(auth)/login/page.jsx
-app/(auth)/register/page.jsx
-app/(auth)/reset-password/page.jsx
-app/(main)/(shop)/account/page.jsx
-app/(main)/(shop)/cart/layout.jsx
-app/(main)/(shop)/cart/page.jsx
-app/(main)/(shop)/checkout/page.jsx
-app/(main)/[suptype]/[brand]/page.jsx
-app/(main)/about-us/page.jsx
-app/(main)/faq/page.jsx
-app/(main)/app-state-bridge.jsx
-app/(main)/blog/[name]/BlogClient.jsx
-app/(main)/contact-us/page.jsx
-app/(main)/desktop-footer.jsx
-app/(main)/grade/[grade]/page.jsx
-app/(main)/layout.jsx
-app/(main)/listing/Listing.css
-app/(main)/offer/[slug]/page.jsx
-app/(main)/order-confirmation/page.jsx
-app/(main)/privacy-policy/page.jsx
-app/(main)/products/[id]/page.jsx
-app/(main)/skip-link.jsx
-app/(main)/subtypes/[subtype]/page.jsx
-app/(main)/terms-and-conditions/page.jsx
+app/[lang]/(auth)/auth/callback/page.jsx
+app/[lang]/(auth)/error.jsx
+app/[lang]/(auth)/forgot-password/page.jsx
+app/[lang]/(auth)/layout.jsx
+app/[lang]/(auth)/login/page.jsx
+app/[lang]/(auth)/register/page.jsx
+app/[lang]/(auth)/reset-password/page.jsx
+app/[lang]/(main)/(shop)/account/page.jsx
+app/[lang]/(main)/(shop)/cart/layout.jsx
+app/[lang]/(main)/(shop)/cart/page.jsx
+app/[lang]/(main)/(shop)/checkout/page.jsx
+app/[lang]/(main)/[suptype]/[brand]/page.jsx
+app/[lang]/(main)/about-us/page.jsx
+app/[lang]/(main)/faq/page.jsx
+app/[lang]/(main)/app-state-bridge.jsx
+app/[lang]/(main)/blog/[name]/BlogClient.jsx
+app/[lang]/(main)/contact-us/page.jsx
+app/[lang]/(main)/desktop-footer.jsx
+app/[lang]/(main)/grade/[grade]/page.jsx
+app/[lang]/(main)/layout.jsx
+app/[lang]/(main)/listing/Listing.css
+app/[lang]/(main)/offer/[slug]/page.jsx
+app/[lang]/(main)/order-confirmation/page.jsx
+app/[lang]/(main)/privacy-policy/page.jsx
+app/[lang]/(main)/products/[id]/page.jsx
+app/[lang]/(main)/skip-link.jsx
+app/[lang]/(main)/subtypes/[subtype]/page.jsx
+app/[lang]/(main)/terms-and-conditions/page.jsx
 app/analytics.jsx
-app/error.jsx
+app/[lang]/error.jsx
 app/providers.jsx
 app/sitemaps/[file]/route.js
 app/cart-modal-host.jsx
@@ -230,8 +230,8 @@ src/utils/productUrl.js
 src/utils/slugs.js
 src/utils/subTypeGroups.js
 src/utils/transformProduct.js
-app/(main)/flash-sale/page.jsx
-app/(main)/hot-deals/page.jsx
+app/[lang]/(main)/flash-sale/page.jsx
+app/[lang]/(main)/hot-deals/page.jsx
 app/fonts/OFL-ElMessiri.txt
 app/fonts/el-messiri-arabic.woff2
 app/fonts/el-messiri-latin-ext.woff2
@@ -263,7 +263,7 @@ src/lib/pageFaq.js
 tests/campaign.test.mjs
 tests/pageFaq.test.mjs
 # 2026-11-05, the performance pass: ONE NEW TWIN and two new tests. src/lib/homeData.js cuts the home's payload to what a home card reads
-# (slimCompatHome for Watchizer's catalog/home, slimV2Home for Brand Fashion's v2 home; each shop's own app/(main)/page.jsx, not a twin,
+# (slimCompatHome for Watchizer's catalog/home, slimV2Home for Brand Fashion's v2 home; each shop's own app/[lang]/(main)/page.jsx, not a twin,
 # calls its one). Changed on both sides, identically, and still twins: src/lib/coreRead.js (held reads: HOLD and the third argument),
 # src/lib/serverCatalog.js and src/lib/serverV2.js (which reads are held), src/utils/picture.js (CARD_MAX, optimizedWide),
 # BannerHero.jsx + .css, HeroZone.jsx, BrandBanner.jsx, DealCard.jsx, CategoryTiles.jsx, SideBar.css, Listing.css, tests/picture.test.mjs.
@@ -282,7 +282,7 @@ tests/coreReadHold.test.mjs
 # WATCHIZER ONLY, no copy in Brand Fashion (the 3D watch of the home's campaign banner): src/Components/Experience/studioLight.js,
 # tests/watchBatches.test.mjs, and the changes to GrandPrixCanvas.jsx and watchModel.js.
 # And one more new twin the same day: tests/liveOffers.test.mjs - the live campaigns are read ONCE for every product card
-# (usePromo.js LiveOffersProvider, mounted in app/(main)/layout.jsx inside the HydrationBoundary; useProductOffer reads its value).
+# (usePromo.js LiveOffersProvider, mounted in app/[lang]/(main)/layout.jsx inside the HydrationBoundary; useProductOffer reads its value).
 src/Components/Promo/promo-surfaces.css
 tests/listingPack.test.mjs
 tests/campaignHold.test.mjs
@@ -318,16 +318,16 @@ DIVERGED 2026-10-14 public/robots.txt — Sitemap on michaelkhalaf.com (develope
 # TWINS again and have moved up into the list above: src/lib/listingRequest.js, src/Hooks/queries/useListing.js,
 # src/Hooks/queries/useTables.js and the new shared adapter src/lib/v2Listing.js (which was Brand-Fashion-only).
 # The two listing ENTRY POINTS stay split, but no longer for that reason — see the two lines below.
-DIVERGED 2026-10-22 app/(main)/listing/page.jsx — ONE line: Brand Fashion imports its skin sheet (src/styles/bf-listing-skin.css). The page, its ListingClient and the v2 request are Watchizer's, identical on both sides since the listing move.
+DIVERGED 2026-10-22 app/[lang]/(main)/listing/page.jsx — ONE line: Brand Fashion imports its skin sheet (src/styles/bf-listing-skin.css). The page, its ListingClient and the v2 request are Watchizer's, identical on both sides since the listing move.
 DIVERGED 2026-10-28 pnpm-lock.yaml — Watchizer only adds `lenis` (the Grand Prix 1513477 experience page's smooth scroll); Brand Fashion's lockfile and package.json are untouched. Re-twin when the campaign ends and `lenis` leaves Watchizer's package.json.
 DIVERGED 2026-10-22 src/lib/facetListing.jsx — the same one line: Brand Fashion imports its skin sheet. Everything else is identical since the listing move.
 # B4 (2026-10-17) built the listing pages as BfListing (not twins) on v2; REVERSED 2026-10-18 (the visual reset, Part 1b —
 # Michael: "the skin changes, the behaviour does not"): the listing is Watchizer's ListingClient + SideBar + SmartSuggestions +
 # BackToTop again (twins, their behaviour inherited), on the v2 adapter, restyled by src/styles/bf-listing-skin.css. The
 # category and brand pages are byte-identical twins again (above). Two twins diverge for it, each by a named delta:
-DIVERGED 2026-10-18 app/(main)/listing/ListingClient.jsx — two Brand Fashion blocks: the all-sold-out line under the h1 (F9, Michael 2026-10-17) read from the served stock split, and the Sale chip in place of the On Offer chip (round 5: Sale is a product's own discount, Offers are a page); every other line is Watchizer's.
+DIVERGED 2026-10-18 app/[lang]/(main)/listing/ListingClient.jsx — two Brand Fashion blocks: the all-sold-out line under the h1 (F9, Michael 2026-10-17) read from the served stock split, and the Sale chip in place of the On Offer chip (round 5: Sale is a product's own discount, Offers are a page); every other line is Watchizer's.
 DIVERGED 2026-10-18 src/Components/Product/ProductCard.jsx — the ADAPTER: Watchizer's listing hands it the legacy row, it draws BfProductCard (§17.3 rewritten card) with Watchizer's card behaviour line for line (the same addItem payload, the same refusal toast, the same URL).
-DIVERGED 2026-10-17 app/(main)/product/[slug]/page.jsx — B5: the v2 product page (BfProductPage) on products/{slug} + /related; v2 meta and JSON-LD (V2-READ-HALF / B5).
+DIVERGED 2026-10-17 app/[lang]/(main)/product/[slug]/page.jsx — B5: the v2 product page (BfProductPage) on products/{slug} + /related; v2 meta and JSON-LD (V2-READ-HALF / B5).
 DIVERGED 2026-10-18 src/Components/Header/Nav/Nav.jsx — every header panel on Watchizer's menu, the Brands anatomy (a group header with its category icon; rows of a 36 px media box + the name): Shop, the category panels and the gender panels re-marked up on Brand Fashion only — the same links, the same open/close and flip, no flyouts added (Michael, round 4). Watchizer keeps its own panels.
 DIVERGED 2026-10-18 src/Components/Header/SearchBox/SearchBox.jsx — the dropdown prints a price as Brand Fashion's card does, spec §5: `EGP 3,900` / `3,900 ج.م`, Western digits in both (G2 of 2026-10-17; round 4, Part 6.5). Its source was already v2 (useListing → v2Listing). Watchizer keeps `3,900 EGP` and its ar-EG digits.
 DIVERGED 2026-10-18 src/utils/listingParams.js — Sale has its own listing key on Brand Fashion (`sale=1`, a product's own discount, core's on_sale) and `offers` is no listing filter: Offers are the dashboard's offers, a page of their own (round 5, Michael). Watchizer keeps spelling the same idea `offers=true`, which the shared v2 adapter accepts alongside `sale` — so a bookmarked Watchizer link keeps its meaning (2026-10-22).
@@ -347,8 +347,8 @@ DIVERGED 2026-10-19 src/PageViews/Checkout/Checkout.jsx — the order goes to v2
 # slice 5 (2026-10-21): src/PageViews/Account/Account.jsx is a TWIN again — Watchizer's orders tab reads v2 me/orders (THIS storefront's orders) exactly as Brand Fashion's does; the nine-line difference was the whole divergence.
 DIVERGED 2026-10-19 src/Components/SideBar/SideBar.jsx — Brand Fashion's Sale section (Michael's Part 2 of the night run): Any / 20 / 30 / 40 % off or more as one choice (v2 min_discount, rounded as the card prints it) and In stock only, the landing of the deals band's "See all" (30 %+, in stock); Clear all clears them, and the in-stock key counts as a filter. Watchizer's sidebar keeps round 5's state (its Sale count, accepted by Michael) and is not touched tonight.
 DIVERGED 2026-10-19 app/toast.jsx — B8 (spec §10.8): a failure toast stays 6 s, the others 3 s as on Watchizer. (The spec's retry action needs the toast store to carry one — not built, recorded.)
-DIVERGED 2026-10-19 app/(main)/error.jsx — B8 (spec §10.8 "500"): an error dot above the title and "Contact us on WhatsApp" (Brand Fashion's support number) in place of Browse Collection; Try again and Back to Home are Watchizer's.
-DIVERGED 2026-10-19 app/(main)/blogs/BlogsClient.jsx — B8 (spec §10.8): a neutral heading and lead ("Guides & articles" — the shop sells more than watches, and Watchizer's watch articles will be shared here, decision C-7); an article with no cover gets the leather-tint card with its title set large; the empty list links to the newest products.
+DIVERGED 2026-10-19 app/[lang]/(main)/error.jsx — B8 (spec §10.8 "500"): an error dot above the title and "Contact us on WhatsApp" (Brand Fashion's support number) in place of Browse Collection; Try again and Back to Home are Watchizer's.
+DIVERGED 2026-10-19 app/[lang]/(main)/blogs/BlogsClient.jsx — B8 (spec §10.8): a neutral heading and lead ("Guides & articles" — the shop sells more than watches, and Watchizer's watch articles will be shared here, decision C-7); an article with no cover gets the leather-tint card with its title set large; the empty list links to the newest products.
 DIVERGED 2026-10-19 src/lib/env.js — Brand Fashion's v2 storefront code falls back to 'brandfashion', not 'watchizer': this app writes carts and orders to v2 since tonight, and a build without NEXT_PUBLIC_STOREFRONT_CODE would have booked its orders to storefront 1 (audit c2). Every other line is Watchizer's.
 # L3 (2026-10-19, day — Michael: Google sign-in per storefront, shipped with this deploy): Brand Fashion signs in on its OWN Google
 # project; until that project's credentials are in core's .env, core's v2 auth/providers lists nothing for storefront 2 and the
@@ -356,7 +356,7 @@ DIVERGED 2026-10-19 src/lib/env.js — Brand Fashion's v2 storefront code falls 
 DIVERGED 2026-10-19 src/Components/Auth/SocialButtons.jsx — draws the "or" divider and the Google button only while core's v2 auth/providers lists Google for this storefront (L3); Watchizer always draws the button. The divider moved in from the login and register pages so a page without Google shows no orphan "or".
 DIVERGED 2026-10-19 src/PageViews/Auth/Login/Login.jsx — the "or" divider removed (SocialButtons draws it with the button, only while Google sign-in runs on this storefront — L3); every other line is Watchizer's.
 DIVERGED 2026-10-19 src/PageViews/Auth/Register/Register.jsx — the "or" divider removed, as in Login.jsx (L3); every other line is Watchizer's.
-DIVERGED 2026-10-28 app/(main)/HomeClient.jsx — ONE import, ONE line and ONE prop (`campaign`, passed from the home page's server render to the banner, 2026-10-29): Watchizer draws GrandPrixBanner (the Hugo Boss Grand Prix 1513477 campaign banner, no dashboard switch) where Brand Fashion draws WatchHero; the banner-under-hero strip and everything else identical. Re-twin when the campaign ends.
+DIVERGED 2026-10-28 app/[lang]/(main)/HomeClient.jsx — ONE import, ONE line and ONE prop (`campaign`, passed from the home page's server render to the banner, 2026-10-29): Watchizer draws GrandPrixBanner (the Hugo Boss Grand Prix 1513477 campaign banner, no dashboard switch) where Brand Fashion draws WatchHero; the banner-under-hero strip and everything else identical. Re-twin when the campaign ends.
 DIVERGED 2026-11-05 src/Components/Product/ProductSlider.css — Watchizer shows FIVE cards a row on a computer (from 1200 px; the developer's review, item 27: "Watchizer only … Brand Fashion keeps its own count"); Brand Fashion's copy keeps four. Everything else in the file is the same.
 # 2026-11-06, later the same day (Michael's decision): ONE NEW TWIN. tests/lookupHold.test.mjs - the two small lookups every page reads
 # (the category names and the menu's facts) answer from the held copy and are refreshed behind the request, so no request waits for
@@ -372,7 +372,7 @@ tests/lookupHold.test.mjs
 # enters the cache after mount, never in the first render; CategoryTiles.jsx and CampaignPage.jsx take the menu from the page's own
 # server render (menuData.js idleMenu; hot-deals and flash-sale page.jsx); coupon.js, CouponBox.jsx + .css and pixels.js carry a wheel
 # code's phone binding and the two wheel events (the wheel itself is WATCHIZER ONLY: src/Components/Wheel/, src/lib/wheel.js,
-# src/lib/utm.js, app/(spin)/ (its own shell, no header or footer, since 2026-11-08), public/og-spin.jpg, tests/wheel.test.mjs - and its
+# src/lib/utm.js, app/[lang]/(spin)/ (its own shell, no header or footer, since 2026-11-08), public/og-spin.jpg, tests/wheel.test.mjs - and its
 # button is mounted from Watchizer's own Header.jsx).
 src/lib/floating.js
 src/Components/Floating/FloatingStack.jsx
@@ -394,8 +394,8 @@ src/Components/Account/WheelTab.jsx
 src/Components/Account/WheelTab.css
 # 2026-11-12: src/lib/siteAddress.js exists in Frontend-brandfashion ONLY — the shop's one site-address literal (switch plan §3 item 1); not a twin.
 DIVERGED 2026-11-11 middleware.js — Brand Fashion only (D-3, D-17): the canonical host is www (SITE_CANONICAL_HOST; Watchizer keeps www → apex), and the old WordPress shop's URLs are answered here — old-looking paths asked of core's redirect map (one 301), WordPress internals 410.
-# 2026-11-14 (SEO Phase 1): app/(main)/listing/loading.jsx DELETED on both sides, so off this list. Its skeleton put /listing inside a Suspense boundary: the grid arrived out of order in a hidden <div id="S:0"> swapped in by a script, so a crawler that runs no script saw eight grey cards and no product (the 2026-11-13 crawl: 0 words in <main>). The page now renders in one piece, like every facet page.
-# 2026-11-14 (SEO Phase 1 + Search Console): FOUR NEW TWINS - the shop directory in the server HTML (SiteDirectory.jsx + .css, a server component mounted in app/(main)/desktop-footer.jsx) and the menu-link rule both menus and the directory share (src/lib/menuLinks.js + its test): a node's page is the slug of its English name, checked against the tables.
+# 2026-11-14 (SEO Phase 1): app/[lang]/(main)/listing/loading.jsx DELETED on both sides, so off this list. Its skeleton put /listing inside a Suspense boundary: the grid arrived out of order in a hidden <div id="S:0"> swapped in by a script, so a crawler that runs no script saw eight grey cards and no product (the 2026-11-13 crawl: 0 words in <main>). The page now renders in one piece, like every facet page.
+# 2026-11-14 (SEO Phase 1 + Search Console): FOUR NEW TWINS - the shop directory in the server HTML (SiteDirectory.jsx + .css, a server component mounted in app/[lang]/(main)/desktop-footer.jsx) and the menu-link rule both menus and the directory share (src/lib/menuLinks.js + its test): a node's page is the slug of its English name, checked against the tables.
 src/lib/menuLinks.js
 tests/menuLinks.test.mjs
 # 2026-11-14 (SEO Phase 1, items 4 and 5): TWO NEW TWINS - a listing page's title and fallback description in words true of its products (core's facets for the same request), and the thin-listing number (src/lib/listingWords.js + its test). listingSeo.js stays diverged (each shop passes its own name). tests/languageByAddress.test.mjs exists in BOTH apps but is NOT a twin: each tests its own middleware.
@@ -415,56 +415,56 @@ tests/productWords.test.mjs
 # 2026-11-14 (inspection before payment, the client's): TWO NEW TWINS - the approved sentences, typed once (src/content/inspection.js), and the test that every place carries them. TrustSignals.jsx and app/llms.txt/route.js stay twins (an inspect row; an Inspection line).
 src/content/inspection.js
 tests/inspection.test.mjs
-# 2026-11-14 (the Original watches page, Michael's): FOUR NEW TWINS - its words (src/content/originalWatches.js), the page module (src/lib/collectionListing.jsx), the route (app/(main)/original-watches/page.jsx) and its test. menuLinks.js and v2Listing.js stay twins (a tile's own href; the collection key); listingParams.js and ListingClient.jsx stay diverged (the collection key; a `heading` prop on both sides).
+# 2026-11-14 (the Original watches page, Michael's): FOUR NEW TWINS - its words (src/content/originalWatches.js), the page module (src/lib/collectionListing.jsx), the route (app/[lang]/(main)/original-watches/page.jsx) and its test. menuLinks.js and v2Listing.js stay twins (a tile's own href; the collection key); listingParams.js and ListingClient.jsx stay diverged (the collection key; a `heading` prop on both sides).
 src/content/originalWatches.js
 src/lib/collectionListing.jsx
-app/(main)/original-watches/page.jsx
+app/[lang]/(main)/original-watches/page.jsx
 tests/originalWatches.test.mjs
 # 2026-11-14 (language links, SEO Phase 1): src/Components/LanguageDropdown/LanguageLink.jsx is NEW and a twin - the language switch is a real link (href, hreflang, lang) to the same page in the other language, so a crawler follows it; the click still writes the language cookie. Both headers and LanguageDropdowen.jsx use it.
 src/Components/LanguageDropdown/LanguageLink.jsx
 # 2026-11-14 (IndexNow, SEO Phase 1): app/indexnow-key.txt/route.js is NEW and a twin - serves the shop key core derives (meta indexnow_key), the keyLocation core sends to the engines.
 app/indexnow-key.txt/route.js
-# 2026-11-14 (the 404 monitor, SEO Phase 1): TWO NEW TWINS - the report the 404 page sends to core (src/lib/notFoundReport.js; only with the storefront server key) and its test. middleware.js stays diverged and app/not-found.jsx stays split; both gained the same lines (the x-wz-path header; the report call).
+# 2026-11-14 (the 404 monitor, SEO Phase 1): TWO NEW TWINS - the report the 404 page sends to core (src/lib/notFoundReport.js; only with the storefront server key) and its test. middleware.js stays diverged and app/[lang]/not-found.jsx stays split; both gained the same lines (the x-wz-path header; the report call).
 src/lib/notFoundReport.js
 tests/notFoundReport.test.mjs
-# 2026-11-14 (the warranty, shipping and returns pages, SEO Phase 1): FIVE NEW TWINS - the three routes (the words are each shop's own, in src/content/trustPages.js, which stays split), the follower figure rounded for the About page (src/lib/followers.js), and the test. app/(main)/about-us/page.jsx, src/lib/storesJsonLd.js and app/llms.txt/route.js stay twins (the followers from v2 meta; foundingDate; the three links). TrustPage.jsx and Footer.jsx stay split; both gained the same changes.
-app/(main)/warranty/page.jsx
-app/(main)/shipping/page.jsx
-app/(main)/returns/page.jsx
+# 2026-11-14 (the warranty, shipping and returns pages, SEO Phase 1): FIVE NEW TWINS - the three routes (the words are each shop's own, in src/content/trustPages.js, which stays split), the follower figure rounded for the About page (src/lib/followers.js), and the test. app/[lang]/(main)/about-us/page.jsx, src/lib/storesJsonLd.js and app/llms.txt/route.js stay twins (the followers from v2 meta; foundingDate; the three links). TrustPage.jsx and Footer.jsx stay split; both gained the same changes.
+app/[lang]/(main)/warranty/page.jsx
+app/[lang]/(main)/shipping/page.jsx
+app/[lang]/(main)/returns/page.jsx
 src/lib/followers.js
 tests/trustPolicyPages.test.mjs
 # 2026-11-14 (a production build of Watchizer failed): src/lib/siteAddress.js now exists in BOTH apps, still NOT a twin (each shop's own address). shopSchema.js (a twin) imports SITE from it and localePath from src/utils/localePath instead of src/lib/requestLang, which imports next/headers and reached the client bundle through detailSeo (Watchizer's hero product page).
-# 2026-11-14 (the local re-crawl): tests/blogMeta.test.mjs is NEW and a twin - an article's meta title and description in its page's own language (src/lib/serverBlogs.js ownLang, a twin). app/(main)/blog/[name]/page.jsx stays split; both sides gained the same change.
+# 2026-11-14 (the local re-crawl): tests/blogMeta.test.mjs is NEW and a twin - an article's meta title and description in its page's own language (src/lib/serverBlogs.js ownLang, a twin). app/[lang]/(main)/blog/[name]/page.jsx stays split; both sides gained the same change.
 tests/blogMeta.test.mjs
 # 2026-11-14 (crawlable pagination, SEO Phase 1 item 6): tests/pagination.test.mjs is NEW and a twin. ListingClient.jsx, Listing.css, facetListing.jsx, listingSeo.js and the brand/category routes stay split; subtypes and grade stay twins; every side gained the same change.
 tests/pagination.test.mjs
-# 2026-11-14 (SEO Phase 2, landing pages): SEVEN NEW TWINS - src/lib/landing.js, the two routes app/(main)/brand/[brand]/[a]/page.jsx and app/(main)/brand/[brand]/[a]/[b]/page.jsx, src/Components/FacetIntro/FacetLead.jsx and .css (the intro above the products and the brand page's links to its landing pages) and tests/landing.test.mjs. v2Listing.js stays a twin (the family key); listingParams.js, listingSeo.js, facetListing.jsx and ListingClient.jsx stay split, every side changed the same way.
+# 2026-11-14 (SEO Phase 2, landing pages): SEVEN NEW TWINS - src/lib/landing.js, the two routes app/[lang]/(main)/brand/[brand]/[a]/page.jsx and app/[lang]/(main)/brand/[brand]/[a]/[b]/page.jsx, src/Components/FacetIntro/FacetLead.jsx and .css (the intro above the products and the brand page's links to its landing pages) and tests/landing.test.mjs. v2Listing.js stays a twin (the family key); listingParams.js, listingSeo.js, facetListing.jsx and ListingClient.jsx stay split, every side changed the same way.
 src/lib/landing.js
-app/(main)/brand/[brand]/[a]/page.jsx
-app/(main)/brand/[brand]/[a]/[b]/page.jsx
+app/[lang]/(main)/brand/[brand]/[a]/page.jsx
+app/[lang]/(main)/brand/[brand]/[a]/[b]/page.jsx
 src/Components/FacetIntro/FacetLead.jsx
 src/Components/FacetIntro/FacetLead.css
 tests/landing.test.mjs
-# 2026-11-14 (SEO Phase 3, the blog engine): NINE NEW TWINS - the live data blocks placed in the article (src/lib/dataBlocks.js) and drawn (src/Components/Blog/DataBlock.jsx), the article's two addresses (src/lib/blogPath.js), the RSS feed per language (src/lib/blogFeed.js and app/(main)/blog/feed/route.js), the article page's styles (src/Components/Blog/article.css), the team (author) and editorial-policy routes, and tests/articleEngine.test.mjs. app/(main)/blog/[name]/page.jsx BECOMES a twin (the shop's name now comes from src/lib/siteAddress.js SHOP_NAME, which stays each shop's own); BlogClient.jsx and src/lib/markdown.js stay twins (the byline, dates, contents, blocks, related articles; heading anchors). src/content/trustPages.js stays split (each shop's own words for the two new pages); BlogsClient.jsx stays diverged, both sides link an article by blogPath().
+# 2026-11-14 (SEO Phase 3, the blog engine): NINE NEW TWINS - the live data blocks placed in the article (src/lib/dataBlocks.js) and drawn (src/Components/Blog/DataBlock.jsx), the article's two addresses (src/lib/blogPath.js), the RSS feed per language (src/lib/blogFeed.js and app/[lang]/(main)/blog/feed/route.js), the article page's styles (src/Components/Blog/article.css), the team (author) and editorial-policy routes, and tests/articleEngine.test.mjs. app/[lang]/(main)/blog/[name]/page.jsx BECOMES a twin (the shop's name now comes from src/lib/siteAddress.js SHOP_NAME, which stays each shop's own); BlogClient.jsx and src/lib/markdown.js stay twins (the byline, dates, contents, blocks, related articles; heading anchors). src/content/trustPages.js stays split (each shop's own words for the two new pages); BlogsClient.jsx stays diverged, both sides link an article by blogPath().
 src/lib/dataBlocks.js
 src/Components/Blog/DataBlock.jsx
 src/lib/blogPath.js
 src/lib/blogFeed.js
-app/(main)/blog/feed/route.js
+app/[lang]/(main)/blog/feed/route.js
 src/Components/Blog/article.css
-app/(main)/team/page.jsx
-app/(main)/editorial-policy/page.jsx
-app/(main)/blog/[name]/page.jsx
+app/[lang]/(main)/team/page.jsx
+app/[lang]/(main)/editorial-policy/page.jsx
+app/[lang]/(main)/blog/[name]/page.jsx
 tests/articleEngine.test.mjs
-# 2026-11-14 (SEO Phase 3, the archives): TWO NEW TWINS - the article archives by brand and by topic (app/(main)/blogs/[kind]/[value]/page.jsx) and their rules (src/lib/blogTopics.js: the topics, indexable from 3 articles, 24 a page). FacetLead.jsx stays a twin (a brand page shows its latest articles); facetListing.jsx stays split, both sides gained the same lines; BlogsClient.jsx stays diverged, both take a heading and a lead.
+# 2026-11-14 (SEO Phase 3, the archives): TWO NEW TWINS - the article archives by brand and by topic (app/[lang]/(main)/blogs/[kind]/[value]/page.jsx) and their rules (src/lib/blogTopics.js: the topics, indexable from 3 articles, 24 a page). FacetLead.jsx stays a twin (a brand page shows its latest articles); facetListing.jsx stays split, both sides gained the same lines; BlogsClient.jsx stays diverged, both take a heading and a lead.
 src/lib/blogTopics.js
-app/(main)/blogs/[kind]/[value]/page.jsx
-# 2026-11-14 (SEO Phase 5, verified reviews): SIX NEW TWINS - the review page a delivered order's link opens (app/(main)/review/[token]/page.jsx and its form ReviewForm.jsx), the product's approved reviews under it (src/Components/Reviews/VerifiedReviews.jsx and .css), their markup (src/lib/reviewsLd.js) and tests/reviews.test.mjs. src/lib/detailSeo.js stays split (Watchizer's product markup takes the reviews inline); the product routes stay split, both render VerifiedReviews.
+app/[lang]/(main)/blogs/[kind]/[value]/page.jsx
+# 2026-11-14 (SEO Phase 5, verified reviews): SIX NEW TWINS - the review page a delivered order's link opens (app/[lang]/(main)/review/[token]/page.jsx and its form ReviewForm.jsx), the product's approved reviews under it (src/Components/Reviews/VerifiedReviews.jsx and .css), their markup (src/lib/reviewsLd.js) and tests/reviews.test.mjs. src/lib/detailSeo.js stays split (Watchizer's product markup takes the reviews inline); the product routes stay split, both render VerifiedReviews.
 src/lib/reviewsLd.js
 src/Components/Reviews/VerifiedReviews.jsx
 src/Components/Reviews/VerifiedReviews.css
-app/(main)/review/[token]/page.jsx
-app/(main)/review/[token]/ReviewForm.jsx
+app/[lang]/(main)/review/[token]/page.jsx
+app/[lang]/(main)/review/[token]/ReviewForm.jsx
 tests/reviews.test.mjs
 # 2026-11-14 (authorized dealer per brand, Michael): TWO NEW TWINS - src/lib/dealers.js (the sentence from v2 meta settings.authorized_brands) and tests/dealers.test.mjs. FacetLead.jsx, collectionListing.jsx, ProductDetailClient.jsx, about-us and warranty routes, llms.txt stay twins; TrustPage.jsx and facetListing.jsx stay split, both sides gained the same lines; BfProductPage.jsx is Brand Fashion's own.
 src/lib/dealers.js
@@ -472,7 +472,7 @@ tests/dealers.test.mjs
 # 2026-11-14 (the wheel on Brand Fashion; the TikTok pixel removed from both shops): TWELVE NEW TWINS - "Spin the wheel" is no
 # longer Watchizer only (this supersedes the 2026-11-07 note above). The page, the wheel, the floating button (the small wheel in the
 # dashboard's colours, the medium label by default, CSS-only motion), the invite-link reader, the rules, the UTM keeper, the route
-# group app/(spin)/ (its own shell, noindex, never in a sitemap) and tests/wheel.test.mjs are ONE set of files for both shops.
+# group app/[lang]/(spin)/ (its own shell, noindex, never in a sitemap) and tests/wheel.test.mjs are ONE set of files for both shops.
 # NOT twins, on purpose: src/content/wheelBrand.js (like campaignPages.js) - each shop's name, its mark on /spin, the hub's letters,
 # the floating button's fallback palette and the page's title and description; and public/og-spin.jpg - each shop's own link
 # preview. Each shop's campaign, prizes, rules, codes and spins come from core per storefront (the dashboard's wheel screens).
@@ -480,8 +480,8 @@ tests/dealers.test.mjs
 # to the page that sent the visitor (takeAuthReturn), as Watchizer's do. Changed on both sides, identically, and still twins (no
 # TikTok): app/analytics.jsx, src/scripts/pixels.js, src/PageViews/Checkout/OrderConfirmation.jsx, tests/pixels.test.mjs,
 # tests/coupon.test.mjs; src/lib/env.js (diverged) lost its TikTok reader on both sides.
-app/(spin)/layout.jsx
-app/(spin)/spin/page.jsx
+app/[lang]/(spin)/layout.jsx
+app/[lang]/(spin)/spin/page.jsx
 src/Components/Wheel/Backdrop.jsx
 src/Components/Wheel/Confetti.jsx
 src/Components/Wheel/InviteFromLink.jsx
@@ -497,8 +497,8 @@ tests/wheel.test.mjs
 # checkout's "Delivery or pickup" block drawn with the checkout's own rows so each shop's Checkout.css dresses it
 # (src/Components/Checkout/PickupChoice.jsx), and tests/pickup.test.mjs. Changed on both sides, identically, and still twins:
 # src/lib/serverV2.js (getServerV2Pickup), src/lib/coupon.js (the cart preview asked as a pickup), OrderConfirmation.jsx (the pickup
-# code and the store), TrustSignals.jsx + ProductDetailClient.jsx (the product page's pickup row), app/(main)/(shop)/cart/page.jsx and
-# app/(main)/(shop)/checkout/page.jsx (now server pages handing the read over). The diverged Checkout.jsx, Cart.jsx, their CSS and
+# code and the store), TrustSignals.jsx + ProductDetailClient.jsx (the product page's pickup row), app/[lang]/(main)/(shop)/cart/page.jsx and
+# app/[lang]/(main)/(shop)/checkout/page.jsx (now server pages handing the read over). The diverged Checkout.jsx, Cart.jsx, their CSS and
 # Brand Fashion's BfProductPage.jsx and product page took the same behaviour, each in its own file.
 src/lib/pickup.js
 src/Hooks/queries/usePickup.js
@@ -507,7 +507,7 @@ tests/pickup.test.mjs
 # 2026-11-17 (the footer directory restyled as part of the footer, the shop's number on every page): TWO NEW TWINS - the
 # directory's phone toggle (src/Components/Footer/DirectoryToggle.jsx) and the number line (src/Components/Footer/FootContact.jsx, which
 # reads each shop's own src/content/contact.js). Changed on both sides, identically, and still twins: SiteDirectory.jsx + .css,
-# app/(main)/desktop-footer.jsx, src/lib/menuLinks.js (calmCase, footerDirectoryOf) and tests/menuLinks.test.mjs. Footer.jsx and
+# app/[lang]/(main)/desktop-footer.jsx, src/lib/menuLinks.js (calmCase, footerDirectoryOf) and tests/menuLinks.test.mjs. Footer.jsx and
 # Footer.css stay split; both gained the number and the footer area's colours.
 src/Components/Footer/FootContact.jsx
 # 2026-11-17 (the default share picture on the information pages): TWO NEW TWINS - src/lib/defaultOg.js (withDefaultOg: the shop card
@@ -515,7 +515,7 @@ src/Components/Footer/FootContact.jsx
 # src/content/trustMetadata.js, the faq, hot-deals and flash-sale pages, src/lib/collectionListing.jsx.
 src/lib/defaultOg.js
 tests/defaultOg.test.mjs
-# 2026-11-17 (the article page as a magazine, the hero picture): TWO NEW TWINS - src/lib/blogHero.js (one reading of core's stored hero for the page, og:image and the Article markup) and tests/blogHero.test.mjs. Changed on both sides and still twins: app/(main)/blog/[name]/BlogClient.jsx and page.jsx, src/Components/Blog/article.css (the magazine styles, which outrank each shop's own blog.css).
+# 2026-11-17 (the article page as a magazine, the hero picture): TWO NEW TWINS - src/lib/blogHero.js (one reading of core's stored hero for the page, og:image and the Article markup) and tests/blogHero.test.mjs. Changed on both sides and still twins: app/[lang]/(main)/blog/[name]/BlogClient.jsx and page.jsx, src/Components/Blog/article.css (the magazine styles, which outrank each shop's own blog.css).
 src/lib/blogHero.js
 tests/blogHero.test.mjs
 # 2026-11-17 (reviews from everyone): THREE NEW TWINS - the invisible check (src/lib/turnstile.js), the product page's review form (src/Components/Reviews/ProductReviewForm.jsx, mounted in both diverged product pages) and the Google review buttons (src/Components/Reviews/GoogleReviewButtons.jsx). Changed on both sides and still twins: VerifiedReviews.jsx + .css (the Verified buyer mark), the review page and its form (live at once, the Google buttons, /review/<branch> sends to the branch's Google page).
@@ -532,7 +532,7 @@ src/Components/Reviews/ReviewsPanel.jsx
 src/Components/Reviews/ReviewsPanel.css
 src/lib/reviewWords.js
 tests/productTabs.test.mjs
-# 2026-11-19 (the unified footer, part 2 of the three fixes): FOUR NEW TWINS - the footer itself (src/Components/Footer/SiteFooter.jsx, a server component: logo, tagline, the shop's number, social, Shop / Account / Support, the categories with their sub-categories behind closed expanders, the brands row, the ways to pay, the copyright, the language switch and the credit), its sheet (SiteFooter.css), a column (FootSection.jsx: a heading on a computer, a closed section on a phone) and tests/siteFooter.test.mjs. REMOVED on both sides, and from this list: SiteDirectory.jsx + .css and DirectoryToggle.jsx (their links are in SiteFooter now); Footer.jsx (split) is removed from both apps. Changed on both sides and still a twin: app/(main)/desktop-footer.jsx. Split, each shop's own: src/content/footer.js (logo, tagline, Shop links, social) and src/Components/Footer/Footer.css (the colours only); Brand Fashion only: src/Components/Footer/OffersFootLink.jsx (Offers while an offer runs).
+# 2026-11-19 (the unified footer, part 2 of the three fixes): FOUR NEW TWINS - the footer itself (src/Components/Footer/SiteFooter.jsx, a server component: logo, tagline, the shop's number, social, Shop / Account / Support, the categories with their sub-categories behind closed expanders, the brands row, the ways to pay, the copyright, the language switch and the credit), its sheet (SiteFooter.css), a column (FootSection.jsx: a heading on a computer, a closed section on a phone) and tests/siteFooter.test.mjs. REMOVED on both sides, and from this list: SiteDirectory.jsx + .css and DirectoryToggle.jsx (their links are in SiteFooter now); Footer.jsx (split) is removed from both apps. Changed on both sides and still a twin: app/[lang]/(main)/desktop-footer.jsx. Split, each shop's own: src/content/footer.js (logo, tagline, Shop links, social) and src/Components/Footer/Footer.css (the colours only); Brand Fashion only: src/Components/Footer/OffersFootLink.jsx (Offers while an offer runs).
 src/Components/Footer/SiteFooter.jsx
 src/Components/Footer/SiteFooter.css
 src/Components/Footer/FootSection.jsx
@@ -543,3 +543,18 @@ tests/siteFooter.test.mjs
 # (ttclidField on the cart writes) changed on both sides, identically; Watchizer's diverged Checkout.jsx sends it with the order.
 src/lib/ttclid.js
 tests/ttclid.test.mjs
+# 2026-11-28 (page caching, Michael's M3): every route moved under app/[lang]/ (the language in the route; the paths
+# above were renamed with it). SIX NEW TWINS - the page cache (cache-handler.js, the only store: the anonymous catalogue
+# pages, five minutes at most, dropped when core's stamp changes; and tests/cacheHandler.test.mjs), the 404 monitor's
+# hand-over for the cached product page (src/lib/askedStash.js), the language-in-the-route test (tests/langRoute.test.mjs),
+# the cart/checkout/account layout that keeps them dynamic (app/[lang]/(main)/(shop)/layout.jsx) and the one-line patch to
+# Next that lets a rewritten page be cached (patches/next@15.5.28.patch). Changed on both sides, identically: app/providers.jsx
+# (the Arabic page writes the wz-lang cookie), LanguageLink.jsx and NavProgress.jsx (the query under Suspense),
+# src/lib/notFoundReport.js and its test. middleware.js, next.config.js, requestLang.js and the root layout stay diverged
+# and changed alike (the /en rewrite, Node middleware, the cacheHandler, the language from the route).
+cache-handler.js
+src/lib/askedStash.js
+tests/cacheHandler.test.mjs
+tests/langRoute.test.mjs
+app/[lang]/(main)/(shop)/layout.jsx
+patches/next@15.5.28.patch

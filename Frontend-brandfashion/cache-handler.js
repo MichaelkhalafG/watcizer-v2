@@ -1,0 +1,182 @@
+// THE SHOP'S PAGE CACHE (2026-11-28, Michael's M3). A TWIN. next.config.js names it as Next's cacheHandler, with Next's
+// own in-memory layer off (cacheMaxMemorySize: 0), so this is the ONLY place a rendered page is kept.
+//
+// WHAT IS KEPT - and nothing else:
+//   - the anonymous catalogue pages (PAGES below): the home, a product, the Grand Prix page - in
+//     each language apart, because the language is part of the address (app/[lang]/: /en/... and /ar/... are two keys);
+//   - the route handlers at the app's root that Next has always kept (the product feed, llms.txt, the IndexNow key, the
+//     icons), each for its own revalidate, as before.
+//   Never the cart, the checkout, the account, sign-in or the wheel (they are rendered for every request and are not in
+//   PAGES either), never an answer that is not a 200 (a 404 is rendered every time, so the 404 monitor counts every
+//   hit), never one that carries a Set-Cookie, and never a fetch (no server fetch here asks for one).
+// HOW LONG: a page at most MAX_AGE_MS (five minutes) after it was rendered - never served older: the bound on a stale
+//   price. From its revalidate (four minutes) Next serves it while it renders a fresh one in the background.
+// PURGED when core's stamp changes (GET /api/v2/{shop}/cache-stamp: a flush after any dashboard write, an order, a stock
+//   change, a product forgotten, a priced campaign starting or ending). Asked at most every STAMP_EVERY_MS by each server
+//   process (the cluster's two instances each ask for themselves), on a page lookup, ONE request at a time; a new answer
+//   drops every page. Core slow or down: the last answer stands and the five-minute bound still holds.
+// Nothing here is written to disk, and nothing leaves the process but the stamp request.
+
+const PAGES = [
+  /^\/(en|ar)$/,
+  /^\/(en|ar)\/product\/[^/]+$/,
+  /^\/(en|ar)\/experience\/hugo-boss-grand-prix-1513477$/,
+]
+const ROOT_ROUTES = /^\/(feeds\/products\.json|llms\.txt|indexnow-key\.txt|icon\.png|apple-icon\.png|favicon\.ico)$/
+
+// WZ_CACHE_MAX_AGE_S can only SHORTEN the bound (the local proof of it runs with 20 s); unset in production
+const MAX_AGE_MS = Math.min(300, Number(process.env.WZ_CACHE_MAX_AGE_S) > 0 ? Number(process.env.WZ_CACHE_MAX_AGE_S) : 300) * 1000
+// WZ_CACHE_DEBUG=1: one log line per lookup and store (the local proofs read them); off in production
+const debug = (...a) => {
+  if (process.env.WZ_CACHE_DEBUG === '1') console.log('[wz-cache]', ...a)
+}
+const STAMP_EVERY_MS = 10 * 1000
+const STAMP_TIMEOUT_MS = 1500
+const MAX_ENTRIES = 2000
+
+/**
+ * The address a key names. Next 15.5 keys a page as /route-cache/<kind>/<build>/$<address> (e.g.
+ * /route-cache/APP_PAGE/188a.../$/ar/product/x - measured on the 28 Nov build); an older or plain key is the address
+ * itself ('/en/index' for a home in some paths).
+ */
+function pathOf(key) {
+  let k = String(key || '').split('?')[0]
+  const at = k.indexOf('/$/')
+  if (at >= 0) k = k.slice(at + 2)
+  return k.endsWith('/index') ? k.slice(0, -'/index'.length) || '/' : k
+}
+
+function isPage(key) {
+  const p = pathOf(key)
+  return PAGES.some((re) => re.test(p))
+}
+
+function carriesCookie(headers) {
+  if (!headers || typeof headers !== 'object') return false
+  return Object.keys(headers).some((h) => h.toLowerCase() === 'set-cookie')
+}
+
+/** whether an entry may be kept at all (see the top) */
+function keepable(key, data) {
+  if (!data || typeof data !== 'object') return false
+  const kind = data.kind
+  if (kind === 'APP_PAGE') return isPage(key) && (data.status === undefined || data.status === 200) && !carriesCookie(data.headers)
+  if (kind === 'APP_ROUTE') return ROOT_ROUTES.test(pathOf(key)) && (data.status === undefined || data.status === 200) && !carriesCookie(data.headers)
+  return false
+}
+
+// core's stamp, asked from this process; tests replace `fetchStamp` and `now`
+const state = {
+  now: () => Date.now(),
+  fetchStamp: defaultFetchStamp,
+  stamp: null, // the last answer core gave
+  askedAt: -Infinity, // when it was last asked (answered or not)
+  inflight: null,
+}
+
+async function defaultFetchStamp() {
+  const origin = (process.env.LARAVEL_ORIGIN || '').replace(/\/$/, '')
+  const code = process.env.NEXT_PUBLIC_STOREFRONT_CODE || ''
+  if (!origin || !code) return null
+  const headers = { Accept: 'application/json' }
+  if (process.env.NEXT_PUBLIC_PUBLIC_API_KEY) headers['Api-Code'] = process.env.NEXT_PUBLIC_PUBLIC_API_KEY
+  if (process.env.STOREFRONT_SERVER_KEY) headers['X-Storefront-Server-Key'] = process.env.STOREFRONT_SERVER_KEY
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), STAMP_TIMEOUT_MS)
+  try {
+    const r = await fetch(`${origin}/api/v2/${code}/cache-stamp`, { headers, signal: controller.signal, cache: 'no-store' })
+    if (r.status !== 200) return null
+    const body = await r.json()
+    const stamp = body?.data?.stamp
+    return typeof stamp === 'string' && stamp !== '' ? stamp : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** core's stamp now: asked again once STAMP_EVERY_MS has passed, one request at a time; the last answer if none */
+async function currentStamp() {
+  if (state.now() - state.askedAt < STAMP_EVERY_MS) return state.stamp
+  if (!state.inflight) {
+    state.askedAt = state.now()
+    state.inflight = Promise.resolve()
+      .then(() => state.fetchStamp())
+      .then((s) => {
+        if (s !== null) state.stamp = s
+      })
+      .catch(() => {})
+      .finally(() => {
+        state.inflight = null
+      })
+  }
+  await state.inflight
+  return state.stamp
+}
+
+const entries = new Map() // key -> { value, lastModified, maxAgeMs, stamp, tags }
+
+function evict() {
+  while (entries.size > MAX_ENTRIES) entries.delete(entries.keys().next().value)
+}
+
+class CacheHandler {
+  constructor(options) {
+    this.options = options
+  }
+
+  async get(key) {
+    const hit = entries.get(key)
+    if (!hit) {
+      debug('miss', key)
+      return null
+    }
+    const page = hit.stamp !== undefined
+    if (page) {
+      const stamp = await currentStamp()
+      if (stamp !== null && stamp !== hit.stamp) {
+        // core changed something - or the page was stored before this process ever had core's answer, so it cannot be
+        // told apart from a stale one (measured: a first stamp request that timed out behind a busy core): every page
+        // this process holds goes, at once
+        for (const [k, e] of entries) if (e.stamp !== undefined) entries.delete(k)
+        debug('purged', key, hit.stamp, '->', stamp)
+        return null
+      }
+    }
+    if (state.now() - hit.lastModified >= hit.maxAgeMs) {
+      entries.delete(key)
+      debug('expired', key)
+      return null
+    }
+    debug('hit', key)
+    return { value: hit.value, lastModified: hit.lastModified }
+  }
+
+  async set(key, data, ctx) {
+    if (!keepable(key, data)) {
+      entries.delete(key)
+      debug('refused', key, data?.kind, data?.status)
+      return
+    }
+    const page = data.kind === 'APP_PAGE'
+    const revalidate = ctx?.cacheControl?.revalidate ?? ctx?.revalidate
+    const maxAgeMs = page ? MAX_AGE_MS : typeof revalidate === 'number' && revalidate > 0 ? revalidate * 1000 : 365 * 86400 * 1000
+    const stamp = page ? await currentStamp() : undefined
+    entries.delete(key)
+    entries.set(key, { value: data, lastModified: state.now(), maxAgeMs, stamp, tags: Array.isArray(ctx?.tags) ? ctx.tags : [] })
+    evict()
+    debug('stored', key, data.kind, stamp)
+  }
+
+  async revalidateTag(tags) {
+    const list = [tags].flat().filter(Boolean)
+    for (const [k, e] of entries) if (e.tags.some((t) => list.includes(t))) entries.delete(k)
+  }
+
+  resetRequestCache() {}
+}
+
+module.exports = CacheHandler
+// for the tests (tests/cacheHandler.test.mjs)
+module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES }

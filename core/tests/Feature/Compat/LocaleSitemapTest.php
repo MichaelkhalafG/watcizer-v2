@@ -183,7 +183,7 @@ it('lists only trust pages the storefront actually has', function () {
     // there cannot linger here as a 404 Google keeps crawling.
     $missing = [];
     foreach (CompatLocaleSitemap::TRUST_PAGES as $path) {
-        if (! is_file(base_path('../Frontend-next/app/(main)'.$path.'/page.jsx'))) {
+        if (! is_file(base_path('../Frontend-next/app/[lang]/(main)'.$path.'/page.jsx'))) {
             $missing[] = $path;
         }
     }

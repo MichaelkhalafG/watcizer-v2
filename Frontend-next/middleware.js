@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { askedKey, rememberAsked } from './src/lib/askedStash'
 
 // Arabic URLs (S-AR stage 1, 2026-10-01). English keeps the bare URLs; Arabic lives under /ar/.
 //
@@ -11,7 +12,41 @@ import { NextResponse } from 'next/server'
 //                  a visitor who chose Arabic from the bare home page to /ar (see the end of this function).
 //
 // Both headers are ALWAYS overwritten here, so a client cannot send its own.
-const YEAR = 60 * 60 * 24 * 365
+
+// THE LANGUAGE IS IN THE ROUTE (2026-11-28, Michael's M3: page caching). Every page lives under app/[lang]/: an /ar/...
+// address IS its route, and a bare address is rewritten onto /en/... (the shopper's address does not change). A page
+// used to learn its language from the x-wz-lang header below, which made every page dynamic; the headers stay for the
+// few readers left (the blog feed). The wz-lang cookie is no longer set here: a cached page's response must never carry
+// one, so the Arabic page writes it itself (app/providers.jsx).
+//
+// Every page answer keeps the Cache-Control it always had (Next's for a dynamic page): a cached page is held by the
+// shop's own server (cache-handler.js) for at most five minutes, and never by a browser or the CDN in front of it.
+const PAGE_CACHE_CONTROL = 'private, no-cache, no-store, max-age=0, must-revalidate'
+
+// The 404 monitor of the CACHED product page (src/lib/askedStash.js): who asked for it, for its render to report.
+function handOver(request, lang, bare, pathname) {
+  if (!bare.startsWith('/product/')) return
+  rememberAsked(askedKey(lang, bare), {
+    path: pathname,
+    referer: request.headers.get('referer') || '',
+    user_agent: (request.headers.get('user-agent') || '').slice(0, 512),
+  })
+}
+
+function page(request, headers, lang, pathname) {
+  const bare = lang === 'ar' ? pathname.slice(3) || '/' : pathname
+  handOver(request, lang, bare, pathname)
+  let response
+  if (lang === 'ar') {
+    response = NextResponse.next({ request: { headers } })
+  } else {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname === '/' ? '/en' : `/en${pathname}`
+    response = NextResponse.rewrite(url, { request: { headers } })
+  }
+  response.headers.set('Cache-Control', PAGE_CACHE_CONTROL)
+  return response
+}
 
 export function middleware(request) {
   const { pathname } = request.nextUrl
@@ -28,21 +63,15 @@ export function middleware(request) {
     return NextResponse.redirect(url, 301)
   }
   const headers = new Headers(request.headers)
-  // THE 404 MONITOR (SEO Phase 1, 2026-11-14): the address as it was asked for (with its /ar), for app/not-found.jsx to
+  // THE 404 MONITOR (SEO Phase 1, 2026-11-14): the address as it was asked for (with its /ar), for app/[lang]/not-found.jsx to
   // report to core. Always overwritten here, like the language headers, so a client cannot send its own.
   headers.set('x-wz-path', pathname)
   const arabic = pathname === '/ar' || pathname.startsWith('/ar/')
 
   if (arabic) {
-    const url = request.nextUrl.clone()
-    url.pathname = pathname.slice(3) || '/'
     headers.set('x-wz-lang', 'ar')
     headers.set('x-wz-url-lang', 'ar')
-    const response = NextResponse.rewrite(url, { request: { headers } })
-    if (request.cookies.get('wz-lang')?.value !== 'ar') {
-      response.cookies.set('wz-lang', 'ar', { path: '/', maxAge: YEAR, sameSite: 'lax' })
-    }
-    return response
+    return page(request, headers, 'ar', pathname)
   }
 
   // THE ADDRESS DECIDES THE LANGUAGE (Michael, 2026-11-14): a bare URL is English — body, title, canonical, hreflang and
@@ -59,10 +88,12 @@ export function middleware(request) {
   }
   headers.set('x-wz-lang', 'en')
   headers.set('x-wz-url-lang', 'en')
-  return NextResponse.next({ request: { headers } })
+  return page(request, headers, 'en', pathname)
 }
 
 export const config = {
+  // In the server's own Node process (Next 15.5's Node middleware), so the hand-over above reaches the page's render.
+  runtime: 'nodejs',
   // Pages only: not Next's own assets, the API/image redirects, or files with an extension
   // (robots.txt, sitemap.xml, images, the manifest).
   matcher: ['/((?!_next/|api/|Uploads_Images/|.*\\.[a-zA-Z0-9]+$).*)'],

@@ -101,6 +101,35 @@ final class StorefrontCache
         return is_int($v) ? $v : 1;
     }
 
+    /**
+     * THE SHOPS' PAGE CACHE STAMP (2026-11-28, Michael's M3). Each storefront app holds its anonymous catalogue pages for
+     * at most five minutes (its cache-handler.js) and asks this every few seconds: a different answer drops every page
+     * it holds. It changes whenever anything a page shows can have changed - a flush (every dashboard write, an order,
+     * a stock change), a product forgotten on its own (forgetProduct / forgetCard, which bump the edits counter), and a
+     * priced campaign starting or ending (the live key). Three cache reads; never a query.
+     */
+    public function stamp(int $storefrontId): string
+    {
+        $edits = Cache::get(self::editsKeyFor($storefrontId));
+
+        return substr(hash('sha256', $this->version($storefrontId).'|'.(is_int($edits) ? $edits : 0).'|'.CampaignPrices::liveKey($storefrontId)), 0, 20);
+    }
+
+    /** The counter forgetProduct() and forgetCard() bump (part of stamp()); kept forever, like the version. */
+    public static function editsKeyFor(int $storefrontId): string
+    {
+        return "sf:{$storefrontId}:edits";
+    }
+
+    private function bumpEdits(int $storefrontId): void
+    {
+        $key = self::editsKeyFor($storefrontId);
+        if (! Cache::has($key)) {
+            Cache::forever($key, 0);
+        }
+        Cache::increment($key);
+    }
+
     /** Bump the storefront version: every versioned key goes stale at once. */
     public function flush(int $storefrontId): int
     {
@@ -126,6 +155,7 @@ final class StorefrontCache
         foreach (CampaignPrices::liveKeys($storefrontId) as $live) {
             Cache::forget($this->compose($storefrontId, 'product', (string) $productId, $v, $live));
         }
+        $this->bumpEdits($storefrontId);
     }
 
     /**
@@ -137,6 +167,7 @@ final class StorefrontCache
     public function forgetCard(int $storefrontId, int $productId): void
     {
         Cache::forget($this->key($storefrontId, 'compat_card', config()->string('compat.pinned_locale').':'.$productId));
+        $this->bumpEdits($storefrontId);
     }
 
     /**

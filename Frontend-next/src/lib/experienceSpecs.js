@@ -146,7 +146,7 @@ export const cartLineFor = (m, quantity = 1) => ({
 
 /**
  * The Product structured data of THIS page = the product page's, by construction: the same adapter, the same
- * transform and the same builder the product route runs (app/(main)/product/[slug]/page.jsx → resolveFromV2),
+ * transform and the same builder the product route runs (app/[lang]/(main)/product/[slug]/page.jsx → resolveFromV2),
  * over the same v2 answer and the same lookup tables. Its `offers.url` names the product page, where the
  * offer lives; this page's own address goes in its breadcrumb, never into a second, competing offer.
  */

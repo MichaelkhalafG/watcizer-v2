@@ -14,6 +14,7 @@ overrides:
 
 patchedDependencies:
   '@react-three/fiber@9.6.1': 7a232d06cc8fe04169b4603a7c6659600dc9276cea9674dafb50aee22dac686a
+  next@15.5.28: 1e40bd989c3798b4568c7ea0100d13766af892e021fe95172c8a3188d4b60055
 
 importers:
 
@@ -54,7 +55,7 @@ importers:
         version: 12.42.2(@emotion/is-prop-valid@1.4.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       next:
         specifier: 15.5.28
-        version: 15.5.28(@babel/core@7.29.7)(babel-plugin-react-compiler@1.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 15.5.28(patch_hash=1e40bd989c3798b4568c7ea0100d13766af892e021fe95172c8a3188d4b60055)(@babel/core@7.29.7)(babel-plugin-react-compiler@1.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       prop-types:
         specifier: ^15.8.1
         version: 15.8.1
@@ -5660,7 +5661,7 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  next@15.5.28(@babel/core@7.29.7)(babel-plugin-react-compiler@1.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  next@15.5.28(patch_hash=1e40bd989c3798b4568c7ea0100d13766af892e021fe95172c8a3188d4b60055)(@babel/core@7.29.7)(babel-plugin-react-compiler@1.0.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@next/env': 15.5.28
       '@swc/helpers': 0.5.15

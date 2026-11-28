@@ -14,7 +14,7 @@ const WatchCanvas = dynamic(() => import('./WatchCanvas'), { ssr: false, loading
 
 // The 3D chunk itself failing to load (ChunkLoadError — a flaky connection, a blocker, or a stale
 // chunk after a deploy) throws from the lazy component, OUTSIDE WatchCanvas, so its own
-// ModelErrorBoundary never sees it: the error reached app/(main)/error.jsx and the WHOLE home page
+// ModelErrorBoundary never sees it: the error reached app/[lang]/(main)/error.jsx and the WHOLE home page
 // became "This page is temporarily unavailable" (reproduced 2026-10-11 on a local build: aborted,
 // 404 and empty-200 chunk responses alike). This boundary lives in the home page's own chunk, so
 // any failure in the 3D subtree ends at the poster instead.

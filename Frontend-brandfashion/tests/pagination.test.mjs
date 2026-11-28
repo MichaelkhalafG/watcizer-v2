@@ -30,13 +30,13 @@ describe('pagination', () => {
   })
 
   it('draws the pager as links, and every facet route passes the page it was asked for', () => {
-    const client = read('app/(main)/listing/ListingClient.jsx')
+    const client = read('app/[lang]/(main)/listing/ListingClient.jsx')
     expect(client).toMatch(/href=\{pageHref\(p\)\}/)
     expect(client).toMatch(/rel="next"/)
     expect(client).toMatch(/setCurrentPage\(seed\.page \|\| 1\)/)
     expect(read('src/lib/facetListing.jsx')).toMatch(/pastTheEnd\(listing, page\)\) await reportedNotFound\(\)/)
     for (const r of ['brand/[brand]', 'category/[category]', 'subtypes/[subtype]', 'grade/[grade]']) {
-      expect(read(`app/(main)/${r}/page.jsx`), r).toMatch(/page=\{pageOf\(await searchParams\)\}/)
+      expect(read(`app/[lang]/(main)/${r}/page.jsx`), r).toMatch(/page=\{pageOf\(await searchParams\)\}/)
     }
   })
 })

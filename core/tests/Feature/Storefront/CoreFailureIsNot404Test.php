@@ -93,9 +93,9 @@ it('never lets a server getter turn a core failure into null or an empty list', 
 });
 
 it('makes the product, id, offer and facet pages 404 only on a definite miss', function () {
-    $product = storefrontSource('app/(main)/product/[slug]/page.jsx');
-    $id = storefrontSource('app/(main)/products/[id]/page.jsx');
-    $offer = storefrontSource('app/(main)/offer/[slug]/page.jsx');
+    $product = storefrontSource('app/[lang]/(main)/product/[slug]/page.jsx');
+    $id = storefrontSource('app/[lang]/(main)/products/[id]/page.jsx');
+    $offer = storefrontSource('app/[lang]/(main)/offer/[slug]/page.jsx');
     $facet = storefrontSource('src/lib/facetListing.jsx');
 
     expect(str_contains($product, 'if (failure) throw failure'))->toBeTrue('product page: a failed slug lookup must not become a 404')

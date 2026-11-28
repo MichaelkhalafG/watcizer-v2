@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/src/Store/authStore'
-import { useUIStore, UIStoreProvider } from '@/src/Store/uiStore'
+import { useUIStore, UIStoreProvider, writeLanguageCookie } from '@/src/Store/uiStore'
 
 // Re-read the sessionStorage-backed auth AFTER hydration so the server (which
 // renders logged-out) and the client (real session) agree, then flip to the real
@@ -28,6 +28,10 @@ function HtmlDirSync() {
   useEffect(() => {
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'
     document.documentElement.lang = language
+    // Visiting an Arabic page makes Arabic the shopper's preference (the wz-lang cookie the bare home page's redirect
+    // reads). middleware.js set it on the /ar response until 2026-11-28; a CACHED page's response must never carry a
+    // cookie (M3), so the page writes it here, once, after it has painted.
+    if (language === 'ar' && !document.cookie.split('; ').includes('wz-lang=ar')) writeLanguageCookie('ar')
   }, [language])
   return null
 }

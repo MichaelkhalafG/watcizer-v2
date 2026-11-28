@@ -45,10 +45,10 @@ describe('landing pages', () => {
   })
 
   it('are routed, and the brand page carries the lead with its landing links', () => {
-    expect(read('app/(main)/brand/[brand]/[a]/page.jsx')).toMatch(/landingFacet\(brand, \[a\]\)/)
-    expect(read('app/(main)/brand/[brand]/[a]/[b]/page.jsx')).toMatch(/landingFacet\(brand, \[a, b\]\)/)
+    expect(read('app/[lang]/(main)/brand/[brand]/[a]/page.jsx')).toMatch(/landingFacet\(brand, \[a\]\)/)
+    expect(read('app/[lang]/(main)/brand/[brand]/[a]/[b]/page.jsx')).toMatch(/landingFacet\(brand, \[a, b\]\)/)
     expect(read('src/lib/facetListing.jsx')).toMatch(/lead=\{<FacetLead context=\{summary\.context\} landings=\{summary\.landings\}/)
-    expect(read('app/(main)/listing/ListingClient.jsx')).toMatch(/<h1 className="wz-listing-h1">\{crumb\}<\/h1>\s*\{lead\}/)
+    expect(read('app/[lang]/(main)/listing/ListingClient.jsx')).toMatch(/<h1 className="wz-listing-h1">\{crumb\}<\/h1>\s*\{lead\}/)
   })
 })
 

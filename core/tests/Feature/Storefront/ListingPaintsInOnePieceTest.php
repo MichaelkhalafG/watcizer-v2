@@ -31,7 +31,7 @@ function listingSource(string $relative): string
 }
 
 it('renders the listing inline, not behind a Suspense boundary that empties the grid first', function () {
-    foreach (['app/(main)/listing/page.jsx', 'src/lib/facetListing.jsx'] as $file) {
+    foreach (['app/[lang]/(main)/listing/page.jsx', 'src/lib/facetListing.jsx'] as $file) {
         expect(preg_match('/<Suspense\b[^>]*>\s*<ListingClient\b/', listingSource($file)))
             ->toBe(0, "{$file} wraps ListingClient in <Suspense> again");
     }
@@ -41,7 +41,7 @@ it('renders the listing inline, not behind a Suspense boundary that empties the 
 // columns closed sections on a phone by CSS. The rule this test holds is unchanged: never gated in script.
 it('puts the footer in the server HTML on every width, never gated by useMediaQuery', function () {
     foreach (['Frontend-next', 'Frontend-brandfashion'] as $app) {
-        $wrapper = str_replace("\r\n", "\n", (string) file_get_contents(base_path("../{$app}/app/(main)/desktop-footer.jsx")));
+        $wrapper = str_replace("\r\n", "\n", (string) file_get_contents(base_path("../{$app}/app/[lang]/(main)/desktop-footer.jsx")));
         $footer = str_replace("\r\n", "\n", (string) file_get_contents(base_path("../{$app}/src/Components/Footer/SiteFooter.jsx")));
         expect(str_contains($wrapper.$footer, 'useMediaQuery('))->toBeFalse("{$app}: the footer is gated by useMediaQuery again (false on the server → it pops in)")
             ->and(str_contains($wrapper, '<SiteFooter />'))->toBeTrue()
@@ -52,8 +52,8 @@ it('puts the footer in the server HTML on every width, never gated by useMediaQu
 it('has no route-level loading skeleton for the listing pages, in either app — it would send the grid out of order', function () {
     foreach (['Frontend-next', 'Frontend-brandfashion'] as $app) {
         foreach (['listing', 'brand/[brand]', 'category/[category]', 'subtypes/[subtype]', 'grade/[grade]'] as $route) {
-            expect(is_file(base_path("../{$app}/app/(main)/{$route}/loading.jsx")))
-                ->toBeFalse("{$app}/app/(main)/{$route}/loading.jsx is back: the page would stream its grid in a hidden block");
+            expect(is_file(base_path("../{$app}/app/[lang]/(main)/{$route}/loading.jsx")))
+                ->toBeFalse("{$app}/app/[lang]/(main)/{$route}/loading.jsx is back: the page would stream its grid in a hidden block");
         }
     }
 });

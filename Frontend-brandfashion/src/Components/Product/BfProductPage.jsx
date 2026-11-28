@@ -1,6 +1,5 @@
 'use client'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useUIStore } from '@/src/Store/uiStore'
 import { useToastStore } from '@/src/Store/toastStore'
 import useCart from '@/src/Hooks/useCart'
@@ -89,6 +88,11 @@ const LOW_STOCK = 3
 // A category's page (found by the link crawl of 2026-11-05; corrected 2026-11-14): only the first two levels have one —
 // src/lib/categoryHref.js. A deeper crumb is shown as text, and "See all" goes to the nearest level that has a page.
 
+// the page's query, as a store React reads without a hydration mismatch (above)
+const noSubscription = () => () => {}
+const browserQuery = () => window.location.search
+const serverQuery = () => ''
+
 export default function BfProductPage({ detail, related, pickup = null }) {
   const language = useUIStore((s) => s.language)
   const lang = language === 'ar' ? 'ar' : 'en'
@@ -109,8 +113,6 @@ export default function BfProductPage({ detail, related, pickup = null }) {
   const liveOffer = useProductOffer(p?.id)
   const livePriceMap = useLivePrices()
   const variants = useMemo(() => (Array.isArray(p.variants) ? p.variants : []), [p.variants])
-  // the card's picker hands its choice over as ?color=&size= (spec §8.6); a value no row carries is ignored
-  const sp = useSearchParams()
   // the sticky bar (phone and tablet) repeats the price and the button ONLY once the page's own button has been
   // scrolled past (above the screen), and leaves before the end of the product — it never doubles the button on
   // screen, never covers the picker before the button is reached, and never sits on the footer (it showed at all
@@ -144,8 +146,6 @@ export default function BfProductPage({ detail, related, pickup = null }) {
       if (raf) window.cancelAnimationFrame(raf)
     }
   }, [])
-  const preColor = Number(sp.get('color')) || null
-  const preSize = Number(sp.get('size')) || null
 
   // ── the matrix: which rows exist, which colours / sizes they carry
   const colours = useMemo(() => uniq(variants.map((v) => v.color).filter(Boolean)), [variants])
@@ -154,8 +154,19 @@ export default function BfProductPage({ detail, related, pickup = null }) {
   const hasSize = sizes.length > 0
   // the picker OPENS on a colour (Part 1, 1.4): ?color= when a row carries it, else the product's own colour, else the
   // first colour in stock — never on nothing while the shopper is looking at one of its options
-  const [colorId, setColorId] = useState(() => defaultColorId(variants, p.base_variant_id ?? null, preColor))
-  const [sizeId, setSizeId] = useState(() => (preSize != null && variants.some((v) => v.size?.id === preSize) ? preSize : null))
+  // the card's picker hands its choice over as ?color=&size= (spec §8.6); a value no row carries is ignored. Read in the
+  // BROWSER (2026-11-28, M3): this page is cached - rendered once for every visitor, without its query - so the server's
+  // HTML opens on the product's own colour, and the browser's first render after hydration moves to the asked one (the
+  // server's snapshot of the query is empty, the browser's is its address: no hydration mismatch). A shopper's own pick
+  // wins from then on (undefined = not picked yet; a size picked off again is null).
+  const search = useSyncExternalStore(noSubscription, browserQuery, serverQuery)
+  const asked = new URLSearchParams(search)
+  const preColor = Number(asked.get('color')) || null
+  const preSize = Number(asked.get('size')) || null
+  const [pickedColor, setColorId] = useState(undefined)
+  const [pickedSize, setSizeId] = useState(undefined)
+  const colorId = pickedColor !== undefined ? pickedColor : defaultColorId(variants, p.base_variant_id ?? null, preColor)
+  const sizeId = pickedSize !== undefined ? pickedSize : preSize != null && variants.some((v) => v.size?.id === preSize) ? preSize : null
   const rowsFor = (c, s) => variants.filter((v) => (c == null || v.color?.id === c) && (s == null || v.size?.id === s))
   const chosen = variants.length ? (rowsFor(hasColour ? colorId : null, hasSize ? sizeId : null).length === 1 && (!hasColour || colorId != null) && (!hasSize || sizeId != null) ? rowsFor(hasColour ? colorId : null, hasSize ? sizeId : null)[0] : null) : null
   // a colour is "dead" when every row of it is out of stock; a size is absent for the chosen colour when no row exists

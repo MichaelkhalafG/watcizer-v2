@@ -17,7 +17,7 @@ describe('article meta', () => {
   })
 
   it('is what the article page uses for its title and descriptions', () => {
-    const src = read('app/(main)/blog/[name]/page.jsx')
+    const src = read('app/[lang]/(main)/blog/[name]/page.jsx')
     expect(src).toMatch(/ownLang\(blog\.meta_title, urlLang\)/)
     expect(src).not.toMatch(/inLang\(blog\.meta_(title|description)/)
   })

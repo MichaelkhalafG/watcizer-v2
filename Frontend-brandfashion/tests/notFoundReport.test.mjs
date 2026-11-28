@@ -35,19 +35,20 @@ describe('the 404 report', () => {
     const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
     expect(read('middleware.js')).toMatch(/headers\.set\('x-wz-path', pathname\)/)
     for (const p of [
-      'app/(main)/product/[slug]/page.jsx',
-      'app/(main)/products/[id]/page.jsx',
-      'app/(main)/blog/[name]/page.jsx',
-      'app/(main)/offer/[slug]/page.jsx',
+      'app/[lang]/(main)/product/[slug]/page.jsx',
+      'app/[lang]/(main)/products/[id]/page.jsx',
+      'app/[lang]/(main)/blog/[name]/page.jsx',
+      'app/[lang]/(main)/offer/[slug]/page.jsx',
       'src/lib/facetListing.jsx',
-      'app/(main)/[suptype]/page.jsx',
-      'app/(main)/[suptype]/[brand]/[...rest]/page.jsx',
+      'app/[lang]/(main)/[suptype]/page.jsx',
+      'app/[lang]/(main)/[suptype]/[brand]/[...rest]/page.jsx',
     ]) {
       const src = read(p)
-      expect(src, p).toMatch(/await reportedNotFound\(\)/)
+      // the cached product page (M3, 2026-11-28) reports from the middleware's hand-over, never from the headers
+      expect(src, p).toMatch(p.includes('product/[slug]') ? /await reportedNotFound\(\{ lang: urlLang, path: `\/product\/\$\{\w+\}` \}\)/ : /await reportedNotFound\(\)/)
       expect(src.replace(/\/\/.*$/gm, ''), p).not.toMatch(/(^|[^.\w])notFound\(\)/m)   // no unreported 404 left
     }
     // Next runs the root 404 component on EVERY page (measured on a production build), so it must not report
-    expect(read('app/not-found.jsx')).not.toMatch(/reportNotFound|reportedNotFound/)
+    expect(read('app/[lang]/not-found.jsx')).not.toMatch(/reportNotFound|reportedNotFound/)
   })
 })

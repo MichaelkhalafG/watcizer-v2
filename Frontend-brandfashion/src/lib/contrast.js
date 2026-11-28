@@ -1,6 +1,6 @@
 // WCAG 2.x colour arithmetic — pure functions, no DOM, no rounding until the caller asks.
 //
-// The tokens page (app/(dev)/tokens) is a GATE, not a swatch sheet: every ratio it prints is
+// The tokens page (app/[lang]/(dev)/tokens) is a GATE, not a swatch sheet: every ratio it prints is
 // computed here from the token values in app/globals.css at request time. Nothing on that page
 // may carry a hand-written number, which is why this module exists on its own and is the only
 // place the arithmetic lives.

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import './navProgress.css'
 
@@ -20,7 +20,17 @@ import './navProgress.css'
 // other way (router.push from a button) gets no line — a missing line is harmless, a stuck one is not, which is
 // also why it gives up by itself after eight seconds.
 
+// Under a Suspense boundary (2026-11-28, M3): a CACHED page is rendered without its query, so the query is read in the
+// browser only; the line is drawn only after a click anyway, so the server's HTML is the same either way (the idle line).
 export default function NavProgress() {
+  return (
+    <Suspense fallback={<span className="nav-progress" aria-hidden="true" />}>
+      <Line />
+    </Suspense>
+  )
+}
+
+function Line() {
   const pathname = usePathname()
   const search = useSearchParams()
   const [busy, setBusy] = useState(false)

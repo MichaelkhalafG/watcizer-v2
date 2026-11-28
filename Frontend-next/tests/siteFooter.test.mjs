@@ -25,7 +25,7 @@ describe('the footer', () => {
   it('is a server component, never gated by a media query in script', () => {
     expect(footer).not.toContain("'use client'")
     expect(footer).not.toContain('useMediaQuery')
-    expect(src('../app/(main)/desktop-footer.jsx')).toContain('<SiteFooter />')
+    expect(src('../app/[lang]/(main)/desktop-footer.jsx')).toContain('<SiteFooter />')
   })
   it('keeps every account and support page', () => {
     for (const path of ['/account?tab=profile', '/account?tab=orders', '/cart', '/login', '/about-us', '/contact-us', '/faq', '/warranty', '/shipping', '/returns', '/blogs', '/privacy-policy', '/terms-and-conditions']) {

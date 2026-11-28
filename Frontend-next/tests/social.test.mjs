@@ -19,7 +19,7 @@ describe('Watchizer social accounts', () => {
   // (src/lib/shopSchema.js), whose Organization reads STORES_LD. Asked of the graph itself, not of the import line.
   it('are what the structured data declares as sameAs — the stores block and the home page alike', () => {
     expect(STORES_LD.sameAs).toEqual([FACEBOOK, INSTAGRAM, TIKTOK])
-    const home = read('../app/(main)/page.jsx')
+    const home = read('../app/[lang]/(main)/page.jsx')
     expect(home).toContain('shopGraph(urlLang, fees)')
     const org = shopGraph('en', null)['@graph'].find((n) => Array.isArray(n['@type']) && n['@type'].includes('Organization'))
     expect(org.sameAs).toEqual([FACEBOOK, INSTAGRAM, TIKTOK])
@@ -51,7 +51,7 @@ describe('Watchizer social accounts', () => {
     expect(footer).toContain('href: INSTAGRAM')
     expect(footer).toContain('href: TIKTOK')
     expect(footer).not.toMatch(/facebook\.com|instagram\.com|tiktok\.com/)
-    for (const file of ['../src/content/trustPages.js', '../src/content/social.js', '../app/(main)/page.jsx']) {
+    for (const file of ['../src/content/trustPages.js', '../src/content/social.js', '../app/[lang]/(main)/page.jsx']) {
       const source = read(file)
       expect(source).not.toContain('100076267296916')
       expect(source).not.toContain('instagram.com/watchizer_eg')

@@ -63,7 +63,7 @@ const KNOWN = [
      * stops it being copied forward.
      */
     '5f5151b7a199' => [
-        'file' => 'Frontend-next/app/layout.jsx + Frontend/index.html',
+        'file' => 'Frontend-next/app/[lang]/layout.jsx + Frontend/index.html',
         'what' => 'a Google site-verification token, hard-coded in two places',
         'action' => 'NOT a credential — it is designed to be public in a meta tag. Move to env for hygiene only; no rotation needed',
     ],

@@ -3,7 +3,7 @@ import { SITE, SHOP_NAME } from './siteAddress'
 import { localePath } from '../utils/localePath'
 import { TRUST_PAGES } from '../content/trustPages'
 
-// THE FEEDS' XML (app/(main)/blog/feed/route.js) — /blog/feed and /ar/blog/feed, the articles as RSS 2.0, one feed per language (SEO Phase 3, 2026-11-14). A TWIN.
+// THE FEEDS' XML (app/[lang]/(main)/blog/feed/route.js) — /blog/feed and /ar/blog/feed, the articles as RSS 2.0, one feed per language (SEO Phase 3, 2026-11-14). A TWIN.
 // The newest 30 published articles; each item at its own address in that language (the Arabic slug under /ar), the
 // team as the author, the publication date. Core unreachable with no last good copy: 503, never an empty feed.
 const LIMIT = 30

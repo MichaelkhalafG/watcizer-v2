@@ -15,7 +15,7 @@ import {
   facetRedirectPath,
 } from './listingSeo'
 import { localePath } from '../utils/localePath'
-import ListingClient from '@/app/(main)/listing/ListingClient'
+import ListingClient from '@/app/[lang]/(main)/listing/ListingClient'
 import FacetIntro from '@/src/Components/FacetIntro/FacetIntro'
 import FacetLead from '@/src/Components/FacetIntro/FacetLead'
 import { getServerBlogs } from './serverBlogs'

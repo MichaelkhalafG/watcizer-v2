@@ -19,7 +19,7 @@ describe('the policy pages', () => {
     for (const key of NEW) {
       const page = TRUST_PAGES[key]
       expect(page?.path, key).toBe(`/${key}`)
-      expect(existsSync(new URL(`../app/(main)/${key}/page.jsx`, import.meta.url)), key).toBe(true)
+      expect(existsSync(new URL(`../app/[lang]/(main)/${key}/page.jsx`, import.meta.url)), key).toBe(true)
       for (const lang of ['en', 'ar']) {
         const t = page[lang]
         expect(t.title && t.metaTitle && t.intro, `${key} ${lang}`).toBeTruthy()
@@ -57,8 +57,8 @@ describe('the policy pages', () => {
     expect(all(TRUST_PAGES.returns.en)).toContain('We pay the return shipping')
     expect(all(TRUST_PAGES.returns.ar)).toContain('نتحمّل نحن شحن الإرجاع')
     // Google: the shipping policy markup on the shipping page, the return policy markup on the returns page
-    expect(readFileSync(new URL('../app/(main)/shipping/page.jsx', import.meta.url), 'utf8')).toMatch(/shippingService\(fees\)/)
-    expect(readFileSync(new URL('../app/(main)/returns/page.jsx', import.meta.url), 'utf8')).toMatch(/returnPolicy\(\)/)
+    expect(readFileSync(new URL('../app/[lang]/(main)/shipping/page.jsx', import.meta.url), 'utf8')).toMatch(/shippingService\(fees\)/)
+    expect(readFileSync(new URL('../app/[lang]/(main)/returns/page.jsx', import.meta.url), 'utf8')).toMatch(/returnPolicy\(\)/)
   })
 })
 
