@@ -1,13 +1,13 @@
-import { createRequire } from 'node:module'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
 // BRAND FASHION'S 301s SAY WHAT THEY ARE (2026-11-28). Next's redirect answers carried no Content-Type, so Search
-// Console filed a third of the shop's crawl (32.93 % were 301s) under "other file type". The middleware's 301s now carry
-// text/html and a one-link body; every next.config redirect rule gets the same header through headers(). Status and
-// Location are what they were. Brand Fashion only: not a twin.
+// Console filed a third of the shop's crawl (32.93 % were 301s) under "other file type". The middleware's 301s - the old
+// WordPress addresses, the WooCommerce parameters, slashes and quotes, the canonical host: nearly all of them - now carry
+// text/html (on a built server Next serves the bare target as the body). Status and Location are what they were. The few
+// fixed rules of next.config.js are not covered: Next applies no headers() entry to a config redirect (measured on the
+// 28 Nov build). Brand Fashion only: not a twin.
 
-const require = createRequire(import.meta.url)
 let middleware
 
 beforeAll(async () => {
@@ -49,13 +49,4 @@ it('escapes the target in the body', async () => {
   const r = await ask('/brand/a%22b/')
   expect(r.status).toBe(301)
   expect(await r.text()).not.toMatch(/href="[^"]*"b/)
-})
-
-it('gives every next.config redirect rule the text/html header, under the rule\'s own conditions', async () => {
-  const config = require('../next.config.js')
-  const rules = await config.redirects()
-  const headers = await config.headers()
-  expect(rules.length).toBeGreaterThan(10)
-  expect(headers.map((h) => [h.source, h.has ?? null, h.missing ?? null])).toEqual(rules.map((r) => [r.source, r.has ?? null, r.missing ?? null]))
-  for (const h of headers) expect(h.headers).toEqual([{ key: 'Content-Type', value: 'text/html; charset=utf-8' }])
 })
