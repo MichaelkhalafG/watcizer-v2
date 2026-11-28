@@ -85,6 +85,18 @@ async function lookup(path) {
   }
 }
 
+// A 301 that says what it is (2026-11-28): Next's redirect answers carry no Content-Type and the bare target as the
+// body, so Search Console filed a third of Brand Fashion's crawl under "other file type". The same status and Location,
+// plus text/html and a one-link body.
+const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+function moved(url) {
+  const href = String(url)
+  return new NextResponse(`<!doctype html><meta charset="utf-8"><title>Moved</title><a href="${escapeHtml(href)}">${escapeHtml(href)}</a>`, {
+    status: 301,
+    headers: { Location: href, 'Content-Type': 'text/html; charset=utf-8' },
+  })
+}
+
 // A redirect target: an absolute URL (an image on the API host) as it is; a path on this host, in Arabic when the
 // old URL asked for Arabic.
 function target(request, to, arabic) {
@@ -113,7 +125,7 @@ export async function middleware(request) {
       url.host = CANONICAL_HOST
       url.protocol = 'https:'
       url.port = ''
-      return NextResponse.redirect(url, 301)
+      return moved(url)
     }
   } else if (host.startsWith('www.')) {
     // www → the apex, permanently (the temporary domain; inherited from Watchizer's rule of 2026-10-22).
@@ -121,7 +133,7 @@ export async function middleware(request) {
     url.host = host.slice(4)
     url.protocol = 'https:'
     url.port = ''
-    return NextResponse.redirect(url, 301)
+    return moved(url)
   }
 
   if (WP_GONE.test(pathname) || (pathname === '/' && searchParams.has('p'))) return gone()
@@ -135,31 +147,31 @@ export async function middleware(request) {
     const query = params.toString()
     const old = feed ? feed[1] : pathname
     const to = await lookup(old)
-    if (to) return NextResponse.redirect(target(request, to, lang === 'ar'), 301)
-    if (LEGACY_BASE_INDEX.test(old)) return NextResponse.redirect(onThisHost(request, lang === 'ar' ? '/ar/listing' : '/listing', ''), 301)
+    if (to) return moved(target(request, to, lang === 'ar'))
+    if (LEGACY_BASE_INDEX.test(old)) return moved(onThisHost(request, lang === 'ar' ? '/ar/listing' : '/listing', ''))
     const bare = old.replace(/\/+$/, '') || '/'
     const path = lang === 'ar' && !bare.startsWith('/ar') ? (bare === '/' ? '/ar' : `/ar${bare}`) : bare
-    return NextResponse.redirect(onThisHost(request, path, query ? `?${query}` : ''), 301)
+    return moved(onThisHost(request, path, query ? `?${query}` : ''))
   }
   const quoted = pathname.length > 1 && STRAY_QUOTES.test(pathname)
   if (quoted) {
     const clean = pathname.replace(STRAY_QUOTES, '').replace(/\/+$/, '') || '/'
     const to = (await lookup(clean)) || (await lookup(`${clean}/`))
-    if (to) return NextResponse.redirect(target(request, to, lang === 'ar'), 301)
-    return NextResponse.redirect(onThisHost(request, clean, request.nextUrl.search), 301)
+    if (to) return moved(target(request, to, lang === 'ar'))
+    return moved(onThisHost(request, clean, request.nextUrl.search))
   }
   const slash = pathname.length > 1 && pathname.endsWith('/')
   if (slash || lang || LEGACY_BASES.test(pathname) || LEGACY_POST_CATEGORY.test(pathname) || pathname.startsWith('/wp-content/uploads/')) {
     const to = await lookup(pathname)
-    if (to) return NextResponse.redirect(target(request, to, lang === 'ar'), 301)
-    if (LEGACY_BASE_INDEX.test(pathname)) return NextResponse.redirect(onThisHost(request, lang === 'ar' ? '/ar/listing' : '/listing', ''), 301)
+    if (to) return moved(target(request, to, lang === 'ar'))
+    if (LEGACY_BASE_INDEX.test(pathname)) return moved(onThisHost(request, lang === 'ar' ? '/ar/listing' : '/listing', ''))
     if (slash || lang) {
       const params = new URLSearchParams(searchParams)
       params.delete('lang')
       const query = params.toString()
       const bare = pathname.replace(/\/+$/, '') || '/'
       const path = lang === 'ar' && !pathname.startsWith('/ar') ? (bare === '/' ? '/ar' : `/ar${bare}`) : bare
-      return NextResponse.redirect(onThisHost(request, path, query ? `?${query}` : ''), 301)
+      return moved(onThisHost(request, path, query ? `?${query}` : ''))
     }
   }
 

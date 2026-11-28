@@ -71,6 +71,18 @@ const nextConfig = {
       { source: '/sitemap.xml', destination: '/sitemaps/index.xml' },
     ]
   },
+  // A redirect that says what it is (2026-11-28): Next answers a config redirect with no Content-Type, and Search Console
+  // filed a third of this shop's crawl under "other file type". Every redirect rule below gets text/html, under the same
+  // conditions as the rule; the middleware's own 301s carry it themselves (moved() there).
+  async headers() {
+    const rules = await nextConfig.redirects()
+    return rules.map(({ source, has, missing }) => ({
+      source,
+      ...(has ? { has } : {}),
+      ...(missing ? { missing } : {}),
+      headers: [{ key: 'Content-Type', value: 'text/html; charset=utf-8' }],
+    }))
+  },
   async redirects() {
     // Every legacy path below has an ARABIC twin under /ar (S-AR stage 1 puts Arabic there): /ar/offers 404'd
     // while /offers redirected (Search Console, 2026-10-22), because middleware rewrites /ar/offers onto
