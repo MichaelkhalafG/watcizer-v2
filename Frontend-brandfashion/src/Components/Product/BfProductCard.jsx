@@ -4,6 +4,7 @@ import Link from '@/src/Components/LocaleLink'
 import { PLACEHOLDER_IMG } from '@/src/utils/imageUrl'
 import { pictureSources, optimized, optimizedSet, SIZES, CARD_MAX } from '@/src/utils/picture'
 import { txt, money, cardColours, cardVariants, isNewProduct } from '@/src/lib/cardData'
+import { useRenderNow } from '@/src/lib/renderClock'
 import { getItemKey } from '@/src/Hooks/useCart'
 import { cartStore, refusedAddMessage } from '@/src/Store/cartStore'
 import { useToastStore } from '@/src/Store/toastStore'
@@ -115,6 +116,8 @@ export default function BfProductCard({
     setHoverReady(!!(el && el.complete && el.naturalWidth > 0))
   }, [product?.hover_image?.src])
   const livePriceMap = useLivePrices()
+  // "New" is measured from the page's render time, not the browser's (src/lib/renderClock.jsx: a cached page is minutes old)
+  const renderNow = useRenderNow()
   if (!product) return null
   const t = STR[lang] ?? STR.en
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
@@ -128,7 +131,7 @@ export default function BfProductCard({
   const was = hasSale ? money(price.amount, lang, price.currency) : null
   const pct = hasSale ? (price.discount_pct ?? Math.round((1 - price.sale_amount / price.amount) * 100)) : null
   const soldOut = !product.stock?.in_stock
-  const fresh = typeof isNew === 'boolean' ? isNew : isNewProduct(product.created_at)
+  const fresh = typeof isNew === 'boolean' ? isNew : isNewProduct(product.created_at, renderNow)
   // one badge at a time, enforced here: sold out › new (§8.3)
   const badge = soldOut ? 'sold-out' : fresh ? 'new' : null
   // the stock KIND, Watchizer's two words and tones (ProductCard.jsx:90); the count lives on the product page (§8.4)

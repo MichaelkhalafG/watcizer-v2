@@ -6,6 +6,8 @@ import { requestLang } from '@/src/lib/requestLang'
 import { SITE } from '@/src/lib/siteAddress'
 import { elMessiriClass } from '../fonts/elMessiri'
 import Providers from '../providers'
+import { RenderClock } from '@/src/lib/renderClock'
+import { renderedAt } from '@/src/lib/pageClock'
 import Analytics from '../analytics'
 import Toast from '../toast'
 import ScrollToTop from '@/src/Components/ScrollToTop/ScrollToTop'
@@ -109,6 +111,8 @@ export default async function RootLayout({ children, params }) {
             layout's, so most templates had none and the English blog index said ar_EG. React hoists both into <head>. */}
         <meta property="og:locale" content={lang === 'ar' ? 'ar_EG' : 'en_US'} />
         <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_US' : 'ar_EG'} />
+        {/* the page's render time, for what cards measure from (src/lib/renderClock.jsx) */}
+        <RenderClock now={renderedAt()}>
         <Providers language={lang}>
           {children}
           {/* Global chrome (all routes incl. auth) that does NOT read the catalog.
@@ -118,6 +122,7 @@ export default async function RootLayout({ children, params }) {
           <OfflineBanner />
           <ScrollToTop />
         </Providers>
+        </RenderClock>
         <Analytics />
       </body>
     </html>
