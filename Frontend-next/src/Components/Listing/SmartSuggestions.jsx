@@ -32,7 +32,7 @@ const trName = (item, key, language) =>
 const activeFirst = (selected, valueOf) => (a, b) =>
   (selected.includes(valueOf(a)) ? 0 : 1) - (selected.includes(valueOf(b)) ? 0 : 1)
 
-function Chip({ active, label, count, logo, onClick }) {
+function Chip({ active, label, count, logo, logoAlt = '', onClick }) {
   return (
     <button
       type="button"
@@ -45,7 +45,8 @@ function Chip({ active, label, count, logo, onClick }) {
         <Image
           className="wz-sg-chip-logo"
           src={logo}
-          alt=""
+          // the brand's logo says so (2026-11-28, Bing's empty alts); not the label itself, which is printed beside it
+          alt={logoAlt}
           width={20}
           height={20}
           quality={75}
@@ -163,6 +164,7 @@ function SmartSuggestions({ facets }) {
       label={b.label}
       count={b.count}
       logo={b.logo}
+      logoAlt={isRTL ? `شعار ${b.label}` : `${b.label} logo`}
       onClick={() => toggleArr('brands', b.id)}
     />
   ))
