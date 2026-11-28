@@ -112,3 +112,19 @@ describe('the review markup', () => {
     expect(reviewsLd(approved).aggregateRating.reviewCount).toBe(12)
   })
 })
+
+// THE TAB SHOWN IS ProductTabs' OWN STATE (2026-11-28, Watchizer's phone INP): a tap re-renders the tab strip, not the
+// product page; the page asks for a tab with `active` and a new `request` (the star line opens Reviews)
+describe('the tab state', () => {
+  it('keeps the tab shown inside ProductTabs and follows a new request from the page', () => {
+    expect(render({ active: 'reviews', request: 3 })).toContain('aria-selected="true" tabindex="0" class="wz-tabs__tab is-active">Reviews')
+    const src = readFileSync(new URL('../src/Components/Product/ProductTabs.jsx', import.meta.url), 'utf8')
+    expect(src).toContain('const [own, setOwn] = useState(active)')
+    expect(src).toContain('if (request !== asked)')
+    for (const page of ['../src/Components/Product/ProductDetailClient.jsx']) {
+      const p = readFileSync(new URL(page, import.meta.url), 'utf8')
+      expect(p).not.toContain('onChange={setActiveTab}')
+      expect(p).toContain('request={tabAsk.n}')
+    }
+  })
+})

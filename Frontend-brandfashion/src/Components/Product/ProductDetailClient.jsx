@@ -1,5 +1,5 @@
 'use client'
-import { memo, useEffect, useMemo, useState, useCallback, useRef } from 'react'
+import { memo, startTransition, useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import Link from '@/src/Components/LocaleLink'
 import Image from 'next/image'
 import { useRouter } from '@/src/Hooks/useLocaleRouter'
@@ -617,9 +617,15 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   const changeQty = (d) => setQuantity((q) => Math.max(1, Math.min(q + d, maxStock || 1)))
 
   const [isAdding, setIsAdding] = useState(false)
+  // THE TAP PAINTS FIRST (2026-11-28, Watchizer's phone INP: Add to cart took 112-208 ms on a 4x-throttled phone): the
+  // busy state is a transition and the cart write waits one frame, so the browser paints the pressed button before the
+  // page re-renders for the new line. A ref, not the state, refuses a second tap meanwhile.
+  const addingRef = useRef(false)
   const handleAdd = useCallback(async () => {
-    if (isAdding || !inStock) return
-    setIsAdding(true)
+    if (addingRef.current || !inStock) return
+    addingRef.current = true
+    startTransition(() => setIsAdding(true))
+    await new Promise((resolve) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => setTimeout(resolve, 0)) : setTimeout(resolve, 0)))
     try {
       let result
       if (isOffer) {
@@ -665,10 +671,10 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
         showToast(isRTL ? 'تمت الإضافة إلى السلة!' : 'Added to cart!', 'success')
       }
     } finally {
+      addingRef.current = false
       setIsAdding(false)
     }
   }, [
-    isAdding,
     inStock,
     isOffer,
     chosenVariant,
@@ -909,10 +915,11 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   // `#reviews` in the address opens it too (on load and when the hash changes). Products only — an offer page keeps its
   // own sections and its older ratings.
   const v2Reviews = isOffer ? null : v2Product?.reviews ?? { count: 0, average: null, items: [] }
-  const [activeTab, setActiveTab] = useState(null)
+  // the tab the page asks ProductTabs for, and how many times it asked (ProductTabs keeps the tab shown itself)
+  const [tabAsk, setTabAsk] = useState({ id: null, n: 0 })
   const openReviews = useCallback((e) => {
     if (e?.preventDefault) e.preventDefault()
-    setActiveTab('reviews')
+    setTabAsk((a) => ({ id: 'reviews', n: a.n + 1 }))
     if (typeof window !== 'undefined') {
       if (window.location.hash !== '#reviews') window.history.replaceState(null, '', '#reviews')
       requestAnimationFrame(() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -1627,8 +1634,8 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
             <ProductTabs
               id="reviews"
               tabs={tabs}
-              active={activeTab && tabs.some((t) => t.id === activeTab) ? activeTab : tabs[0].id}
-              onChange={setActiveTab}
+              active={tabAsk.id && tabs.some((t) => t.id === tabAsk.id) ? tabAsk.id : tabs[0].id}
+              request={tabAsk.n}
               isRTL={isRTL}
               label={isRTL ? 'تفاصيل المنتج' : 'Product details'}
             />

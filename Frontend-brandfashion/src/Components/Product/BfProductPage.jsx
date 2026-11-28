@@ -264,10 +264,11 @@ export default function BfProductPage({ detail, related, pickup = null }) {
   const onZoomLeave = () => setZoom(null)
   // the product's tabs (2026-11-18): Description / Specifications / Reviews under the product, on every width; the star
   // line under the name and #reviews in the address open Reviews
-  const [activeTab, setActiveTab] = useState(null)
+  // the tab the page asks ProductTabs for, and how many times it asked (ProductTabs keeps the tab shown itself)
+  const [tabAsk, setTabAsk] = useState({ id: null, n: 0 })
   const openReviews = (e) => {
     if (e?.preventDefault) e.preventDefault()
-    setActiveTab('reviews')
+    setTabAsk((a) => ({ id: 'reviews', n: a.n + 1 }))
     if (window.location.hash !== '#reviews') window.history.replaceState(null, '', '#reviews')
     requestAnimationFrame(() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
@@ -508,8 +509,8 @@ export default function BfProductPage({ detail, related, pickup = null }) {
             <ProductTabs
               id="reviews"
               tabs={tabs}
-              active={activeTab && tabs.some((x) => x.id === activeTab) ? activeTab : tabs[0].id}
-              onChange={setActiveTab}
+              active={tabAsk.id && tabs.some((x) => x.id === tabAsk.id) ? tabAsk.id : tabs[0].id}
+              request={tabAsk.n}
               isRTL={isRTL}
               label={isRTL ? 'تفاصيل المنتج' : 'Product details'}
             />
