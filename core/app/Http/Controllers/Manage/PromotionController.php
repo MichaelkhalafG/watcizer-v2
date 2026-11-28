@@ -957,7 +957,7 @@ final class PromotionController
                 continue;
             }
             $product = DB::table('catalog_products')->whereNull('deleted_at')
-                ->where(fn ($q) => $q->whereRaw('LOWER(sku) = ?', [mb_strtolower($sku)])->orWhereRaw('LOWER(wa_code) = ?', [mb_strtolower($sku)]))
+                ->where(fn (Builder $q) => $q->whereRaw('LOWER(sku) = ?', [mb_strtolower($sku)])->orWhereRaw('LOWER(wa_code) = ?', [mb_strtolower($sku)]))
                 ->orderBy('id')->first(['id']);
             if ($product === null) {
                 $unknown[] = ['sku' => $sku, 'reason' => 'not_found'];
@@ -996,10 +996,32 @@ final class PromotionController
             $units += Row::int(Row::cast($raw), 'quantity');
         }
 
-        return ManageText::t('promotions.summary_line', ':count شرط · :units قطعة مجانية', [
-            'count' => $conditions,
-            'units' => $units,
+        // the counts said as each language says them (2026-11-28: the list read "1 free items"); Arabic has its own forms
+        // for one, two, three to ten (and none) and eleven up
+        return ManageText::t('promotions.summary_line', ':conditions · :units', [
+            'conditions' => self::conditionsPhrase($conditions),
+            'units' => self::unitsPhrase($units),
         ]);
+    }
+
+    private static function conditionsPhrase(int $n): string
+    {
+        return match (true) {
+            $n === 1 => ManageText::t('promotions.summary_conditions_one', 'شرط واحد', ['count' => $n]),
+            $n === 2 => ManageText::t('promotions.summary_conditions_two', 'شرطان', ['count' => $n]),
+            $n === 0 || $n <= 10 => ManageText::t('promotions.summary_conditions_few', ':count شروط', ['count' => $n]),
+            default => ManageText::t('promotions.summary_conditions_many', ':count شرطًا', ['count' => $n]),
+        };
+    }
+
+    private static function unitsPhrase(int $n): string
+    {
+        return match (true) {
+            $n === 1 => ManageText::t('promotions.summary_units_one', 'قطعة مجانية واحدة', ['count' => $n]),
+            $n === 2 => ManageText::t('promotions.summary_units_two', 'قطعتان مجانيتان', ['count' => $n]),
+            $n === 0 || $n <= 10 => ManageText::t('promotions.summary_units_few', ':count قطع مجانية', ['count' => $n]),
+            default => ManageText::t('promotions.summary_units_many', ':count قطعة مجانية', ['count' => $n]),
+        };
     }
 
     /**
