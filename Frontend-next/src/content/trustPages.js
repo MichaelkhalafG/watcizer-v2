@@ -17,7 +17,7 @@
 
 // The date shown as "Last updated" on the privacy policy and the terms. Set it to the day the
 // pages are first published (deploy day), and again whenever their text changes.
-export const TRUST_UPDATED = '2026-11-18'
+export const TRUST_UPDATED = '2026-11-30'
 
 import { FACEBOOK, INSTAGRAM, TIKTOK } from './social'
 
@@ -144,7 +144,13 @@ export const TRUST_PAGES = {
         },
         {
           title: 'Cookies and similar storage',
-          blocks: [{ p: "We store your language and your cart so the site remembers them. We use the Meta (Facebook) pixel and the TikTok pixel to measure our adverts. When you place an order, our server also sends Meta the order's value and items, for the same purpose." }],
+          // TikTok (2026-11-29): no TikTok script runs in the browser since 14 Nov; core's Events API sends what is listed
+          // here (App\Domain\Analytics\TikTokEvents: the customer data of each event). Keep the list in step with it.
+          blocks: [
+            { p: "We store your language and your cart so the site remembers them. We use the Meta (Facebook) pixel to measure our adverts. When you place an order, our server also sends Meta the order's value and items, for the same purpose. No TikTok script runs in your browser: our server reports to TikTok's Events API instead." },
+            { p: "What our server sends to TikTok's Events API, to measure our TikTok adverts:" },
+            { ul: ["when you open a product page (ViewContent), add a product to your cart (AddToCart) or start the checkout (InitiateCheckout): the products and their prices, the page's address, your IP address, your browser's user agent and, if you came from a TikTok advert, its click ID. No name, e-mail address, phone number or account;", 'when you place a cash order, or your card payment is confirmed (CompletePayment): the order number, its value and its items, the same IP address, user agent and click ID, and your e-mail address, phone number and account number, each one hashed (SHA-256) before it leaves our server, so TikTok never receives them in a readable form.'] },
+          ],
         },
         {
           title: 'Who we share it with',
@@ -181,7 +187,11 @@ export const TRUST_PAGES = {
         },
         {
           title: 'ملفات تعريف الارتباط والتخزين المشابه',
-          blocks: [{ p: 'نحفظ لغتك وسلتك ليتذكرهما الموقع. نستخدم بكسل ميتا (فيسبوك) وبكسل تيك توك لقياس إعلاناتنا. وعند إتمام الطلب يرسل خادمنا أيضاً إلى ميتا قيمة الطلب ومنتجاته، للغرض نفسه.' }],
+          blocks: [
+            { p: 'نحفظ لغتك وسلتك ليتذكرهما الموقع. نستخدم بكسل ميتا (فيسبوك) لقياس إعلاناتنا. وعند إتمام الطلب يرسل خادمنا أيضاً إلى ميتا قيمة الطلب ومنتجاته، للغرض نفسه. لا يعمل أي كود من تيك توك في متصفحك: خادمنا هو الذي يرسل البيانات إلى واجهة أحداث تيك توك (Events API).' },
+            { p: 'ما يرسله خادمنا إلى واجهة أحداث تيك توك (Events API) لقياس إعلاناتنا على تيك توك:' },
+            { ul: ['عند فتح صفحة منتج (ViewContent) أو إضافة منتج إلى السلة (AddToCart) أو بدء إتمام الطلب (InitiateCheckout): المنتجات وأسعارها، عنوان الصفحة، عنوان IP الخاص بك، نوع متصفحك (user agent)، ومعرّف النقرة إن جئت من إعلان على تيك توك. بدون اسم أو بريد إلكتروني أو رقم هاتف أو حساب؛', 'عند تسجيل طلب بالدفع عند الاستلام أو تأكيد الدفع بالبطاقة (CompletePayment): رقم الطلب وقيمته ومنتجاته، وعنوان IP ونوع المتصفح ومعرّف النقرة أنفسها، وبريدك الإلكتروني ورقم هاتفك ورقم حسابك بعد تحويل كل منها إلى رمز غير مقروء (تجزئة SHA-256) قبل خروجه من خادمنا، فلا تصل إلى تيك توك بصورة مقروءة.'] },
+          ],
         },
         {
           title: 'مع من نشاركها',

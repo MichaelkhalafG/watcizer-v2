@@ -4,7 +4,7 @@
 //  • About and Privacy are DRAFTS for Michael's review — Watchizer's approved text of 2026-10-01 rewritten
 //    with Brand Fashion's facts. Only what is sourced is said: the client's confirmed contact details (C-4),
 //    shipping identical to Watchizer (C-2), cash on delivery as the one payment storefront 2 offers today,
-//    Meta as the only tracker (D8). No opening hours (not confirmed for Brand Fashion), no card payment.
+//    Meta's pixel, and TikTok's Events API from the server since 2026-11-29 (D8 said Meta only). No opening hours (not confirmed for Brand Fashion), no card payment.
 //  • Contact: the client's details (C-4). There is no Facebook (Michael); Instagram is brand_fashion_eg.
 //  • Terms: Watchizer's approved terms AS THEY STAND (Michael: the returns policy is Watchizer's), with the
 //    shop's name — and the Payment section limited to cash on delivery, the only method storefront 2 has.
@@ -14,7 +14,7 @@
 
 // The date shown as "Last updated" on the privacy policy and the terms. Set it to the day the
 // pages are first published (deploy day), and again whenever their text changes.
-export const TRUST_UPDATED = '2026-11-18'
+export const TRUST_UPDATED = '2026-11-30'
 
 // the number and the accounts are typed once, in ./contact.js (2026-11-14: 01014179820 replaced the old number)
 import { EMAIL, MAILTO, PHONE, PHONE_INTL, TEL, WHATSAPP, INSTAGRAM, INSTAGRAM_WEB, TIKTOK, FACEBOOK } from './contact'
@@ -111,7 +111,7 @@ export const TRUST_PAGES = {
   },
 
   // DRAFT (round 5) — Watchizer's approved policy with Brand Fashion's facts: no card payments and no Paymob
-  // (storefront 2 offers cash on delivery only), Meta as the only tracker (D8 — no TikTok).
+  // (storefront 2 offers cash on delivery only), Meta's pixel, and TikTok's Events API listed since 2026-11-29.
   privacy: {
     path: '/privacy-policy',
     updated: true,
@@ -137,13 +137,20 @@ export const TRUST_PAGES = {
         },
         {
           title: 'Cookies and similar storage',
-          blocks: [{ p: "We store your language and your cart so the site remembers them. We use the Meta (Facebook) pixel to measure our adverts. When you place an order, our server also sends Meta the order's value and items, for the same purpose." }],
+          // TikTok (2026-11-29): no TikTok script runs in the browser; core's Events API sends what is listed here once
+          // Brand Fashion's own pixel and token are set (App\Domain\Analytics\TikTokEvents: per shop; without them nothing
+          // is sent). Keep the list in step with it.
+          blocks: [
+            { p: "We store your language and your cart so the site remembers them. We use the Meta (Facebook) pixel to measure our adverts. When you place an order, our server also sends Meta the order's value and items, for the same purpose. No TikTok script runs in your browser: our server reports to TikTok's Events API instead." },
+            { p: "What our server sends to TikTok's Events API, to measure our TikTok adverts:" },
+            { ul: ["when you open a product page (ViewContent), add a product to your cart (AddToCart) or start the checkout (InitiateCheckout): the products and their prices, the page's address, your IP address, your browser's user agent and, if you came from a TikTok advert, its click ID. No name, e-mail address, phone number or account;", 'when you place an order (CompletePayment): the order number, its value and its items, the same IP address, user agent and click ID, and your e-mail address, phone number and account number, each one hashed (SHA-256) before it leaves our server, so TikTok never receives them in a readable form.'] },
+          ],
         },
         {
           title: 'Who we share it with',
           blocks: [
             { p: 'Only what each one needs:' },
-            { ul: ['our delivery partner: your name, address and phone number;', 'Meta: advert measurement, as above;', 'Cloudflare: Turnstile, an invisible check that protects our review form from automated reviews ([Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/));', 'our email provider.'] },
+            { ul: ['our delivery partner: your name, address and phone number;', 'Meta and TikTok: advert measurement, as above;', 'Cloudflare: Turnstile, an invisible check that protects our review form from automated reviews ([Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/));', 'our email provider.'] },
             { p: 'We do not sell your data.' },
           ],
         },
@@ -173,13 +180,17 @@ export const TRUST_PAGES = {
         },
         {
           title: 'ملفات تعريف الارتباط والتخزين المشابه',
-          blocks: [{ p: 'نحفظ لغتك وسلتك ليتذكرهما الموقع. نستخدم بكسل ميتا (فيسبوك) لقياس إعلاناتنا. وعند إتمام الطلب يرسل خادمنا أيضاً إلى ميتا قيمة الطلب ومنتجاته، للغرض نفسه.' }],
+          blocks: [
+            { p: 'نحفظ لغتك وسلتك ليتذكرهما الموقع. نستخدم بكسل ميتا (فيسبوك) لقياس إعلاناتنا. وعند إتمام الطلب يرسل خادمنا أيضاً إلى ميتا قيمة الطلب ومنتجاته، للغرض نفسه. لا يعمل أي كود من تيك توك في متصفحك: خادمنا هو الذي يرسل البيانات إلى واجهة أحداث تيك توك (Events API).' },
+            { p: 'ما يرسله خادمنا إلى واجهة أحداث تيك توك (Events API) لقياس إعلاناتنا على تيك توك:' },
+            { ul: ['عند فتح صفحة منتج (ViewContent) أو إضافة منتج إلى السلة (AddToCart) أو بدء إتمام الطلب (InitiateCheckout): المنتجات وأسعارها، عنوان الصفحة، عنوان IP الخاص بك، نوع متصفحك (user agent)، ومعرّف النقرة إن جئت من إعلان على تيك توك. بدون اسم أو بريد إلكتروني أو رقم هاتف أو حساب؛', 'عند تسجيل الطلب (CompletePayment): رقم الطلب وقيمته ومنتجاته، وعنوان IP ونوع المتصفح ومعرّف النقرة أنفسها، وبريدك الإلكتروني ورقم هاتفك ورقم حسابك بعد تحويل كل منها إلى رمز غير مقروء (تجزئة SHA-256) قبل خروجه من خادمنا، فلا تصل إلى تيك توك بصورة مقروءة.'] },
+          ],
         },
         {
           title: 'مع من نشاركها',
           blocks: [
             { p: 'فقط ما يحتاجه كل طرف:' },
-            { ul: ['شريك التوصيل: الاسم والعنوان ورقم الهاتف؛', 'ميتا: قياس الإعلانات كما سبق؛', 'Cloudflare: خدمة Turnstile، فحص غير مرئي يحمي نموذج التقييمات من التقييمات الآلية ([ملحق خصوصية Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/))؛', 'مزوّد البريد الإلكتروني.'] },
+            { ul: ['شريك التوصيل: الاسم والعنوان ورقم الهاتف؛', 'ميتا وتيك توك: قياس الإعلانات كما سبق؛', 'Cloudflare: خدمة Turnstile، فحص غير مرئي يحمي نموذج التقييمات من التقييمات الآلية ([ملحق خصوصية Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/))؛', 'مزوّد البريد الإلكتروني.'] },
             { p: 'لا نبيع بياناتك.' },
           ],
         },
