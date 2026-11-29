@@ -1,5 +1,5 @@
 {
- "list": "checkpoints/2026-11-28_day/m6/M6_PRODUCT_NAMES_20261128b.md",
+ "list": "checkpoints/2026-11-28_day/m6/M6_PRODUCT_NAMES_20261128c.md",
  "built_from": "scratch_shots_night_20261128",
  "rows": [
   {
@@ -1308,15 +1308,6 @@
    "to": "Tommy Hilfiger Watch For Men 1792014"
   },
   {
-   "wa_code": "Y3H168 YFH1E [4.1]",
-   "product_id": 26778,
-   "field": "sku",
-   "locale": null,
-   "rule": "bracketed suffix",
-   "from": "Y3H168 YFH1E [4.1]",
-   "to": "Y3H168 YFH1E"
-  },
-  {
    "wa_code": "CKHB5",
    "product_id": 26783,
    "field": "model_name",
@@ -1576,6 +1567,15 @@
    "rule": "HIlfiger",
    "from": "Tommy HIlfiger Watch For Men 1791787",
    "to": "Tommy Hilfiger Watch For Men 1791787"
+  },
+  {
+   "wa_code": "BFL-932",
+   "product_id": 26822,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch For ًً Women 1782022",
+   "to": "Tommy Hilfiger Watch For Women 1782022"
   },
   {
    "wa_code": "BFL-933",
@@ -3981,6 +3981,15 @@
    "to": "Tommy Hilfiger Watch For Men 1710511"
   },
   {
+   "wa_code": "BFL-27674",
+   "product_id": 29247,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch Fot Men 1710491",
+   "to": "Tommy Hilfiger Watch For Men 1710491"
+  },
+  {
    "wa_code": "BFL-28036",
    "product_id": 29297,
    "field": "title",
@@ -4033,6 +4042,15 @@
    "rule": "HIlfiger",
    "from": "Tommy HIlfiger Watch For Men - 1791937 + Gift perfume Tester 30 ml",
    "to": "Tommy Hilfiger Watch For Men - 1791937 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28096",
+   "product_id": 29315,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger For Women Watch-1782142 + Gift perfume Tester 30m",
+   "to": "Tommy Hilfiger For Women Watch-1782142 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-28098",
@@ -4326,6 +4344,15 @@
    "wa_code": "BFL-28336",
    "product_id": 29376,
    "field": "title",
+   "locale": "ar",
+   "rule": "stray end",
+   "from": "ساعة تومي هيلفيغر للرجال، 1710489)،",
+   "to": "ساعة تومي هيلفيغر للرجال، 1710489"
+  },
+  {
+   "wa_code": "BFL-28336",
+   "product_id": 29376,
+   "field": "title",
    "locale": "en",
    "rule": "HIlfiger",
    "from": "Tommy HIlfiger Watch For Men 1710489 + Gift perfume Tester 30 ml",
@@ -4375,6 +4402,15 @@
    "rule": "HIlfiger",
    "from": "Tommy HIlfiger Watch For Men 1710352 + Gift perfume Tester 30 ml",
    "to": "Tommy Hilfiger Watch For Men 1710352 + Gift perfume Tester 30 ml"
+  },
+  {
+   "wa_code": "BFL-28342",
+   "product_id": 29382,
+   "field": "title",
+   "locale": "en",
+   "rule": "HIlfiger",
+   "from": "Tommy HIlfiger Watch forMen 1791728 + Gift perfume Tester 30 ml",
+   "to": "Tommy Hilfiger Watch for Men 1791728 + Gift perfume Tester 30 ml"
   },
   {
    "wa_code": "BFL-28362",

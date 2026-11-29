@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * catalog:fix-names — SUPPLIER JUNK OUT OF PRODUCT NAMES (2026-11-28, Michael's M6; RUN_2026-11-17.md, 28 Nov, day).
  *
  * The rows of database/seeders/content/catalog/product_names_20261128.json and nothing else: the `fix` rows of the list
- * Michael reviews (checkpoints/2026-11-28_day/m6/M6_PRODUCT_NAMES_20261128b.md, the second list of 29 Nov: no "original"
+ * Michael reviews (checkpoints/2026-11-28_day/m6/M6_PRODUCT_NAMES_20261128c.md, the third list of 29 Nov: no "original"
  * rule, every such word stays; the `unsure` rows are listed there and never here). Each row names a product by its wa_code (the imported Brand Fashion products' ids differ between copies of
  * the database, their wa_code does not), a field (a translation's title or model_name in one locale, or the product's
  * sku) and its text NOW, byte for byte: a row whose text is anything else - the team changed it since, or it is already
