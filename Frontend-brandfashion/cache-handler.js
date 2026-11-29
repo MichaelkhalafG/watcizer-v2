@@ -16,6 +16,9 @@
 //   process (the cluster's two instances each ask for themselves), on a page lookup, ONE request at a time; a new answer
 //   drops every page. Core slow or down: the last answer stands and the five-minute bound still holds.
 // Nothing here is written to disk, and nothing leaves the process but the stamp request.
+// THE SEASON (2026-11-29): core's stamp answer also names the season that is on for the shop, and the season is part
+//   of the stamp. Each answer's season is recorded in this process (recordSeason) for the server render to read
+//   (src/lib/serverSeason.js), so a page rendered after a new stamp dropped the old one carries that stamp's season.
 
 const PAGES = [
   /^\/(en|ar)$/,
@@ -65,6 +68,12 @@ function keepable(key, data) {
   return false
 }
 
+// the season of the last stamp answer, for the render (src/lib/season.js names the same record; tests/season.test.mjs)
+const SEASON_GLOBAL = '__wzSeason'
+function recordSeason(season) {
+  if (typeof season === 'string') globalThis[SEASON_GLOBAL] = { season, at: state.now() }
+}
+
 // core's stamp, asked from this process; tests replace `fetchStamp` and `now`
 const state = {
   now: () => Date.now(),
@@ -88,6 +97,7 @@ async function defaultFetchStamp() {
     if (r.status !== 200) return null
     const body = await r.json()
     const stamp = body?.data?.stamp
+    if (typeof stamp === 'string' && stamp !== '') recordSeason(body?.data?.season)
     return typeof stamp === 'string' && stamp !== '' ? stamp : null
   } catch {
     return null
@@ -179,4 +189,4 @@ class CacheHandler {
 
 module.exports = CacheHandler
 // for the tests (tests/cacheHandler.test.mjs)
-module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES }
+module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES, recordSeason }

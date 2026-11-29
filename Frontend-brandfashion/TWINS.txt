@@ -558,3 +558,8 @@ tests/cacheHandler.test.mjs
 tests/langRoute.test.mjs
 app/[lang]/(main)/(shop)/layout.jsx
 patches/next@15.5.28.patch
+# 2026-11-29 (the Christmas release): the season. src/lib/season.js (the seasons a shop knows), src/lib/serverSeason.js (the season that is on now, read from core's cache-stamp answer), src/Hooks/useSeason.jsx (the same for client components) and their test; cache-handler.js (already a twin) records the season of each stamp answer. The season LAYERS (src/season/, public/season/) are each shop's own and are not twins.
+src/lib/season.js
+src/lib/serverSeason.js
+src/Hooks/useSeason.jsx
+tests/season.test.mjs

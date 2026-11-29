@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom'
 import { notFound } from 'next/navigation'
 import { ASSET_BASE } from '@/src/lib/env'
 import { requestLang } from '@/src/lib/requestLang'
+import { getServerSeason } from '@/src/lib/serverSeason'
 import { SITE } from '@/src/lib/siteAddress'
 import { elMessiriClass } from '../fonts/elMessiri'
 import Providers from '../providers'
@@ -104,8 +105,12 @@ export default async function RootLayout({ children, params }) {
   // sync on later toggles.
   const { lang } = await requestLang()
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
+  // THE SEASON (2026-11-29, src/lib/season.js): the one that is on for the shop now, from core, or null. On <html> as
+  // data-season, which every seasonal style and piece of markup hangs off; with none the attribute is absent and the
+  // page is exactly what it was. Never a reason for a page to be rendered per request (serverSeason.js).
+  const season = await getServerSeason()
   return (
-    <html lang={lang} dir={dir} className={elMessiriClass}>
+    <html lang={lang} dir={dir} className={elMessiriClass} data-season={season || undefined}>
       <body>
         {/* og:locale from the ADDRESS (2026-11-14): one tag on every page — a page's own openGraph replaced the
             layout's, so most templates had none and the English blog index said ar_EG. React hoists both into <head>. */}
@@ -113,7 +118,7 @@ export default async function RootLayout({ children, params }) {
         <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_US' : 'ar_EG'} />
         {/* the page's render time, for what cards measure from (src/lib/renderClock.jsx) */}
         <RenderClock now={renderedAt()}>
-        <Providers language={lang}>
+        <Providers language={lang} season={season}>
           {children}
           {/* Global chrome (all routes incl. auth) that does NOT read the catalog.
               The cart drawer moved into the (main) layout so it sits below the

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/src/Store/authStore'
 import { useUIStore, UIStoreProvider, writeLanguageCookie } from '@/src/Store/uiStore'
+import { SeasonProvider } from '@/src/Hooks/useSeason'
 
 // Re-read the sessionStorage-backed auth AFTER hydration so the server (which
 // renders logged-out) and the client (real session) agree, then flip to the real
@@ -36,7 +37,9 @@ function HtmlDirSync() {
   return null
 }
 
-export default function Providers({ language = 'en', children }) {
+// `season` (2026-11-29): the season that is on for the shop, as the root layout read it for this render, or null.
+// Client components ask useSeason(); with no season nothing below draws anything seasonal.
+export default function Providers({ language = 'en', season = null, children }) {
   // One QueryClient, created lazily and held in state so it is stable across
   // re-renders (and, on the server, unique per request). Defaults mirror the Vite
   // app's main.jsx: 5-min staleTime, 10-min gcTime.
@@ -62,7 +65,7 @@ export default function Providers({ language = 'en', children }) {
       <QueryClientProvider client={queryClient}>
         <AuthHydrator />
         <HtmlDirSync />
-        {children}
+        <SeasonProvider season={season}>{children}</SeasonProvider>
       </QueryClientProvider>
     </UIStoreProvider>
   )
