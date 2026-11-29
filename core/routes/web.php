@@ -32,6 +32,7 @@ use App\Http\Controllers\Manage\MailCampaignController;
 use App\Http\Controllers\Manage\ReEngagementController;
 use App\Http\Controllers\Manage\NotFoundController;
 use App\Http\Controllers\Manage\ReviewController;
+use App\Http\Controllers\Manage\SeasonController;
 use App\Http\Controllers\Manage\SeoTextController;
 use App\Http\Controllers\Manage\ShippingController;
 use App\Http\Controllers\Manage\StorefrontController;
@@ -121,6 +122,16 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
                 Route::get('storefronts/{storefront}/edit', [StorefrontController::class, 'edit'])->name('storefronts.edit');
                 Route::put('storefronts/{storefront}', [StorefrontController::class, 'update'])->name('storefronts.update');
             });
+        });
+
+        /*
+        | THE SEASONS PAGE (2026-11-29): DEVELOPER ONLY (manage-seasons). Each shop's season and the dates that switch
+        | it on and off; the shops read what is on now from the cache-stamp answer.
+        */
+        Route::middleware('can:'.Role::MANAGE_SEASONS)->group(function (): void {
+            Route::get('seasons', [SeasonController::class, 'index'])->name('seasons.index');
+            Route::put('seasons/{storefront}', [SeasonController::class, 'update'])
+                ->middleware(EnsureStorefrontScope::with(Role::MANAGE_SEASONS))->name('seasons.update');
         });
 
         // A shop's weekly e-mail and its e-mail campaigns: an administrator's, as before (manage-storefronts), scoped.

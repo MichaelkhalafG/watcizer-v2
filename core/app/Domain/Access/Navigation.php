@@ -169,6 +169,8 @@ final class Navigation
                 'items' => [
                     // developer only since 2026-11-29 (Role::DEVELOPER_ONLY): an administrator has no such item
                     self::item('storefronts', ManageText::t('common.storefronts', 'المتاجر'), 'Store', Role::MANAGE_STOREFRONT_SETUP, route: 'manage.storefronts.index'),
+                    // Each shop's season and its dates (2026-11-29): developer only, like the Storefronts page.
+                    self::item('seasons', ManageText::t('seasons.title', 'المواسم'), 'Snowflake', Role::MANAGE_SEASONS, route: 'manage.seasons.index'),
                     self::item('users', ManageText::t('users.title', 'المستخدمون والصلاحيات'), 'Users', Role::MANAGE_USERS, route: 'manage.users.index'),
                     // Who changed what (wave 4D). Beside the users screen because it answers the
                     // question that screen raises: these people can change things — what did they?

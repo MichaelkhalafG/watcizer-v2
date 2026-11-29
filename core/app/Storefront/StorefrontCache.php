@@ -3,6 +3,7 @@
 namespace App\Storefront;
 
 use App\Domain\Campaigns\CampaignPrices;
+use App\Domain\Seasons\Seasons;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -107,12 +108,19 @@ final class StorefrontCache
      * it holds. It changes whenever anything a page shows can have changed - a flush (every dashboard write, an order,
      * a stock change), a product forgotten on its own (forgetProduct / forgetCard, which bump the edits counter), and a
      * priced campaign starting or ending (the live key). Three cache reads; never a query.
+     *
+     * THE SEASON (2026-11-29): the season that is on for the shop now (Seasons::active) is part of it, so a season's
+     * own start or end drops the shops' pages at that second with no write by anybody. One more cache read (the chosen
+     * row is held for ever; a query only the first time after a save). With no season on, the stamp is the one it
+     * always was, character for character.
      */
     public function stamp(int $storefrontId): string
     {
         $edits = Cache::get(self::editsKeyFor($storefrontId));
+        $season = Seasons::active($storefrontId);
 
-        return substr(hash('sha256', $this->version($storefrontId).'|'.(is_int($edits) ? $edits : 0).'|'.CampaignPrices::liveKey($storefrontId)), 0, 20);
+        return substr(hash('sha256', $this->version($storefrontId).'|'.(is_int($edits) ? $edits : 0).'|'.CampaignPrices::liveKey($storefrontId)
+            .($season === Seasons::NONE ? '' : '|season:'.$season)), 0, 20);
     }
 
     /** The counter forgetProduct() and forgetCard() bump (part of stamp()); kept forever, like the version. */

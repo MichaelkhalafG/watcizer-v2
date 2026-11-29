@@ -264,6 +264,11 @@ final class CoreChecksumCommand extends Command
          */
         'core_personal_codes', 'core_unsubscribe_links', 'core_cart_reminder_settings', 'core_checkout_contacts', 'core_cart_reminders',
         'core_email_campaigns', 'core_email_campaign_recipients', 'core_email_lists', 'core_email_list_rows',
+        /*
+         * The Christmas release (2026-11-29). Each shop's season, chosen by the developer on the Seasons page: dropping
+         * it would switch a running season off on switch night.
+         */
+        'storefront_seasons',
     ];
 
     /**

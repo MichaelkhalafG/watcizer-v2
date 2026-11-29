@@ -26,6 +26,7 @@ import {
     Ruler,
     Scale,
     ShoppingCart,
+    Snowflake,
     Store,
     Timer,
     Trash2,
@@ -75,6 +76,7 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
     CreditCard,
     Disc3,
     MapPin,
+    Snowflake,
 };
 
 function NavIcon({ name, className }: { name: string; className?: string }) {

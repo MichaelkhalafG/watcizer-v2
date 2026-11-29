@@ -2655,6 +2655,22 @@ return [
         'list_search_placeholder_code' => 'Search by promotion name or coupon code',
     ],
 
+    // ── each shop's season (developer only) ──
+    'seasons' => [
+        'clock' => 'Dates are in :timezone time. The time now:',
+        'end_before_start' => 'The season must end after it starts.',
+        'ends_at' => 'Ends (optional)',
+        'intro' => 'Each shop\'s season and when it starts and ends. “No season” leaves the shop exactly as it is. With no start date the season is on as soon as it is saved; with no end date it stays until you change it.',
+        'none' => 'No season',
+        'off_now' => 'No season on now',
+        'on_now' => 'On now: :season',
+        'save' => 'Save',
+        'saved' => 'The season of :name has been saved.',
+        'season' => 'Season',
+        'starts_at' => 'Starts (optional)',
+        'title' => 'Seasons',
+    ],
+
     // ── shipping cities and their prices ──
     'shipping' => [
         'add_city' => 'Add a governorate',
