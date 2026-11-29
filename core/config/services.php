@@ -159,13 +159,22 @@ return [
         'send_inside_transaction' => false,
     ],
 
-    // TikTok Events API (2026-11-28, App\Domain\Analytics\TikTokEvents): WATCHIZER only, server only. The token lives in
-    // the core server's .env and nowhere else (the deploy script reads it with read -rs); with no token nothing is queued
-    // or sent. The pixel id is public (it is what a browser pixel would carry). The test event code sends every event
-    // to Events Manager's Test events tab instead of the live data.
+    // TikTok Events API (2026-11-28, App\Domain\Analytics\TikTokEvents): server only, ONE pixel and ONE token PER SHOP
+    // (2026-11-29). The tokens live in the core server's .env and nowhere else (set-tiktok-pixel.sh reads them with
+    // read -rs); a shop with no token or no pixel queues and sends nothing. The pixel id is public (it is what a browser
+    // pixel would carry). The test event code sends every event to Events Manager's Test events tab instead of the
+    // live data.
     'tiktok_events' => [
+        // token / pixel_id are WATCHIZER's (the primary): its two .env lines are the ones written on 28 and 29 Nov
         'token' => (string) env('TIKTOK_EVENTS_TOKEN', ''),
-        'pixel_id' => (string) (env('TIKTOK_EVENTS_PIXEL_ID') ?: 'DBU68E3C77U7CBT66A50'),   // an empty line in .env keeps Watchizer's
+        'pixel_id' => (string) (env('TIKTOK_EVENTS_PIXEL_ID') ?: 'DC5VV6RC77U0A5LSSF4G'),   // an empty line in .env keeps Watchizer's
+        // every other shop has its OWN pair, from the .env only; no built-in pixel: without both lines the shop is off
+        'storefronts' => [
+            'brandfashion' => [
+                'token' => (string) env('TIKTOK_EVENTS_BRANDFASHION_TOKEN', ''),
+                'pixel_id' => (string) env('TIKTOK_EVENTS_BRANDFASHION_PIXEL_ID', ''),
+            ],
+        ],
         'test_event_code' => (string) env('TIKTOK_EVENTS_TEST_EVENT_CODE', ''),
         'endpoint' => 'https://business-api.tiktok.com/open_api/v1.3/event/track/',
         'timeout' => 10,

@@ -196,3 +196,92 @@ it('skips a card order\'s event that waited more than a week for its payment', f
     app(TikTokEvents::class)->drain();
     expect(T::str(DB::table('integration_outbox')->where('dedupe_key', 'tiktok:purchase:'.$orderId)->value('status')))->toBe('skipped');
 });
+
+/*
+ * PER SHOP (the Christmas release, 2026-11-29): each shop has its own pixel and token; a shop without both sends
+ * nothing; Watchizer's two lines keep working unchanged; a row queued before the change is the primary's.
+ */
+
+it('sends each shop\'s order to its own pixel with its own token, and never the shop key', function () {
+    config(['services.tiktok_events.storefronts.brandfashion' => ['token' => 'bf-token-xyz789', 'pixel_id' => 'BFPIXEL']]);
+    $wz = ttOrder('watchizer', ttCart('watchizer', ttPlain(1)));
+    $bf = ttOrder('brandfashion', ttCart('brandfashion', ttPlain(2)));
+    $shopOf = fn (int $orderId): mixed => data_get(json_decode(T::str(DB::table('integration_outbox')->where('dedupe_key', 'tiktok:purchase:'.$orderId)->value('payload')), true), TikTokEvents::SHOP_KEY);
+    expect($shopOf($wz))->toBe('watchizer')->and($shopOf($bf))->toBe('brandfashion');
+    DB::table('integration_outbox')->where('channel', TikTokEvents::CHANNEL)->where('status', 'pending')
+        ->whereNotIn('dedupe_key', ['tiktok:purchase:'.$wz, 'tiktok:purchase:'.$bf])->delete();
+    Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 0, 'message' => 'OK', 'request_id' => 'x'])]);
+    expect(app(TikTokEvents::class)->drain())->toBe(['sent' => 2, 'not_sent' => 0]);
+    $seen = [];
+    Http::assertSent(function (HttpRequest $req) use (&$seen): bool {
+        $body = (array) $req->data();
+        $seen[T::str($body['event_source_id'] ?? null)] = T::str($req->header('Access-Token')[0] ?? null);
+
+        return ! array_key_exists(TikTokEvents::SHOP_KEY, (array) data_get($body, 'data.0'));
+    });
+    expect($seen)->toEqualCanonicalizing(['TESTPIXEL' => 'test-token-abc123', 'BFPIXEL' => 'bf-token-xyz789']);
+    Http::assertSentCount(2);
+});
+
+it('sends a row that names no shop (queued before the events were per shop) to the primary pixel', function () {
+    $orderId = ttOrder('watchizer', ttCart('watchizer', ttPlain(1)));
+    $row = DB::table('integration_outbox')->where('dedupe_key', 'tiktok:purchase:'.$orderId)->first();
+    $payload = (array) json_decode(T::str($row->payload ?? null), true);
+    unset($payload[TikTokEvents::SHOP_KEY]);
+    DB::table('integration_outbox')->where('id', T::int($row->id ?? null))->update(['payload' => json_encode($payload)]);
+    Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 0, 'message' => 'OK'])]);
+    expect(app(TikTokEvents::class)->deliver(T::int($row->id ?? null)))->toBeTrue();
+    Http::assertSent(fn (HttpRequest $req): bool => data_get($req->data(), 'event_source_id') === 'TESTPIXEL');
+});
+
+it('keeps a shop with a token but no pixel off: nothing queued, the check says OFF', function () {
+    config(['services.tiktok_events.storefronts.brandfashion' => ['token' => 'bf-token-xyz789', 'pixel_id' => '']]);
+    $orderId = ttOrder('brandfashion', ttCart('brandfashion', ttPlain(2)));
+    expect(DB::table('integration_outbox')->where('dedupe_key', 'tiktok:purchase:'.$orderId)->exists())->toBeFalse();
+    expect(Artisan::call('tiktok:check', ['--shop' => 'brandfashion']))->toBe(1);
+    $out = Artisan::output();
+    expect(str_contains($out, 'CONFIG  OFF'))->toBeTrue()->and(str_contains($out, 'TIKTOK_EVENTS_BRANDFASHION_PIXEL_ID'))->toBeTrue();
+    expect(Artisan::call('tiktok:check', ['--shop' => 'nosuchshop']))->toBe(1);
+    Http::assertNothingSent();
+});
+
+it('names code 40001 as the pixel id, not the token, and fails the row at once', function () {
+    $orderId = ttOrder('watchizer', ttCart('watchizer', ttPlain(1)));
+    $id = T::int(DB::table('integration_outbox')->where('dedupe_key', 'tiktok:purchase:'.$orderId)->value('id'));
+    Http::fake(['*' => Http::response(['code' => 40001, 'message' => 'No permission to operate event source id: TESTPIXEL'], 401)]);
+    expect(app(TikTokEvents::class)->deliver($id))->toBeFalse();
+    $row = DB::table('integration_outbox')->where('id', $id)->first();
+    $error = T::str($row->last_error ?? null);
+    expect(T::str($row->status ?? null))->toBe('failed')
+        ->and(str_contains($error, 'THE PIXEL ID IS WRONG'))->toBeTrue()->and(str_contains($error, 'THE TOKEN IS WRONG OR EXPIRED'))->toBeFalse();
+    // a refused parameter (HTTP 200, no event source named) is neither: it is retried
+    $x = TikTokEvents::explain(['code' => 40001, 'message' => 'Invalid value for properties.value'], 200);
+    expect($x['token_rejected'])->toBeFalse()->and(str_contains($x['error'], 'TikTok refused a parameter'))->toBeTrue()->and(str_contains($x['error'], 'PIXEL'))->toBeFalse();
+    // a rejected token still says so
+    expect(str_contains(TikTokEvents::explain(['code' => 40105, 'message' => 'Access token is incorrect'], 401)['error'], 'THE TOKEN IS WRONG OR EXPIRED'))->toBeTrue();
+});
+
+it('prints a plain FAILED line when the outbox holds refused events, and the other shop\'s state', function () {
+    expect(Artisan::call('tiktok:check'))->toBe(0);
+    $out = Artisan::output();
+    expect(str_contains($out, 'CONFIG  token: 17 chars'))->toBeTrue()->and(str_contains($out, 'pixel TESTPIXEL'))->toBeTrue()
+        ->and(str_contains($out, 'SHOP    brandfashion: off'))->toBeTrue();
+    $hadFailed = DB::table('integration_outbox')->where('channel', TikTokEvents::CHANNEL)->where('status', 'failed')->count();
+    if ($hadFailed === 0) {
+        expect(str_contains($out, 'FAILED  '))->toBeFalse();
+    }
+    $orderId = ttOrder('watchizer', ttCart('watchizer', ttPlain(1)));
+    DB::table('integration_outbox')->where('dedupe_key', 'tiktok:purchase:'.$orderId)
+        ->update(['status' => 'failed', 'processed_at' => now(), 'last_error' => 'THE PIXEL ID IS WRONG (test)']);
+    expect(Artisan::call('tiktok:check'))->toBe(0);
+    $out = Artisan::output();
+    expect(str_contains($out, 'FAILED  '.($hadFailed + 1).' event(s) were refused by TikTok and are NOT sent again'))->toBeTrue()
+        ->and(str_contains($out, 'LAST ERROR  THE PIXEL ID IS WRONG (test)'))->toBeTrue();
+});
+
+it('has the media buyer\'s pixel as Watchizer\'s built-in default, and no built-in pixel for another shop', function () {
+    $src = T::str(file_get_contents(config_path('services.php')));
+    expect(str_contains($src, "env('TIKTOK_EVENTS_PIXEL_ID') ?: 'DC5VV6RC77U0A5LSSF4G'"))->toBeTrue()
+        ->and(str_contains($src, 'DBU68E3C77U7CBT66A50'))->toBeFalse()
+        ->and(str_contains($src, "env('TIKTOK_EVENTS_BRANDFASHION_PIXEL_ID', '')"))->toBeTrue();
+});

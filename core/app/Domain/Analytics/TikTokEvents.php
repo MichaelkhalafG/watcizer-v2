@@ -19,7 +19,8 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * TikTok Events API — WATCHIZER's server-side events (2026-11-28; RUN_2026-11-17.md, 28 Nov, item 2).
+ * TikTok Events API — each shop's server-side events (2026-11-28; RUN_2026-11-17.md, 28 Nov, item 2; per shop since the
+ * Christmas release, 2026-11-29: one pixel and one token per shop, pair() below).
  *
  * ── Why server only ───────────────────────────────────────────────────────────────────────────
  * The TikTok browser pixel raised Watchizer's phone TBT from 440 to 830 ms (checkpoints/2026-11-28_tiktok), so no
@@ -47,7 +48,8 @@ use Throwable;
  *    (trimmed, lower-cased, SHA-256) at QUEUE time, so the outbox never holds a raw e-mail or phone; ip, user agent and
  *    ttclid as they came. AddToCart, ViewContent and InitiateCheckout carry no customer data: the ip, the user agent
  *    and the ttclid only (Meta's browser events have no customer data either).
- *  - WATCHIZER ONLY: an order or cart of any other storefront queues nothing. No token or no pixel: nothing is queued.
+ *  - PER SHOP: a shop's events go only to its own pixel with its own token; a shop with no complete pair queues
+ *    nothing - never another shop's pixel. Each queued event names its shop (SHOP_KEY, taken out before the send).
  *  - The test event code is applied at SEND time; a token TikTok rejects fails the row at once, naming the token.
  */
 final class TikTokEvents
@@ -80,8 +82,11 @@ final class TikTokEvents
     /** past this many TikTok rows waiting to be sent (the drain stopped, or a flood), a browser event is dropped */
     public const BROWSER_QUEUE_CAP = 5000;
 
-    /** the only storefront whose events are reported (Watchizer's pixel) */
-    public const STOREFRONT = 'watchizer';
+    /** the primary shop: its pair is the top-level token / pixel, and an order with no storefront stamped is its */
+    public const PRIMARY = 'watchizer';
+
+    /** the key a queued event carries its shop's code under; never sent to TikTok (a row without it is the primary's) */
+    public const SHOP_KEY = '_shop';
 
     /** a card order's CompletePayment before its payment is confirmed: never sent from this state */
     public const WAITING = 'waiting';
@@ -89,17 +94,69 @@ final class TikTokEvents
     /** a waiting row older than this is never sent (an unpaid order has expired long before) */
     public const WAITING_DAYS = 7;
 
+    /** Whether ANY shop has a complete pair (the drain's switch). */
     public static function enabled(): bool
     {
-        $cfg = config()->array('services.tiktok_events');
+        foreach (self::codes() as $code) {
+            if (self::pair($code) !== null) {
+                return true;
+            }
+        }
 
-        return trim(Coerce::str($cfg['token'] ?? '')) !== '' && trim(Coerce::str($cfg['pixel_id'] ?? '')) !== '';
+        return false;
     }
 
-    /** whether this storefront id is the one TikTok reports for */
+    /**
+     * The shops that can have a pair: the primary and every code under `services.tiktok_events.storefronts`.
+     *
+     * @return list<string>
+     */
+    public static function codes(): array
+    {
+        $codes = [self::PRIMARY];
+        foreach (array_keys(config()->array('services.tiktok_events.storefronts', [])) as $code) {
+            if (is_string($code) && $code !== '' && $code !== self::PRIMARY) {
+                $codes[] = $code;
+            }
+        }
+
+        return $codes;
+    }
+
+    /**
+     * ONE pixel and ONE token PER SHOP (Michael, 2026-11-29; MetaConversions::pair's rule): Watchizer's is the top-level
+     * TIKTOK_EVENTS_TOKEN / TIKTOK_EVENTS_PIXEL_ID, another shop's is `services.tiktok_events.storefronts.<code>`
+     * (TIKTOK_EVENTS_<CODE>_TOKEN / _PIXEL_ID in the core server's .env, never in the repository). A shop without a
+     * complete pair sends nothing - never another shop's.
+     *
+     * @return array{token: string, pixel_id: string}|null
+     */
+    public static function pair(string $code): ?array
+    {
+        $cfg = $code === self::PRIMARY
+            ? config()->array('services.tiktok_events')
+            : Coerce::arr(config()->array('services.tiktok_events.storefronts', [])[$code] ?? null);
+        $token = trim(Coerce::str($cfg['token'] ?? ''));
+        $pixel = trim(Coerce::str($cfg['pixel_id'] ?? ''));
+
+        return $token !== '' && $pixel !== '' ? ['token' => $token, 'pixel_id' => $pixel] : null;
+    }
+
+    /** the code of the shop with a complete pair behind this storefront id, or null: nothing is queued for it */
+    public static function shopFor(int $storefrontId): ?string
+    {
+        if ($storefrontId < 1) {
+            return null;
+        }
+        $code = Coerce::str(DB::table('storefronts')->where('id', $storefrontId)->value('code'));
+
+        return $code !== '' && self::pair($code) !== null ? $code : null;
+    }
+
+    /** whether this storefront's events are reported (its own pair is complete) */
     public static function reportsFor(int $storefrontId): bool
     {
-        return $storefrontId > 0 && Coerce::str(DB::table('storefronts')->where('id', $storefrontId)->value('code')) === self::STOREFRONT;
+        return self::shopFor($storefrontId) !== null;
     }
 
     /** TikTok's click id from the request (the storefront sends what the landing URL carried); anything else: null */
@@ -192,7 +249,8 @@ final class TikTokEvents
     public function addedToCart(Request $request, int $storefrontId, int $cartId, int $productId, ?int $variantId, string $bucket, int $before): void
     {
         try {
-            if (! self::enabled() || ! self::reportsFor($storefrontId)) {
+            $shop = self::shopFor($storefrontId);
+            if ($shop === null) {
                 return;
             }
             $q = DB::table('cart_items')->where('cart_id', $cartId)->where('product_id', $productId)->where('type_stock', $bucket)->whereNull('offer_id');
@@ -210,6 +268,7 @@ final class TikTokEvents
             $id = Str::uuid()->toString();
             $user = array_filter(['ip' => $request->ip(), 'user_agent' => self::ua($request), 'ttclid' => self::ttclid($request)], fn (?string $v): bool => $v !== null && $v !== '');
             $event = [
+                self::SHOP_KEY => $shop,
                 'event' => 'AddToCart',
                 'event_time' => now()->getTimestamp(),
                 'event_id' => 'atc-'.$id,
@@ -241,7 +300,8 @@ final class TikTokEvents
     {
         try {
             $name = $body['event'] ?? null;
-            if (! is_string($name) || ! isset(self::BROWSER_EVENTS[$name]) || ! self::enabled() || ! self::reportsFor($storefrontId)) {
+            $shop = is_string($name) && isset(self::BROWSER_EVENTS[$name]) ? self::shopFor($storefrontId) : null;
+            if (! is_string($name) || $shop === null) {
                 return false;
             }
             $lines = $name === 'ViewContent' ? [['product_id' => $body['product_id'] ?? null, 'quantity' => 1]] : $body['lines'] ?? null;
@@ -296,6 +356,7 @@ final class TikTokEvents
                 'ttclid' => is_string($ttclid) && preg_match('/^[A-Za-z0-9._\-]{8,500}$/', $ttclid) === 1 ? $ttclid : null,
             ], fn (?string $v): bool => $v !== null && $v !== '');
             $event = [
+                self::SHOP_KEY => $shop,
                 'event' => $name,
                 'event_time' => now()->getTimestamp(),
                 'event_id' => $prefix.'-'.Str::uuid()->toString(),
@@ -356,8 +417,9 @@ final class TikTokEvents
         $row = DB::table('integration_outbox')->where('id', $id)->first(['payload', 'attempts']);
         $event = $row === null ? [] : Coerce::arr(json_decode(Row::str(Row::cast($row), 'payload'), true));
         $attempts = $row === null ? 1 : Row::int(Row::cast($row), 'attempts');
-        $result = self::enabled() ? $this->send($event)
-            : ['ok' => false, 'status' => 0, 'token_rejected' => true, 'error' => 'no TikTok Events API token / pixel — not sent', 'body' => []];
+        // the row's own shop (a row queued before the events were per shop names none: the primary's)
+        $shop = Coerce::str($event[self::SHOP_KEY] ?? '') ?: self::PRIMARY;
+        $result = $this->send($event, $shop);
         if ($result['ok']) {
             DB::table('integration_outbox')->where('id', $id)->update(['status' => 'sent', 'processed_at' => now(), 'last_error' => null]);
 
@@ -382,16 +444,21 @@ final class TikTokEvents
      * @param  array<array-key, mixed>  $event
      * @return array{ok: bool, status: int, token_rejected: bool, error: ?string, body: array<array-key, mixed>}
      */
-    public function send(array $event): array
+    public function send(array $event, string $shop = self::PRIMARY): array
     {
         $cfg = config()->array('services.tiktok_events');
-        $body = ['event_source' => 'web', 'event_source_id' => trim(Coerce::str($cfg['pixel_id'] ?? '')), 'data' => [$event]];
+        $pair = self::pair($shop);
+        if ($pair === null) {
+            return ['ok' => false, 'status' => 0, 'token_rejected' => true, 'error' => "no TikTok Events API token / pixel for {$shop} — not sent", 'body' => []];
+        }
+        unset($event[self::SHOP_KEY]);
+        $body = ['event_source' => 'web', 'event_source_id' => $pair['pixel_id'], 'data' => [$event]];
         $test = trim(Coerce::str($cfg['test_event_code'] ?? ''));
         if ($test !== '') {
             $body['test_event_code'] = $test;
         }
         try {
-            $response = Http::asJson()->withHeaders(['Access-Token' => trim(Coerce::str($cfg['token'] ?? ''))])
+            $response = Http::asJson()->withHeaders(['Access-Token' => $pair['token']])
                 ->timeout(Coerce::int($cfg['timeout'] ?? 10))->post(Coerce::str($cfg['endpoint'] ?? ''), $body);
         } catch (ConnectionException $e) {
             return ['ok' => false, 'status' => 0, 'token_rejected' => false, 'error' => 'could not reach TikTok: '.$e->getMessage(), 'body' => []];
@@ -407,7 +474,9 @@ final class TikTokEvents
     }
 
     /**
-     * TikTok's answer as one sentence a person can act on — and whether it is the token.
+     * TikTok's answer as one sentence a person can act on — and whether it is the token or the pixel (`token_rejected`:
+     * the row fails at once, no retry can help). Code 40001 with HTTP 401, or naming the event source, is the PIXEL id:
+     * "No permission to operate event source id" is what TikTok answers a token that is not that pixel's (29 Nov).
      *
      * @param  array<array-key, mixed>  $json
      * @return array{token_rejected: bool, error: string, body: array<array-key, mixed>}
@@ -416,23 +485,25 @@ final class TikTokEvents
     {
         $code = Coerce::int($json['code'] ?? 0);
         $message = Coerce::str($json['message'] ?? '');
-        $tokenRejected = in_array($code, [40100, 40104, 40105], true) || $status === 401 || stripos($message, 'access token') !== false || stripos($message, 'access_token') !== false;
+        $pixelRejected = $code === 40001 && ($status === 401 || stripos($message, 'event source') !== false || stripos($message, 'event_source') !== false);
+        $tokenRejected = ! $pixelRejected && (in_array($code, [40100, 40104, 40105], true) || $status === 401 || stripos($message, 'access token') !== false || stripos($message, 'access_token') !== false);
         $what = match (true) {
-            $tokenRejected => 'THE TOKEN IS WRONG OR EXPIRED — TikTok rejected TIKTOK_EVENTS_TOKEN',
-            $code === 40001 || $code === 40002 => 'TikTok refused a parameter (or the pixel id is wrong / not this token\'s)',
+            $pixelRejected => 'THE PIXEL ID IS WRONG, OR THE TOKEN IS NOT THIS PIXEL\'S — TikTok refused the event source (the shop\'s TIKTOK_EVENTS pixel id line)',
+            $tokenRejected => 'THE TOKEN IS WRONG OR EXPIRED — TikTok rejected the shop\'s TIKTOK_EVENTS token',
+            $code === 40001 || $code === 40002 => 'TikTok refused a parameter',
             $status >= 500 => 'TikTok had a server error — retried automatically',
             default => 'TikTok did not accept the event',
         };
 
         return [
-            'token_rejected' => $tokenRejected,
+            'token_rejected' => $tokenRejected || $pixelRejected,
             'error' => sprintf('%s (HTTP %d, code %d)%s', $what, $status, $code, $message !== '' ? ': '.mb_substr($message, 0, 300) : ''),
             'body' => $json,
         ];
     }
 
     /**
-     * An order's CompletePayment, hashed — null when the order does not exist or is not Watchizer's.
+     * An order's CompletePayment, hashed — null when the order does not exist or its shop has no complete pair.
      *
      * @param  array{ip: ?string, user_agent: ?string, ttclid: ?string}  $browser
      * @return array<string, mixed>|null
@@ -446,7 +517,8 @@ final class TikTokEvents
         }
         $order = Row::cast($order);
         // an order with no storefront stamped is the primary's (MetaConversions::pairForOrder)
-        if ((Row::nstr($order, 'code') ?? self::STOREFRONT) !== self::STOREFRONT) {
+        $shop = Row::nstr($order, 'code') ?? self::PRIMARY;
+        if (self::pair($shop) === null) {
             return null;
         }
         $sf = Row::nint($order, 'storefront_id') ?? 0;
@@ -474,6 +546,7 @@ final class TikTokEvents
         $number = Row::str($order, 'order_number');
 
         return [
+            self::SHOP_KEY => $shop,
             'event' => 'CompletePayment',
             'event_time' => now()->getTimestamp(),
             'event_id' => 'purchase-'.$number,

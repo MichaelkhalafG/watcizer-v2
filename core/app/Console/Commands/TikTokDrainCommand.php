@@ -8,13 +8,13 @@ use Illuminate\Console\Command;
 /**
  * tiktok:drain — send the TikTok Events API events that are due (2026-11-28). Every minute from routes/console.php:
  * the ONLY send path (a request only queues), and the retry path for an event TikTok did not accept. Each row is
- * claimed before it is sent, so an overlapping tick can never send it twice. With no token it does nothing.
+ * claimed before it is sent, so an overlapping tick can never send it twice. With no shop set up (no token and pixel pair) it does nothing.
  */
 final class TikTokDrainCommand extends Command
 {
     protected $signature = 'tiktok:drain';
 
-    protected $description = 'Send pending TikTok Events API events (Watchizer: CompletePayment, AddToCart)';
+    protected $description = 'Send pending TikTok Events API events (every shop with a pixel and a token)';
 
     public function handle(TikTokEvents $tiktok): int
     {
