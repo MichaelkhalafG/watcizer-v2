@@ -14,6 +14,7 @@ use App\Http\Controllers\Manage\BlogController;
 use App\Http\Controllers\Manage\CampaignController;
 use App\Http\Controllers\Manage\CategoryController;
 use App\Http\Controllers\Manage\CustomerController;
+use App\Http\Controllers\Manage\GiftGuideController;
 use App\Http\Controllers\Manage\HomeController;
 use App\Http\Controllers\Manage\HomeRailController;
 use App\Http\Controllers\Manage\InventoryController;
@@ -289,6 +290,13 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
 
             // HOME RAILS (C-1 stage 4 slice C, 2026-09-29): which product rails the home page shows,
             // in what order. Same ability and scope as banners — the other half of the home page.
+            // THE GIFT GUIDE (2026-11-29): its tiles and the gift picks, per shop; the content permission, like the rails.
+            Route::get('storefronts/{storefront}/gift-guide', [GiftGuideController::class, 'index'])->name('gift_guide.index');
+            Route::get('storefronts/{storefront}/gift-guide/products', [ProductPickerController::class, 'search'])->name('gift_guide.products');
+            Route::post('storefronts/{storefront}/gift-guide/tiles', [GiftGuideController::class, 'storeTile'])->name('gift_guide.tiles.store');
+            Route::put('storefronts/{storefront}/gift-guide/tiles/{tile}', [GiftGuideController::class, 'updateTile'])->whereNumber('tile')->name('gift_guide.tiles.update');
+            Route::delete('storefronts/{storefront}/gift-guide/tiles/{tile}', [GiftGuideController::class, 'destroyTile'])->whereNumber('tile')->name('gift_guide.tiles.destroy');
+            Route::put('storefronts/{storefront}/gift-guide/picks', [GiftGuideController::class, 'picks'])->name('gift_guide.picks');
             Route::get('storefronts/{storefront}/home-rails', [HomeRailController::class, 'index'])->name('home_rails.index');
             // The custom rail's hand-picked products (2026-09-30) — the shared picker search.
             Route::get('storefronts/{storefront}/home-rails/products', [ProductPickerController::class, 'search'])->name('home_rails.products');

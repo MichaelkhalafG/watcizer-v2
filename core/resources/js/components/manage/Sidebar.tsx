@@ -28,6 +28,7 @@ import {
     Scale,
     ShoppingCart,
     Snowflake,
+    Sparkles,
     Store,
     Timer,
     Trash2,
@@ -79,6 +80,7 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
     MapPin,
     Snowflake,
     PackagePlus,
+    Sparkles,
 };
 
 function NavIcon({ name, className }: { name: string; className?: string }) {

@@ -99,6 +99,8 @@ final class MediaPruneCommand extends Command
             'storefront_payment_badges' => ['image_path'],
             // a cart add-on's picture (2026-11-29): uploaded as a `category` image, referenced only here
             'storefront_addons' => ['image_path'],
+            // a gift guide tile's picture (2026-11-29): an upload, or a catalogue photo named by its path
+            'storefront_gift_tiles' => ['image_path'],
         ],
         'legacy' => [
             'products' => ['image'],

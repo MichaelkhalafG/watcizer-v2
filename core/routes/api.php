@@ -37,6 +37,7 @@ use App\Http\Controllers\V2\RedirectController;
 use App\Http\Controllers\V2\RelatedController;
 use App\Http\Controllers\V2\ReviewController;
 use App\Http\Controllers\V2\FeedController;
+use App\Http\Controllers\V2\SeasonController;
 use App\Http\Controllers\V2\SitemapController;
 use App\Http\Controllers\V2\PickupController;
 use App\Http\Controllers\V2\WheelController;
@@ -96,6 +97,9 @@ Route::prefix('v2/{storefront}')->middleware('storefront')->where(['storefront' 
     // THE SHOPS' PAGE CACHE STAMP (2026-11-28, M3): asked by each storefront server every few seconds; a new answer drops
     // the pages it holds (CacheStampController). Three cache reads, never cached itself.
     Route::get('cache-stamp', [CacheStampController::class, 'show']);
+    // WHAT A SHOP'S SEASON LAYER DRAWS (2026-11-29): the season, its end, the first cart add-on, the gift guide's tiles
+    // and the gift picks (SeasonController). Asked by the shops' servers only while a season is on. Read only.
+    Route::get('season', [SeasonController::class, 'show']);
     // VERIFIED REVIEWS (SEO Phase 5, 2026-11-14): the products behind a review link of THIS shop, and a review saved
     // pending for the team's approval (ReviewController). Throttled per address like the old rating form (`rating`).
     Route::get('reviews/request/{token}', [ReviewController::class, 'request'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:wheel-spin');

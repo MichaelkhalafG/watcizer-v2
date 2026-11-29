@@ -195,6 +195,8 @@ it('names EVERY table the dashboard authors, in order, so adding one is a delibe
         'storefront_seasons',
         // Cart add-ons (2026-11-29): order_addons is each order's own copy of what it was charged for.
         'storefront_addons', 'storefront_addon_choices', 'order_addons',
+        // The gift guide (2026-11-29): its tiles and the team's gift picks.
+        'storefront_gift_tiles', 'storefront_gift_picks',
     ]);
 
     foreach (CoreChecksumCommand::DASHBOARD_TABLES as $table) {

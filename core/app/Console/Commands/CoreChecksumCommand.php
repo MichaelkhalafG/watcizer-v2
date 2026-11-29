@@ -272,6 +272,8 @@ final class CoreChecksumCommand extends Command
         // Cart add-ons (2026-11-29): the team's add-ons, the carts' ticks, and each order's own copy of what it was
         // charged for - dropping order_addons would turn a paid gift wrap into an unexplained delivery figure.
         'storefront_addons', 'storefront_addon_choices', 'order_addons',
+        // The gift guide (2026-11-29): its tiles and the team's gift picks.
+        'storefront_gift_tiles', 'storefront_gift_picks',
     ];
 
     /**
