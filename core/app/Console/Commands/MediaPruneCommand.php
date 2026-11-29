@@ -97,6 +97,8 @@ final class MediaPruneCommand extends Command
             // being forgotten, on the day the table was made. Without the line `media:prune --delete` would have
             // removed every badge picture the team uploaded.
             'storefront_payment_badges' => ['image_path'],
+            // a cart add-on's picture (2026-11-29): uploaded as a `category` image, referenced only here
+            'storefront_addons' => ['image_path'],
         ],
         'legacy' => [
             'products' => ['image'],

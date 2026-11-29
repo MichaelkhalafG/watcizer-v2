@@ -45,6 +45,8 @@ interface OrderRow {
     storefront_id: number | null;
     created_at: string | null;
     items: number;
+    /** The order's cart add-ons by name (gift wrapping and the like); empty for an order with none. */
+    addons: string[];
     /** The last attempt's outcome, so "paid but still pending" is visible from the list. */
     last_attempt: {
         provider: string | null;
@@ -225,6 +227,13 @@ export default function OrdersIndex({
                                 : ""}
                         </Badge>
                     ) : null}
+                    {/* The order's cart add-ons (2026-11-29): one small badge each, so the packer sees "gift
+                        wrapping" from the queue without opening the order. */}
+                    {row.addons.map((name, index) => (
+                        <Badge key={index} variant="warning" title={t("orders.addon_badge_hint", "إضافة مطلوبة مع الطلب")}>
+                            {name}
+                        </Badge>
+                    ))}
                     {/* A paid order still sitting in `pending` is the thing worth seeing early. */}
                     {row.last_attempt && !row.last_attempt.success ? (
                         <Badge

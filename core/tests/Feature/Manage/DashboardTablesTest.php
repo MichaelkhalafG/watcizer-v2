@@ -193,6 +193,8 @@ it('names EVERY table the dashboard authors, in order, so adding one is a delibe
         'core_email_campaigns', 'core_email_campaign_recipients', 'core_email_lists', 'core_email_list_rows',
         // The Christmas release (2026-11-29): each shop's season. Dropping it would switch a running season off.
         'storefront_seasons',
+        // Cart add-ons (2026-11-29): order_addons is each order's own copy of what it was charged for.
+        'storefront_addons', 'storefront_addon_choices', 'order_addons',
     ]);
 
     foreach (CoreChecksumCommand::DASHBOARD_TABLES as $table) {

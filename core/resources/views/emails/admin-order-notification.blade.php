@@ -114,6 +114,13 @@
                         <td style="font-size:13px;color:#555;padding:3px 0;">Shipping</td>
                         <td style="font-size:13px;color:#111;text-align:right;padding:3px 0;">@if($freeShipping || $shippingCost <= 0) Free @else {{ number_format($shippingCost, $moneyDecimals) }} EGP @endif</td>
                     </tr>
+                    {{-- the cart add-ons to prepare with this order (gift wrapping and the like): one line each --}}
+                    @foreach($addons as $addon)
+                    <tr>
+                        <td style="font-size:13px;font-weight:700;color:#111;padding:3px 0;">ADD-ON: {{ $addon['name']['en'] }} &middot; <span dir="rtl">{{ $addon['name']['ar'] }}</span></td>
+                        <td style="font-size:13px;color:#111;text-align:right;padding:3px 0;">+{{ number_format($addon['price'], $moneyDecimals) }} EGP</td>
+                    </tr>
+                    @endforeach
                     <tr><td colspan="2" style="border-top:1px solid rgba(0,0,0,0.1);padding-top:8px;font-size:0;line-height:0;">&nbsp;</td></tr>
                     <tr>
                         <td style="font-size:16px;font-weight:700;color:#111;padding:3px 0;">Grand Total</td>

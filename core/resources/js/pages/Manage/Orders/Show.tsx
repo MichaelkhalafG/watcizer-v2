@@ -18,7 +18,7 @@ import {
 import ManageLayout from "@/layouts/ManageLayout";
 import type { SharedProps } from "@/types";
 import { Ltr, Name, Num } from "@/components/ui/bidi";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { methodLabel, providerLabel } from "@/lib/labels";
 import { ColourChip, type StoredColour } from "@/components/manage/ColourChip";
 import { PickupPanel, type PickupInfo } from "@/components/manage/PickupPanel";
@@ -213,6 +213,9 @@ interface Props {
         /** A MONEY promotion's amount (OrderTotals); free shipping is shown on the shipping line instead. */
         promotion: string;
         free_shipping: boolean;
+        /** The order's cart add-ons as charged (gift wrapping and the like): each its own line, inside the total. */
+        addons: { name_ar: string; name_en: string; price: string }[];
+        addons_total: string;
     };
     items: Item[];
     /** The product behind each line, keyed by product id — see `App\Domain\Orders\ProductPeek`. */
@@ -485,6 +488,7 @@ export default function OrderShow({
     abilities,
 }: Props) {
     const t = useT();
+    const locale = useLocale();
     const { errors } = usePage<SharedProps>().props;
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
@@ -708,6 +712,32 @@ export default function OrderShow({
                 ) : null}
                 {errors.cancel ? (
                     <Alert tone="error">{errors.cancel}</Alert>
+                ) : null}
+
+                {/* THE ORDER'S CART ADD-ONS, FIRST AND LOUD (2026-11-29). The team does not print a slip: whoever
+                    packs this order reads this page, so what must go in the box beside the products (gift
+                    wrapping, and whatever the team adds later) is the first thing on it, not a line in the
+                    totals alone. Absent on an order with none. */}
+                {totals.addons.length > 0 ? (
+                    <div
+                        className="rounded-lg border-2 border-amber-500 bg-amber-50 p-4 text-amber-950"
+                        role="note"
+                        data-testid="order-addons"
+                    >
+                        <p className="text-xs font-semibold uppercase tracking-wide">
+                            {t("orders.addons_heading", "إضافات مطلوبة مع هذا الطلب")}
+                        </p>
+                        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+                            {totals.addons.map((addon, index) => (
+                                <li key={index} className="text-lg font-bold">
+                                    {locale === "en" ? addon.name_en : addon.name_ar}
+                                    <span className="ms-2 text-sm font-normal">
+                                        <Num>+{addon.price}</Num>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
                 ) : null}
 
                 {pickup !== null ? (
@@ -1043,6 +1073,12 @@ export default function OrderShow({
                                     <Num>{totals.shipping}</Num>
                                 </Line>
                             )}
+                            {/* each cart add-on is its own line, under delivery (2026-11-29) */}
+                            {totals.addons.map((addon, index) => (
+                                <Line key={index} label={locale === "en" ? addon.name_en : addon.name_ar}>
+                                    <Num>+{addon.price}</Num>
+                                </Line>
+                            ))}
                             {Number(totals.unexplained) === 0 ? null : (
                                 <Line
                                     label={t(

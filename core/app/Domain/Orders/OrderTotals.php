@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Addons\CartAddons;
 use App\Domain\Promotions\PromotionDiscounts;
 use App\Transform\Row;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  *
  * ── The block, and its invariant ─────────────────────────────────────────────────────────────
  *
- *     list − saleDiscount − promotion + shipping = total          (tested for every shape)
+ *     list − saleDiscount − promotion + shipping + addons = total          (tested for every shape)
  *
  *  • list          what the PAID lines cost at list price (a variant's price delta included);
  *                  gift lines (`is_reward`) are shown as gifts, never counted here
@@ -34,6 +35,9 @@ use Illuminate\Support\Facades\DB;
  *                  delivery price AS the amount, and "+100 shipping, −100 promotion" helps nobody
  *  • shipping      what delivery was actually CHARGED: the order's stored total minus the goods.
  *                  Never re-read from the city's current price, which may have changed since
+ *  • addons        the order's cart add-ons (gift wrapping and the like, 2026-11-29): each a fee line of its own,
+ *                  read from `order_addons` - the name and price as they were when the order was placed. They are
+ *                  inside the stored total, so the delivery figure is what is left after them too
  *  • total         `orders.total_price_for_order`, the one money column the order stores
  *
  * `expectedShipping` (the city's price today, or 0 when the order had free shipping) is kept for
@@ -44,6 +48,7 @@ final readonly class OrderTotals
 {
     /**
      * @param  array<int, float>  $lineList  each PAID line's list total, by `order_items.id` — what the e-mail strikes through
+     * @param  list<array{name: array{en: string, ar: string}, price: float}>  $addons  the order's cart add-ons, as charged
      */
     public function __construct(
         public float $list,
@@ -55,6 +60,8 @@ final readonly class OrderTotals
         public ?float $expectedShipping,
         public float $total,
         public array $lineList = [],
+        public array $addons = [],
+        public float $addonsTotal = 0.0,
     ) {}
 
     /** What the paid lines were charged — list minus the sale saving. */
@@ -116,6 +123,10 @@ final readonly class OrderTotals
         $list = round($list, 2);
         $paid = round($paid, 2);
 
+        // the cart add-ons this order was charged for: inside the stored total, and never delivery
+        $addons = CartAddons::forOrder($orderId);
+        $addonsTotal = CartAddons::total($addons);
+
         $discount = PromotionDiscounts::forOrder($orderId);
         $promoFreeShipping = $discount !== null && $discount['free_shipping'];
         // free over the storefront's threshold (FreeShipping, 2026-10-29): the order stores the threshold that waived it
@@ -139,10 +150,12 @@ final readonly class OrderTotals
             promotion: $promotion,
             promotionName: $promotion > 0.0 && $discount !== null ? $discount['rule_name'] : null,
             freeShipping: $freeShipping,
-            shipping: round($total - ($paid - $promotion), 2),
+            shipping: round($total - ($paid - $promotion) - $addonsTotal, 2),
             expectedShipping: $expected,
             total: $total,
             lineList: $lineList,
+            addons: $addons,
+            addonsTotal: $addonsTotal,
         );
     }
 }

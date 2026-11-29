@@ -63,7 +63,7 @@
     {{-- Totals --}}
     <tr><td style="padding:18px 32px;">
         <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-            {{-- The column ADDS UP: Subtotal (list) − Discount − Promotion + Shipping = Total.
+            {{-- The column ADDS UP: Subtotal (list) − Discount − Promotion + Shipping + each add-on = Total.
                  Every figure comes from OrderTotals, the same answer the dashboard shows. --}}
             <tr>
                 <td style="font-size:13px;color:rgba(0,0,0,0.55);padding:4px 0;">Subtotal &middot; المجموع قبل الخصم</td>
@@ -85,6 +85,13 @@
                 <td style="font-size:13px;color:rgba(0,0,0,0.55);padding:4px 0;">@if(!empty($pickup)) Pickup at store &middot; استلام من الفرع @else Shipping{{ $cityEn ? ' · ' . $cityEn : '' }} &middot; الشحن @endif</td>
                 <td style="font-size:13px;color:#111;text-align:right;padding:4px 0;">@if($freeShipping || $shippingCost <= 0) Free &middot; مجاني @else {{ number_format($shippingCost, $moneyDecimals) }} EGP @endif</td>
             </tr>
+            {{-- the cart add-ons the order was charged for (gift wrapping and the like): one line each, under delivery --}}
+            @foreach($addons as $addon)
+            <tr>
+                <td style="font-size:13px;color:rgba(0,0,0,0.55);padding:4px 0;">{{ $addon['name']['en'] }} &middot; <span dir="rtl">{{ $addon['name']['ar'] }}</span></td>
+                <td style="font-size:13px;color:#111;text-align:right;padding:4px 0;">+{{ number_format($addon['price'], $moneyDecimals) }} EGP</td>
+            </tr>
+            @endforeach
             <tr><td colspan="2" style="border-top:1px solid rgba(0,0,0,0.08);padding-top:10px;font-size:0;line-height:0;">&nbsp;</td></tr>
             <tr>
                 <td style="font-size:16px;font-weight:700;color:#111;padding:4px 0;">Total &middot; الإجمالي</td>

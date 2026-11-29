@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\V2;
 
+use App\Domain\Addons\CartAddons;
 use App\Domain\Analytics\TikTokEvents;
 use App\Http\Controllers\Controller;
 use App\Storefront\StorefrontCart;
@@ -103,6 +104,26 @@ class CartController extends Controller
         $cart = $carts->find($userId, $token);
         if ($cart === null || ! $carts->remove($cart, $item)) {
             return $this->refuse('not_found', $userId === null ? $token : null);
+        }
+
+        return $this->respond($carts->payload($cart, self::coupon($request), $userId, self::phone($request), self::pickup($request)), $userId === null ? $token : null);
+    }
+
+    /**
+     * `PUT /api/v2/{storefront}/cart/addons/{addon}` (2026-11-29): tick or untick one cart add-on, body `{on: bool}`.
+     * Only on a cart that has a line (`cart_empty` otherwise) and only an add-on that is active on this shop
+     * (`addon_unavailable`). Answers the cart, as every cart write does.
+     */
+    public function addon(Request $request, StorefrontCart $carts, int $addon): JsonResponse
+    {
+        $data = Validator::make($request->all(), ['on' => 'required|boolean'])->validate();
+        [$userId, $token] = $this->identity($request);
+        $cart = $carts->find($userId, $token);
+        if ($cart === null || $carts->lines($cart) === []) {
+            return $this->refuse('cart_empty', $userId === null ? $token : null);
+        }
+        if (! CartAddons::choose(Row::int($cart, 'storefront_id'), Row::int($cart, 'id'), $addon, filter_var($data['on'] ?? false, FILTER_VALIDATE_BOOLEAN))) {
+            return $this->refuse('addon_unavailable', $userId === null ? $token : null);
         }
 
         return $this->respond($carts->payload($cart, self::coupon($request), $userId, self::phone($request), self::pickup($request)), $userId === null ? $token : null);

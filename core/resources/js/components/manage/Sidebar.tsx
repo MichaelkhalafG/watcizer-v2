@@ -22,6 +22,7 @@ import {
     Megaphone,
     Newspaper,
     Package,
+    PackagePlus,
     Rows3,
     Ruler,
     Scale,
@@ -77,6 +78,7 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
     Disc3,
     MapPin,
     Snowflake,
+    PackagePlus,
 };
 
 function NavIcon({ name, className }: { name: string; className?: string }) {

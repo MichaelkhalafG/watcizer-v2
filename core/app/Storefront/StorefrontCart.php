@@ -2,6 +2,7 @@
 
 namespace App\Storefront;
 
+use App\Domain\Addons\CartAddons;
 use App\Domain\Campaigns\CampaignPrices;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Promotions\CartLine;
@@ -204,13 +205,20 @@ final class StorefrontCart
     {
         $id = Row::int($cart, 'id');
         DB::table('cart_items')->where('cart_id', $id)->delete();
+        CartAddons::forgetCart($id);            // the cart's ticked add-ons go with it (2026-11-29)
         DB::table('carts')->where('id', $id)->where('storefront_id', $this->ctx->id())->delete();
     }
 
     /** Remove one line, by its id, inside this cart only. */
     public function remove(stdClass $cart, int $itemId): bool
     {
-        return DB::table('cart_items')->where('id', $itemId)->where('cart_id', Row::int($cart, 'id'))->delete() > 0;
+        $removed = DB::table('cart_items')->where('id', $itemId)->where('cart_id', Row::int($cart, 'id'))->delete() > 0;
+        if ($removed) {
+            // the last line gone: an empty cart keeps no add-on ticked (2026-11-29)
+            CartAddons::forgetIfEmpty(Row::int($cart, 'id'));
+        }
+
+        return $removed;
     }
 
     /**
@@ -314,14 +322,21 @@ final class StorefrontCart
      * unit price and line total re-resolved NOW, the stock of its bucket, and `problem` when it cannot be bought
      * as it stands; the subtotal counts the buyable lines only.
      *
-     * @return array{id: int|null, items: list<array<string, mixed>>, totals: array{count: int, subtotal: float, currency: string, shipping: array{free_over: float|null, free: bool, remaining: float|null}}}
+     * CART ADD-ONS (2026-11-29, CartAddons): `addons` lists the shop's active add-ons with whether this cart ticked each
+     * (so the page draws one checkbox row each, and the product page knows gift wrapping exists and its real price);
+     * `totals.addons` is what the ticked ones add to the order - counted only while the cart has a buyable line, never
+     * part of `subtotal` (free shipping and promotions are decided on the goods).
+     *
+     * @return array{id: int|null, items: list<array<string, mixed>>, addons: list<array<string, mixed>>, totals: array<string, mixed>}
      */
     public function payload(?stdClass $cart, ?string $coupon = null, ?int $userId = null, ?string $phone = null, bool $pickup = false): array
     {
         $currency = $this->cards->currency();
         if ($cart === null) {
-            return ['id' => null, 'items' => [], 'totals' => ['count' => 0, 'subtotal' => 0.0, 'currency' => $currency, 'shipping' => FreeShipping::summaryFor($this->freeOver(), 0.0),
-                'promotion' => $this->promotionPreview([], [], 0.0, $coupon, $userId, $phone, $pickup)]];
+            return ['id' => null, 'items' => [], 'addons' => CartAddons::forCart($this->ctx->id(), null),
+                'totals' => ['count' => 0, 'subtotal' => 0.0, 'currency' => $currency, 'shipping' => FreeShipping::summaryFor($this->freeOver(), 0.0),
+                    'addons' => ['lines' => [], 'total' => 0.0],
+                    'promotion' => $this->promotionPreview([], [], 0.0, $coupon, $userId, $phone, $pickup)]];
         }
         $rows = [];
         foreach (DB::table('cart_items')->where('cart_id', Row::int($cart, 'id'))->whereNull('offer_id')->orderBy('id')
@@ -396,14 +411,26 @@ final class StorefrontCart
             ];
         }
 
+        // the shop's active add-ons and this cart's ticks; charged only while the cart has something to buy
+        $addons = CartAddons::forCart($this->ctx->id(), Row::int($cart, 'id'));
+        $addonLines = [];
+        foreach ($count > 0 ? $addons : [] as $addon) {
+            if ($addon['chosen']) {
+                $addonLines[] = ['id' => $addon['id'], 'name' => $addon['name'], 'price' => $addon['price']];
+            }
+        }
+
         return [
             'id' => Row::int($cart, 'id'),
             'items' => $items,
+            'addons' => $addons,
             // Offer rows are not items here (v2 cannot price one), but their COUNT is reported so the cart can
             // say so. Silence would mean a shopper sees a total that does not include something they added.
             'blocked' => $this->offerLines($cart),
             // `shipping`: the storefront's free-shipping threshold, whether THIS cart ships free, how much more it needs
             'totals' => ['count' => $count, 'subtotal' => round($subtotal, 2), 'currency' => $currency, 'shipping' => FreeShipping::summaryFor($this->freeOver(), round($subtotal, 2)),
+                // `addons`: each ticked add-on as its own fee line, and their sum - added to the total AFTER any discount
+                'addons' => ['lines' => $addonLines, 'total' => CartAddons::total($addonLines)],
                 // `promotion`: what core would take off these lines today (M1u) — the page SHOWS it; the checkout recomputes it
                 'promotion' => $this->promotionPreview($promoLines, $promoItemIds, round($subtotal, 2), $coupon, $userId, $phone, $pickup)],
         ];

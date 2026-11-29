@@ -61,6 +61,8 @@ final class CartsPruneCommand extends Command
         while (($ids = $this->idleIds($cutoff, self::BATCH)) !== []) {
             DB::transaction(function () use ($ids, &$carts, &$lines): void {
                 $lines += DB::table('cart_items')->whereIn('cart_id', $ids)->delete();
+                // the carts' ticked add-ons go with them (2026-11-29, CartAddons)
+                DB::table('storefront_addon_choices')->whereIn('cart_id', $ids)->delete();
                 $carts += DB::table('carts')->whereIn('id', $ids)->whereNull('user_id')->delete();
             });
         }

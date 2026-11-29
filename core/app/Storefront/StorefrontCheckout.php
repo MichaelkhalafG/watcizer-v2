@@ -3,6 +3,7 @@
 namespace App\Storefront;
 
 use App\Compat\CompatCart;
+use App\Domain\Addons\CartAddons;
 use App\Compat\CompatCheckout;
 use App\Domain\Analytics\MetaConversions;
 use App\Domain\Analytics\TikTokEvents;
@@ -168,6 +169,14 @@ final class StorefrontCheckout
             $subtotal += $lineTotal;
         }
         $subtotal = round($subtotal, 2);
+        /*
+         * CART ADD-ONS (2026-11-29, CartAddons): the ones this cart ticked that are active on this shop NOW, at
+         * today's prices, read from the cart's own rows - never from the body. Each is a fee line of its own: not in
+         * `$subtotal` (free shipping and every promotion are decided on the goods), and added to the total AFTER the
+         * discount, so a code can take the goods and the delivery to zero and never the add-ons.
+         */
+        $addons = CartAddons::chosen($storefrontId, Row::int($cart, 'id'));
+        $addonTotal = CartAddons::total($addons);
 
         $outer = DB::transactionLevel();
         DB::beginTransaction();
@@ -183,7 +192,8 @@ final class StorefrontCheckout
             $freeOver = FreeShipping::threshold($storefrontId);
             $waived = $pickupPlan === null && FreeShipping::applies($freeOver, $subtotal);
             $shipping = $pickupPlan !== null || $waived || $addressId === null ? 0.0 : $this->shippingCost($addressId);
-            $serverTotal = round($subtotal + $shipping, 2);
+            $goodsTotal = round($subtotal + $shipping, 2);
+            $serverTotal = round($goodsTotal + $addonTotal, 2);
             if (abs($clientTotal - $serverTotal) > 0.01) {
                 self::unwindTo($outer);
 
@@ -206,7 +216,8 @@ final class StorefrontCheckout
                     'messages' => $promotion->coupon['messages'] ?? CouponStatus::messages(CouponStatus::INVALID)]];
             }
             if ($promotion->discount > 0.0) {
-                $serverTotal = round(max(0.0, $serverTotal - $promotion->discount), 2);
+                // the discount comes off the goods and the delivery only; the add-ons are added back whole
+                $serverTotal = round(max(0.0, $goodsTotal - $promotion->discount) + $addonTotal, 2);
             }
 
             // THE order writer, unchanged, with the path's storefront.
@@ -230,6 +241,8 @@ final class StorefrontCheckout
                     $pickupPlan['phone'], $pickupPlan['pay_at_store']);
             }
             PromotionDiscounts::record($orderId, $promotion);
+            // the order's own copy of each add-on (name and price as they are now): what every screen and e-mail reads
+            CartAddons::record($orderId, $addons);
             if ($waived) {
                 // the order says WHY its delivery was free, so OrderTotals shows "free", not an unexplained gap
                 DB::table('orders')->where('id', $orderId)->update(['free_shipping_over' => $freeOver]);
@@ -263,6 +276,8 @@ final class StorefrontCheckout
             'total' => $order === null ? $serverTotal : (float) Row::money($order, 'total_price_for_order'),
             'payment_method' => $paymentMethod,
             'fulfilment' => $pickupPlan !== null ? 'pickup' : 'delivery',
+            // each add-on the order was charged for, for the confirmation page (already inside `total`)
+            'addons' => array_map(fn (array $a): array => ['name' => $a['name'], 'price' => $a['price']], $addons),
         ];
         if ($pickupPlan !== null) {
             // what the confirmation shows: the store, the code, the ready window, how it is paid

@@ -7,6 +7,7 @@ use App\Http\Controllers\Compat\UnsubscribeController;
 use App\Http\Controllers\Feeds\GoogleFeedController;
 use App\Http\Controllers\Feeds\MetaFeedController;
 use App\Http\Controllers\Manage\ActivityController;
+use App\Http\Controllers\Manage\AddonController;
 use App\Http\Controllers\Manage\Auth\LoginController;
 use App\Http\Controllers\Manage\BannerController;
 use App\Http\Controllers\Manage\BlogController;
@@ -596,6 +597,12 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
             EnsureStorefrontScope::with(Role::MANAGE_STOREFRONTS),
         ])->group(function (): void {
             Route::get('storefronts/{storefront}/pickup', [PickupController::class, 'index'])->name('pickup.index');
+            // CART ADD-ONS (2026-11-29): what the cart offers for a fixed price, once per order (gift wrapping first).
+            // The team's page, administrators only (a price is money), scoped to the shop like its neighbours here.
+            Route::get('storefronts/{storefront}/addons', [AddonController::class, 'index'])->name('addons.index');
+            Route::post('storefronts/{storefront}/addons', [AddonController::class, 'store'])->name('addons.store');
+            Route::put('storefronts/{storefront}/addons/{addon}', [AddonController::class, 'update'])->whereNumber('addon')->name('addons.update');
+            Route::delete('storefronts/{storefront}/addons/{addon}', [AddonController::class, 'destroy'])->whereNumber('addon')->name('addons.destroy');
             Route::post('storefronts/{storefront}/pickup/switch', [PickupController::class, 'toggle'])->name('pickup.switch');
             Route::put('storefronts/{storefront}/pickup/terms', [PickupController::class, 'terms'])->name('pickup.terms');
             Route::put('storefronts/{storefront}/pickup/stores', [PickupController::class, 'stores'])->name('pickup.stores');

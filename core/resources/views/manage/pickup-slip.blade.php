@@ -77,6 +77,14 @@
                 <td class="num">{{ $item['total'] }}</td>
             </tr>
         @endforeach
+        {{-- the order's cart add-ons (gift wrapping and the like, 2026-11-29): listed with the items --}}
+        @foreach($totals['addons'] as $addon)
+            <tr>
+                <td><bdi>{{ $addon['name_ar'] }}</bdi> · <bdi>{{ $addon['name_en'] }}</bdi></td>
+                <td class="num">1</td>
+                <td class="num">{{ $addon['price'] }}</td>
+            </tr>
+        @endforeach
         </tbody>
     </table>
 

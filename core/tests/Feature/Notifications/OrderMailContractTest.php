@@ -202,7 +202,9 @@ it('hands the templates every key they can read', function () {
     // reads as free, and every figure shares one decimals setting so the column adds up. And
     // 2026-10-13 (W2): the storefront's wordmark image. And 2026-11-14 (click & collect): a pickup order's store, code and
     // window (null for a delivery), and how long it is held. And 2026-11-25: the shop's support e-mail, the footer's contact line.
-    $added = ['promotion', 'promotionName', 'freeShipping', 'moneyDecimals', 'wordmarkUrl', 'storefrontId', 'pickup', 'pickupHoldHours', 'pickupCollectBy', 'shopUrl', 'supportEmail'];
+    $added = ['promotion', 'promotionName', 'freeShipping', 'moneyDecimals', 'wordmarkUrl', 'storefrontId', 'pickup', 'pickupHoldHours', 'pickupCollectBy', 'shopUrl', 'supportEmail',
+        // 2026-11-29: the order's cart add-ons as charged (gift wrapping and the like), one line each under delivery
+        'addons'];
     expect(OrderEmailData::keys())->toEqualCanonicalizing([...$legacyKeys, ...$added]);
 });
 

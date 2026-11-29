@@ -211,6 +211,9 @@ it('has no NULL branch left in the payment callback, and knows every v2 write ro
     // (as CartStorefrontTest does for carts and CheckoutTest for orders), and only then be added here.
     $writes = Routes::writeUris('api/v2');
     expect($writes)->toBe([
+        // a cart add-on ticked or unticked (2026-11-29): only an add-on of the PATH's storefront on a cart of that storefront,
+        // proved in CartAddonsTest › "shows a shop's active add-ons" (another shop's add-on is refused, nothing written)
+        'api/v2/{storefront}/cart/addons/{addon}',
         'api/v2/{storefront}/cart/items',
         'api/v2/{storefront}/cart/items/{item}',
         // the abandoned-cart e-mail's button (2026-11-25): reads a reminder of the PATH's storefront only and writes nothing,

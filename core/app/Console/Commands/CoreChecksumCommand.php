@@ -269,6 +269,9 @@ final class CoreChecksumCommand extends Command
          * it would switch a running season off on switch night.
          */
         'storefront_seasons',
+        // Cart add-ons (2026-11-29): the team's add-ons, the carts' ticks, and each order's own copy of what it was
+        // charged for - dropping order_addons would turn a paid gift wrap into an unexplained delivery figure.
+        'storefront_addons', 'storefront_addon_choices', 'order_addons',
     ];
 
     /**

@@ -23,6 +23,7 @@ use Tests\Support\StorefrontMailboxFixture;
 use Tests\Support\T;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withoutMiddleware;
@@ -239,3 +240,27 @@ it('keeps each shop to its own carts: a checkout e-mail and a cart link through 
     postJson(Shops::api('brandfashion').'/api/v2/brandfashion/cart/restore', ['r' => $reminder, 's' => CartReminders::restoreSignature($reminder)])->assertNotFound();
     postJson(Shops::api('watchizer').'/api/v2/watchizer/cart/restore', ['r' => $reminder, 's' => CartReminders::restoreSignature($reminder)])->assertOk();
 });
+
+it('still reminds, and still restores, a cart that has a cart add-on ticked (2026-11-29): the tick is left as it is', function () {
+    $email = crEmail();
+    $cart = crGuestCart($email, 60, 0);
+    $addon = (int) DB::table('storefront_addons')->insertGetId(['storefront_id' => 1, 'name_en' => 'Gift wrapping', 'name_ar' => 'تغليف الهدايا', 'price' => '60.00',
+        'is_active' => 1, 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('storefront_addon_choices')->insert(['cart_id' => $cart, 'addon_id' => $addon, 'created_at' => now()]);
+
+    expect(crDue())->toContain($cart);
+    CartReminders::run(app(BulkMailer::class));
+    app(BulkMailer::class)->drain(50);
+    Mail::assertSent(CartReminderMail::class, fn (CartReminderMail $m): bool => $m->hasTo($email) && str_contains($m->render(), 'You left something in your cart'));
+    expect(DB::table('core_cart_reminders')->where('cart_id', $cart)->value('status'))->toBe('sent');
+
+    $reminder = T::int(DB::table('core_cart_reminders')->where('cart_id', $cart)->value('id'));
+    $token = T::str(DB::table('carts')->where('id', $cart)->value('guest_token'));
+    $api = Shops::api('watchizer');
+    postJson($api.'/api/v2/watchizer/cart/restore', ['r' => $reminder, 's' => CartReminders::restoreSignature($reminder)])->assertOk()->assertJsonPath('data.guest_token', $token);
+    // the restored cart is the same cart: its tick is still there and still counted
+    $data = getJson($api.'/api/v2/watchizer/cart', ['X-Guest-Token' => $token])->assertOk()->json('data');
+    expect(data_get($data, 'addons.0.chosen'))->toBeTrue()->and(T::float(data_get($data, 'totals.addons.total')))->toBe(60.0)
+        ->and(DB::table('storefront_addon_choices')->where('cart_id', $cart)->count())->toBe(1);
+});
+

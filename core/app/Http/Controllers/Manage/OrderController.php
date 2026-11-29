@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Manage;
 use App\Domain\Access\Preferences;
 use App\Domain\Access\Role;
 use App\Domain\Access\Roles;
+use App\Domain\Addons\CartAddons;
 use App\Domain\Inventory\Actor;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Notifications\OrderMailer;
@@ -204,6 +205,9 @@ final class OrderController
                 'storefront_id' => Row::nint($row, 'storefront_id'),
                 'created_at' => Row::nstr($row, 'created_at'),
                 'items' => Coerce::int($extras['items'][$id] ?? null),
+                // the order's cart add-ons by name (gift wrapping and the like, 2026-11-29): a badge on the row, so
+                // whoever packs the order sees it from the list. Empty for an order with none.
+                'addons' => $extras['addons'][$id] ?? [],
                 // The last attempt's outcome, so a "paid but pending" order is visible
                 // from the list rather than only from the detail.
                 'last_attempt' => $extras['attempts'][$id] ?? null,
@@ -909,7 +913,7 @@ final class OrderController
      * Per-page extras, read once for the page's ids (AGENTS §2.24).
      *
      * @param  list<object>  $rows
-     * @return array{items: array<int, int>, attempts: array<int, array<string, mixed>>, customers: array<int, OrderCustomer>}
+     * @return array{items: array<int, int>, attempts: array<int, array<string, mixed>>, customers: array<int, OrderCustomer>, addons: array<int, list<string>>}
      */
     private static function pageExtras(array $rows): array
     {
@@ -918,7 +922,7 @@ final class OrderController
             $ids[] = Row::int(Row::cast($raw), 'id');
         }
         if ($ids === []) {
-            return ['items' => [], 'attempts' => [], 'customers' => []];
+            return ['items' => [], 'attempts' => [], 'customers' => [], 'addons' => []];
         }
 
         $items = [];
@@ -954,7 +958,14 @@ final class OrderController
 
         // Who each order's customer is, from the ONE definition (OrderCustomer) — for a guest and
         // for a registered buyer alike, in one query for the page.
-        return ['items' => $items, 'attempts' => $attempts, 'customers' => OrderCustomer::forOrders($ids)];
+        // Each order's cart add-ons, named in the operator's language (one query for the page).
+        $locale = app()->getLocale() === 'en' ? 'en' : 'ar';
+        $addons = [];
+        foreach (CartAddons::forOrders($ids) as $orderId => $lines) {
+            $addons[$orderId] = array_map(fn (array $line): string => $line['name'][$locale], $lines);
+        }
+
+        return ['items' => $items, 'attempts' => $attempts, 'customers' => OrderCustomer::forOrders($ids), 'addons' => $addons];
     }
 
     /**
@@ -1227,7 +1238,7 @@ final class OrderController
         $totals = OrderTotals::of(Row::int(Row::cast($orderRow), 'id'));
         if ($totals === null) {
             return ['items' => '0.00', 'shipping' => null, 'total' => '0.00', 'unexplained' => '0.00',
-                'shipping_is_current' => false, 'promotion' => '0.00', 'free_shipping' => false];
+                'shipping_is_current' => false, 'promotion' => '0.00', 'free_shipping' => false, 'addons' => [], 'addons_total' => '0.00'];
         }
 
         $money = fn (float $v): string => number_format($v, 2, '.', '');
@@ -1243,6 +1254,10 @@ final class OrderController
             'shipping_is_current' => $totals->expectedShipping !== null && ! $totals->freeShipping,
             'promotion' => $money($totals->promotion),
             'free_shipping' => $totals->freeShipping,
+            // the order's cart add-ons as charged (2026-11-29): each its own line, both names (the screen highlights
+            // them at the top of the order and lists them under delivery; the pickup slip lists them too)
+            'addons' => array_map(fn (array $a): array => ['name_ar' => $a['name']['ar'], 'name_en' => $a['name']['en'], 'price' => $money($a['price'])], $totals->addons),
+            'addons_total' => $money($totals->addonsTotal),
         ];
     }
 

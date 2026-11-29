@@ -128,6 +128,8 @@ final class OrderEmailData
             'promotionName' => $totals?->promotionName,
             'freeShipping' => $totals !== null && $totals->freeShipping,
             'shippingCost' => $totals === null ? 0.0 : $totals->shipping,
+            // the order's cart add-ons as charged (2026-11-29): one line each under delivery; [] when it has none
+            'addons' => $totals === null ? [] : $totals->addons,
             'total' => $totals === null ? (float) Row::money($order, 'total_price_for_order') : $totals->total,
             // Whole pounds when every figure is whole, else two decimals for ALL of them: rounding
             // each line on its own could make a correct column add up one pound out.
@@ -177,7 +179,7 @@ final class OrderEmailData
             'addressLine', 'cityEn', 'cityAr',
             // 2026-11-14 (click & collect): a pickup order's store, code and ready window (null for a delivery), and the hold
             'pickup', 'pickupHoldHours', 'pickupCollectBy', 'shopUrl',
-            'items', 'subtotal', 'discount', 'promotion', 'promotionName', 'freeShipping', 'shippingCost', 'total', 'moneyDecimals', 'note',
+            'items', 'subtotal', 'discount', 'promotion', 'promotionName', 'freeShipping', 'shippingCost', 'addons', 'total', 'moneyDecimals', 'note',
             'paymentEn', 'paymentAr', 'paymentStatus',
             'brandName', 'copyright', 'whatsappUrl', 'trackUrl', 'dashboardUrl',
             // W2 (2026-10-13): the storefront's wordmark image, on its own asset host.
@@ -193,7 +195,7 @@ final class OrderEmailData
 
     private static function moneyDecimals(OrderTotals $t): int
     {
-        foreach ([$t->list, $t->saleDiscount, $t->promotion, $t->shipping, $t->total] as $v) {
+        foreach ([$t->list, $t->saleDiscount, $t->promotion, $t->shipping, $t->addonsTotal, $t->total, ...array_map(fn (array $a): float => $a['price'], $t->addons)] as $v) {
             if (abs($v - round($v)) > 0.001) {
                 return 2;
             }
