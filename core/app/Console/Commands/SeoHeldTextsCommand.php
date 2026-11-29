@@ -75,14 +75,44 @@ final class SeoHeldTextsCommand extends Command
     /** @var list<string> */
     private const ALL_COLUMNS = ['intro', 'description', 'meta_description', 'gate_status', 'gate_report', 'gate_checked_at', 'updated_by', 'created_at', 'updated_at'];
 
-    protected $signature = 'seo:held-texts {--apply : write (default: a dry run)} {--undo : put every backed-up row back}';
+    /**
+     * THE RUNS (2026-11-29). Each has its own backup table, so one release's undo never reaches another's rows:
+     *   20261128  the links and the three pages, as deployed on 29 Nov (the default: nothing about it changes);
+     *   20261129  the three Watchizer watch pages again. Production's gate held them on 29 Nov: each linked
+     *             /subtypes/dress, a page Watchizer does not have (it answers 308 to /subtypes/classic-watch). Their copy
+     *             files now link /subtypes/classic-watch; this run loads them by the same rule (only where neither
+     *             language passed, only when both pass now). No link correction: /subtypes/dress is a real page on
+     *             Brand Fashion, so it is never replaced across the page texts.
+     *
+     * (PHP keeps a numeric string key as an int: the option is looked up the same way.)
+     *
+     * @var array<int, array{backup: string, links: array<string, string>, pages: list<array{0: string, 1: string, 2: string}>}>
+     */
+    public const RUNS = [
+        '20261128' => ['backup' => self::BACKUP, 'links' => self::LINKS, 'pages' => self::PAGES],
+        '20261129' => ['backup' => 'bk_seo_texts_20261129', 'links' => [], 'pages' => self::PAGES],
+    ];
+
+    private string $backupTable = self::BACKUP;
+
+    /** @var array<string, string> */
+    private array $links = self::LINKS;
+
+    /** @var list<array{0: string, 1: string, 2: string}> */
+    private array $pagesList = self::PAGES;
+
+    protected $signature = 'seo:held-texts {--apply : write (default: a dry run)} {--undo : put every backed-up row back} {--run=20261128 : which run (20261128, or 20261129: the three held Watchizer pages, their own backup)}';
 
     protected $description = 'Item 6: our dead links out of the page texts, and the held pages loaded where both languages pass; dry run unless --apply';
 
     /** The backup table's CREATE, public so a test can make it on another connection first (Tests\Support\SideDdl). */
-    public static function backupDdl(): string
+    public static function backupDdl(string $table = self::BACKUP): string
     {
-        return 'CREATE TABLE IF NOT EXISTS '.self::BACKUP.' (row_key VARCHAR(240) NOT NULL PRIMARY KEY, row_id BIGINT UNSIGNED NULL,'
+        if (preg_match('/^bk_seo_texts_[0-9]{8}$/', $table) !== 1) {
+            throw new \InvalidArgumentException('not a backup table of this step: '.$table);
+        }
+
+        return 'CREATE TABLE IF NOT EXISTS '.$table.' (row_key VARCHAR(240) NOT NULL PRIMARY KEY, row_id BIGINT UNSIGNED NULL,'
             .' storefront_id BIGINT UNSIGNED NOT NULL, subject_type VARCHAR(16) NOT NULL, subject_key VARCHAR(191) NOT NULL, locale CHAR(2) NOT NULL,'
             .' step VARCHAR(8) NOT NULL, intro TEXT NULL, description TEXT NULL, meta_description VARCHAR(320) NULL, gate_status VARCHAR(8) NULL,'
             .' gate_report TEXT NULL, gate_checked_at TIMESTAMP NULL, updated_by BIGINT UNSIGNED NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,'
@@ -96,12 +126,13 @@ final class SeoHeldTextsCommand extends Command
     }
 
     /** the text with our dead addresses replaced (the /ar form too); an address that only begins like one is left alone */
-    public static function fixLinks(?string $text): ?string
+    /** @param  array<string, string>|null  $links  the run's dead addresses (null: the 28 Nov run's) */
+    public static function fixLinks(?string $text, ?array $links = null): ?string
     {
         if ($text === null) {
             return null;
         }
-        foreach (self::LINKS as $from => $to) {
+        foreach ($links ?? self::LINKS as $from => $to) {
             $text = (string) preg_replace('#\]\((/ar)?'.preg_quote($from, '#').'([)?\#/])#', ']($1'.$to.'$2', $text);
         }
 
@@ -110,6 +141,13 @@ final class SeoHeldTextsCommand extends Command
 
     public function handle(QualityGate $gate, StorefrontCache $cache): int
     {
+        $run = self::RUNS[Coerce::str($this->option('run'))] ?? null;
+        if ($run === null) {
+            $this->error('--run must be one of: '.implode(', ', array_keys(self::RUNS)));
+
+            return self::INVALID;
+        }
+        [$this->backupTable, $this->links, $this->pagesList] = [$run['backup'], $run['links'], $run['pages']];
         if ((bool) $this->option('undo')) {
             return $this->undo($cache);
         }
@@ -134,8 +172,8 @@ final class SeoHeldTextsCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! DB::getSchemaBuilder()->hasTable(self::BACKUP)) {
-            DB::statement(self::backupDdl());
+        if (! DB::getSchemaBuilder()->hasTable($this->backupTable)) {
+            DB::statement(self::backupDdl($this->backupTable));
         }
         $changed = 0;
         $moved = 0;
@@ -212,8 +250,11 @@ final class SeoHeldTextsCommand extends Command
      */
     private function linkRows(): array
     {
+        if ($this->links === []) {
+            return [];                                  // a run with no link to correct (an empty OR group would match every row)
+        }
         $q = DB::table(SeoTexts::TABLE)->where(function (Builder $w): void {
-            foreach (array_keys(self::LINKS) as $from) {
+            foreach (array_keys($this->links) as $from) {
                 foreach (self::TEXT_COLUMNS as $col) {
                     $w->orWhere($col, 'like', '%'.$from.'%');
                 }
@@ -226,9 +267,9 @@ final class SeoHeldTextsCommand extends Command
             $found = [];
             foreach (self::TEXT_COLUMNS as $col) {
                 $old = Row::nstr($r, $col);
-                $fixed = self::fixLinks($old);
+                $fixed = self::fixLinks($old, $this->links);
                 $new[$col] = $fixed;
-                foreach (array_keys(self::LINKS) as $from) {
+                foreach (array_keys($this->links) as $from) {
                     if ($old !== null && $fixed !== $old && str_contains($old, $from)) {
                         $found[$from] = true;
                     }
@@ -254,7 +295,7 @@ final class SeoHeldTextsCommand extends Command
     {
         $dir = database_path('seeders/content/seo/phase2');
         $out = [];
-        foreach (self::PAGES as [$shop, $type, $key]) {
+        foreach ($this->pagesList as [$shop, $type, $key]) {
             $id = $shop.'-'.$type.'-'.str_replace('/', '+', $key);
             $files = ['en' => "{$dir}/{$id}.en.md", 'ar' => "{$dir}/{$id}.ar.md"];
             if (! is_file($files['en']) || ! is_file($files['ar'])) {
@@ -325,7 +366,7 @@ final class SeoHeldTextsCommand extends Command
         $bad = 0;
         foreach (DB::table(SeoTexts::TABLE)->orderBy('id')->get(['storefront_id', 'subject_type', 'subject_key', 'locale', 'intro', 'description']) as $raw) {
             $r = Row::cast($raw);
-            $text = (self::fixLinks(Row::nstr($r, 'intro')) ?? '').' '.(self::fixLinks(Row::nstr($r, 'description')) ?? '');
+            $text = (self::fixLinks(Row::nstr($r, 'intro'), $this->links) ?? '').' '.(self::fixLinks(Row::nstr($r, 'description'), $this->links) ?? '');
             preg_match_all('#\]\((?:/ar)?/(category|subtypes)/([^)?\#/\s]+)#u', $text, $m, PREG_SET_ORDER);
             foreach ($m as $hit) {
                 $sf = Row::int($r, 'storefront_id');
@@ -345,7 +386,7 @@ final class SeoHeldTextsCommand extends Command
         foreach (self::ALL_COLUMNS as $col) {
             $values[$col] = Row::nstr($row, $col);
         }
-        DB::table(self::BACKUP)->insertOrIgnore([
+        DB::table($this->backupTable)->insertOrIgnore([
             'row_key' => self::rowKey(Row::int($row, 'storefront_id'), Row::str($row, 'subject_type'), Row::str($row, 'subject_key'), Row::str($row, 'locale')),
             'row_id' => Row::int($row, 'id'), 'storefront_id' => Row::int($row, 'storefront_id'), 'subject_type' => Row::str($row, 'subject_type'),
             'subject_key' => Row::str($row, 'subject_key'), 'locale' => Row::str($row, 'locale'), 'step' => $step,
@@ -357,7 +398,7 @@ final class SeoHeldTextsCommand extends Command
     /** @param  array<string, mixed>  $written */
     private function backupAbsent(int $sf, string $type, string $key, string $locale, array $written): void
     {
-        DB::table(self::BACKUP)->insertOrIgnore([
+        DB::table($this->backupTable)->insertOrIgnore([
             'row_key' => self::rowKey($sf, $type, $key, $locale), 'row_id' => null, 'storefront_id' => $sf, 'subject_type' => $type,
             'subject_key' => $key, 'locale' => $locale, 'step' => 'page',
             'written_sha' => self::textSha(Coerce::nstr($written['intro'] ?? null), Coerce::nstr($written['description'] ?? null), Coerce::nstr($written['meta_description'] ?? null)),
@@ -384,7 +425,7 @@ final class SeoHeldTextsCommand extends Command
 
     private function undo(StorefrontCache $cache): int
     {
-        if (! DB::getSchemaBuilder()->hasTable(self::BACKUP)) {
+        if (! DB::getSchemaBuilder()->hasTable($this->backupTable)) {
             $this->line('NOTHING TO UNDO: no backup table.');
 
             return self::SUCCESS;
@@ -392,7 +433,7 @@ final class SeoHeldTextsCommand extends Command
         $restored = 0;
         $kept = [];
         $shops = [];
-        foreach (DB::table(self::BACKUP)->orderBy('row_key')->get() as $raw) {
+        foreach (DB::table($this->backupTable)->orderBy('row_key')->get() as $raw) {
             $b = Row::cast($raw);
             $sf = Row::int($b, 'storefront_id');
             $where = ['storefront_id' => $sf, 'subject_type' => Row::str($b, 'subject_type'), 'subject_key' => Row::str($b, 'subject_key'), 'locale' => Row::str($b, 'locale')];
@@ -427,10 +468,10 @@ final class SeoHeldTextsCommand extends Command
             $cache->flush(Coerce::int($sf));
         }
         if ($kept === []) {
-            DB::table(self::BACKUP)->delete();
+            DB::table($this->backupTable)->delete();
             // a DROP commits an open transaction (MariaDB): inside one (a test) the emptied table stays
             if (DB::transactionLevel() === 0) {
-                DB::statement('DROP TABLE IF EXISTS '.self::BACKUP);
+                DB::statement(self::dropDdl($this->backupTable));
             }
             $this->line("UNDONE: {$restored} row(s) back to every column they had; the backup is dropped.");
 
@@ -439,6 +480,15 @@ final class SeoHeldTextsCommand extends Command
         $this->line(sprintf('UNDONE: %d row(s) back; %d left as the team set them since (the backup is kept): %s', $restored, count($kept), implode('; ', array_slice($kept, 0, 50))));
 
         return self::SUCCESS;
+    }
+
+    private static function dropDdl(string $table): string
+    {
+        if (preg_match('/^bk_seo_texts_[0-9]{8}$/', $table) !== 1) {
+            throw new \InvalidArgumentException('not a backup table of this step: '.$table);
+        }
+
+        return 'DROP TABLE IF EXISTS '.$table;
     }
 
     private static function rowKey(int $sf, string $type, string $key, string $locale): string

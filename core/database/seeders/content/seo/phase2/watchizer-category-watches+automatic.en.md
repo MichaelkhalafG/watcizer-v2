@@ -46,7 +46,7 @@ An automatic needs a service every 4 to 5 years: the movement is cleaned, oiled 
 
 ## Choosing your first automatic
 
-If you want to see the mechanism, choose a Hugo Boss Principle skeleton or a Fossil with an open dial. If you want a robust everyday diver, choose a Sea Explorer. If budget comes first, an Alba Active gives you a genuine mechanical movement at the friendliest price. The [chronograph page](/subtypes/chronograph) and the [dress watches page](/subtypes/dress) show other styles if you want to compare.
+If you want to see the mechanism, choose a Hugo Boss Principle skeleton or a Fossil with an open dial. If you want a robust everyday diver, choose a Sea Explorer. If budget comes first, an Alba Active gives you a genuine mechanical movement at the friendliest price. The [chronograph page](/subtypes/chronograph) and the [dress watches page](/subtypes/classic-watch) show other styles if you want to compare.
 
 ## Ordering an automatic
 

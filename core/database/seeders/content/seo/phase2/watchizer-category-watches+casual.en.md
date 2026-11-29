@@ -46,7 +46,7 @@ A casual watch is the easiest gift to get right because it suits almost everyone
 
 ## Building a small collection
 
-Many customers start with one casual watch and add a second for contrast: a steel model for weekdays and a leather or colourful one for weekends. The [dress watches page](/subtypes/dress) adds a slimmer option for formal evenings, and the [sport watches page](/subtypes/sport) a tougher one for the gym and the beach.
+Many customers start with one casual watch and add a second for contrast: a steel model for weekdays and a leather or colourful one for weekends. The [dress watches page](/subtypes/classic-watch) adds a slimmer option for formal evenings, and the [sport watches page](/subtypes/sport) a tougher one for the gym and the beach.
 
 ## Matching a casual watch to your style
 

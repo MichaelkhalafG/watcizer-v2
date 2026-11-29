@@ -6,7 +6,7 @@ This page lists every watch Watchizer sells, so it is the widest view of the sho
 
 ## Shopping by style
 
-The collection is split into styles, each with its own page. [Chronograph](/subtypes/chronograph) watches are the largest group, with stopwatch counters on the dial. [Casual](/subtypes/casual) pieces are the everyday watches with clean dials. [Dress](/subtypes/dress) watches are slimmer and quieter, made for shirts and suits. [Sport](/subtypes/sport) models are sturdier, and the [automatic](/subtypes/automatic) page gathers the mechanical watches that wind themselves as you move. Starting from a style is the quickest way to cut a long list down to a few candidates.
+The collection is split into styles, each with its own page. [Chronograph](/subtypes/chronograph) watches are the largest group, with stopwatch counters on the dial. [Casual](/subtypes/casual) pieces are the everyday watches with clean dials. [Dress](/subtypes/classic-watch) watches are slimmer and quieter, made for shirts and suits. [Sport](/subtypes/sport) models are sturdier, and the [automatic](/subtypes/automatic) page gathers the mechanical watches that wind themselves as you move. Starting from a style is the quickest way to cut a long list down to a few candidates.
 
 ## The brands on this page
 

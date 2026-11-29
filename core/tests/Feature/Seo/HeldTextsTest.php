@@ -12,10 +12,25 @@ use Tests\Support\T;
  * where both languages pass. The four passes of the data step, its guards, and the copy files themselves.
  */
 
+const HELD_RUN_29 = 'bk_seo_texts_20261129';
+
 beforeEach(function () {
+    SideDdl::run(SeoHeldTextsCommand::backupDdl(HELD_RUN_29));
     SideDdl::run(SeoHeldTextsCommand::backupDdl(), freshSnapshot: true);
     DB::table(SeoHeldTextsCommand::BACKUP)->delete();
+    DB::table(HELD_RUN_29)->delete();
 });
+
+/**
+ * Production's Watchizer has no /subtypes/dress since the team renamed it (it answers 308 to /subtypes/classic-watch,
+ * 29 Nov); the three copy files link the new address. This copy still has the old slug: the test gives it production's.
+ */
+function heldRenameDress(): void
+{
+    if (! DB::table('storefront_categories')->where('storefront_id', 1)->where('slug', 'classic-watch')->exists()) {
+        DB::table('storefront_categories')->where('storefront_id', 1)->where('slug', 'dress')->update(['slug' => 'classic-watch']);
+    }
+}
 
 $rows = fn (): array => DB::table(SeoTexts::TABLE)->orderBy('id')->get()->map(fn ($r): array => (array) $r)->all();
 
@@ -106,6 +121,7 @@ it('never overwrites a page a language of which passed the gate already', functi
 });
 
 it('loads a held page from its copy files when both languages pass, and its undo gives back every column', function () use ($rows) {
+    heldRenameDress();
     // casual alone: the other two pages are out of this test
     DB::table(SeoTexts::TABLE)->where('storefront_id', 1)->where('subject_type', 'category')->whereIn('subject_key', ['watches', 'watches/automatic'])
         ->update(['gate_status' => SeoTexts::PASSED]);
@@ -132,4 +148,49 @@ it('loads a held page from its copy files when both languages pass, and its undo
     expect(Artisan::call('seo:held-texts', ['--undo' => true]))->toBe(0);
     expect(Artisan::output())->toContain('UNDONE: 2 row(s) back to every column they had');
     expect($rows())->toBe($before);
+});
+
+it('loads the three held Watchizer pages in the 29 Nov run only once their dress link is a page the shop has, into its own backup', function () use ($rows) {
+    foreach (glob(database_path('seeders/content/seo/phase2/watchizer-category-watches{,+casual,+automatic}.{en,ar}.md'), GLOB_BRACE) ?: [] as $file) {
+        $text = (string) file_get_contents($file);
+        expect(str_contains($text, '](/subtypes/dress)'))->toBeFalse()->and(substr_count($text, '](/subtypes/classic-watch)'))->toBe(1);
+    }
+    $where = fn () => DB::table(SeoTexts::TABLE)->where('storefront_id', 1)->where('subject_type', 'category')->whereIn('subject_key', ['watches', 'watches/casual', 'watches/automatic']);
+    $where()->update(['intro' => null, 'description' => 'An old short text.', 'gate_status' => SeoTexts::HELD, 'gate_report' => '["too short"]', 'updated_at' => '2026-11-17 09:00:00']);
+    expect($where()->count())->toBe(6);
+    $classic = DB::table('storefront_categories')->where('storefront_id', 1)->where('slug', 'classic-watch')->exists();
+    if (! $classic) {
+        // the shop has no such page: the gate holds all three, nothing would be written
+        expect(Artisan::call('seo:held-texts', ['--run' => '20261129']))->toBe(0);
+        $out = Artisan::output();
+        expect(substr_count($out, 'SKIP (the gate holds'))->toBe(3)->and(str_contains($out, 'NOTHING TO DO'))->toBeTrue();
+    }
+    heldRenameDress();
+    $before = $rows();
+
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261129']))->toBe(0);
+    expect(str_contains(Artisan::output(), 'DRY RUN: 0 row(s) would get their links corrected and 3 page(s) would be loaded'))->toBeTrue();
+    expect($rows())->toBe($before);
+
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261129', '--apply' => true]))->toBe(0);
+    expect(str_contains(Artisan::output(), 'APPLIED: 0 row(s) with their links corrected, 3 page(s) loaded (both languages); 0 left as found'))->toBeTrue();
+    foreach ($where()->get() as $r) {
+        expect(T::str($r->gate_status ?? null))->toBe(SeoTexts::PASSED)->and(str_contains(T::str($r->description ?? null), '/subtypes/classic-watch)'))->toBeTrue();
+    }
+    // its own backup: the 28 Nov run's table is untouched, so that release's undo cannot reach these rows
+    expect(DB::table(HELD_RUN_29)->count())->toBe(6)->and(DB::table(SeoHeldTextsCommand::BACKUP)->count())->toBe(0);
+
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261129', '--apply' => true]))->toBe(0);
+    expect(str_contains(Artisan::output(), 'NOTHING TO DO'))->toBeTrue();
+    expect(Artisan::call('seo:held-texts', ['--undo' => true]))->toBe(0);          // the OTHER run's undo: nothing of this one
+    expect($where()->where('gate_status', SeoTexts::PASSED)->count())->toBe(6);
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261129', '--undo' => true]))->toBe(0);
+    expect(str_contains(Artisan::output(), 'UNDONE: 6 row(s) back to every column they had'))->toBeTrue();
+    expect($rows())->toBe($before);
+});
+
+it('refuses a run it does not know, and never corrects /subtypes/dress across the page texts', function () {
+    expect(Artisan::call('seo:held-texts', ['--run' => '20270101']))->toBe(2);
+    expect(SeoHeldTextsCommand::RUNS['20261129']['links'])->toBe([])
+        ->and(SeoHeldTextsCommand::fixLinks('[d](/subtypes/dress)', SeoHeldTextsCommand::RUNS['20261129']['links']))->toBe('[d](/subtypes/dress)');
 });
