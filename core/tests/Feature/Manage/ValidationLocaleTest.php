@@ -81,7 +81,7 @@ it('refuses an Arabic operator in Arabic, through a real request', function () {
      * operator's locale set, because that is the only thing that proves the wiring — a lang file
      * nothing resolves against would pass both tests above and change nothing on screen.
      */
-    $admin = Staff::admin();
+    $admin = Staff::developer();
     Preferences::setLocale($admin, 'ar');
     actingAs($admin);
 
@@ -100,7 +100,7 @@ it('refuses an Arabic operator in Arabic, through a real request', function () {
 
 it('refuses an English operator in English', function () {
     // The other direction, so the fix cannot have simply pinned everything to Arabic.
-    $admin = Staff::admin();
+    $admin = Staff::developer();
     Preferences::setLocale($admin, 'en');
     actingAs($admin);
 

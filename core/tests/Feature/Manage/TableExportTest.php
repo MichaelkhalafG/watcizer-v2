@@ -43,7 +43,8 @@ function csvLines(string $body): array
     return $lines;
 }
 
-beforeEach(fn () => actingAs(Staff::admin()));
+// the developer: every administrator ability, and the storefronts list among the screens (its alone since 2026-11-29)
+beforeEach(fn () => actingAs(Staff::developer()));
 
 it('exports the CURRENT VIEW, not the whole table', function () {
     $base = '/manage/storefronts/1/products';

@@ -14,7 +14,7 @@ use function Pest\Laravel\actingAs;
  */
 
 it('lists storefronts through the table contract', function () {
-    actingAs(Staff::admin())->get('/manage/storefronts')
+    actingAs(Staff::developer())->get('/manage/storefronts')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Manage/Storefronts/Index')
@@ -30,24 +30,24 @@ it('lists storefronts through the table contract', function () {
 });
 
 it('decodes the locales JSON column for the client', function () {
-    actingAs(Staff::admin())->get('/manage/storefronts')->assertInertia(fn (AssertableInertia $page) => $page
+    actingAs(Staff::developer())->get('/manage/storefronts')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('table.data.0.locales', ['ar', 'en'])
         ->where('table.data.0.default_locale', 'en'));
 });
 
 it('filters and searches server-side', function () {
-    actingAs(Staff::admin())->get('/manage/storefronts?filters[is_active]=0')
+    actingAs(Staff::developer())->get('/manage/storefronts?filters[is_active]=0')
         ->assertInertia(fn (AssertableInertia $page) => $page->has('table.data', 0));
 
-    actingAs(Staff::admin())->get('/manage/storefronts?q=watchizer')
+    actingAs(Staff::developer())->get('/manage/storefronts?q=watchizer')
         ->assertInertia(fn (AssertableInertia $page) => $page->has('table.data', 1));
 
-    actingAs(Staff::admin())->get('/manage/storefronts?q=no-such-store')
+    actingAs(Staff::developer())->get('/manage/storefronts?q=no-such-store')
         ->assertInertia(fn (AssertableInertia $page) => $page->has('table.data', 0));
 });
 
 it('serves the edit form with the row it is editing', function () {
-    actingAs(Staff::admin())->get('/manage/storefronts/1/edit')
+    actingAs(Staff::developer())->get('/manage/storefronts/1/edit')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Manage/Storefronts/Edit')
@@ -57,7 +57,7 @@ it('serves the edit form with the row it is editing', function () {
 });
 
 it('saves a change and flashes a status the shell renders', function () {
-    actingAs(Staff::admin())->put('/manage/storefronts/1', [
+    actingAs(Staff::developer())->put('/manage/storefronts/1', [
         'name' => 'Watchizer Egypt',
         'domain' => 'watchizereg.com',
         'locales' => ['ar', 'en'],
@@ -74,7 +74,7 @@ it('saves a change and flashes a status the shell renders', function () {
 });
 
 it('refuses a default locale that is not one of the enabled locales', function () {
-    actingAs(Staff::admin())->put('/manage/storefronts/1', [
+    actingAs(Staff::developer())->put('/manage/storefronts/1', [
         'name' => 'Watchizer',
         'domain' => 'watchizereg.com',    // §4.1 (2026-10-13): a blank domain is refused up front — the shop would have no API host
         'locales' => ['ar'],
@@ -89,10 +89,10 @@ it('refuses a default locale that is not one of the enabled locales', function (
 });
 
 it('validates the rest of the form', function () {
-    actingAs(Staff::admin())->put('/manage/storefronts/1', [])
+    actingAs(Staff::developer())->put('/manage/storefronts/1', [])
         ->assertSessionHasErrors(['name', 'locales', 'default_locale', 'currency', 'is_active', 'money_rewards']);
 
-    actingAs(Staff::admin())->put('/manage/storefronts/1', [
+    actingAs(Staff::developer())->put('/manage/storefronts/1', [
         'name' => 'X',
         'locales' => ['de'],
         'default_locale' => 'de',
@@ -105,7 +105,7 @@ it('validates the rest of the form', function () {
 it('never lets the form rename the storefront code', function () {
     // `code` is identity: it appears in /api/v2/{storefront}/…, in every cache key and in the
     // transform's deterministic-id guard. The form must ignore it even when a request sends one.
-    actingAs(Staff::admin())->put('/manage/storefronts/1', [
+    actingAs(Staff::developer())->put('/manage/storefronts/1', [
         'code' => 'hijacked',
         'name' => 'Watchizer',
         'domain' => 'watchizereg.com',    // §4.1 (2026-10-13): a blank domain is refused up front — the shop would have no API host
@@ -173,13 +173,13 @@ it('turns the money-reward switch on and off, and the engine follows immediately
     // It starts OFF: absent settings mean off, which is the state every storefront is in today.
     expect(PromotionRules::moneyRewardsEnabled(1))->toBeFalse();
 
-    actingAs(Staff::admin())->put('/manage/storefronts/1', storefrontPayload(true))
+    actingAs(Staff::developer())->put('/manage/storefronts/1', storefrontPayload(true))
         ->assertRedirect('/manage/storefronts');
 
     expect(PromotionRules::moneyRewardsEnabled(1))->toBeTrue()
         ->and(PromotionRules::isRewardAvailableOn('percent_discount', 1))->toBeTrue();
 
-    actingAs(Staff::admin())->put('/manage/storefronts/1', storefrontPayload(false))
+    actingAs(Staff::developer())->put('/manage/storefronts/1', storefrontPayload(false))
         ->assertRedirect('/manage/storefronts');
 
     expect(PromotionRules::moneyRewardsEnabled(1))->toBeFalse()
@@ -196,7 +196,7 @@ it('writes the switch as a real boolean, not the string "true"', function () {
      * the SCREEN can never produce that shape, which is the half that would otherwise be a
      * silent mismatch between the writer and the reader.
      */
-    actingAs(Staff::admin())->put('/manage/storefronts/1', storefrontPayload(true));
+    actingAs(Staff::developer())->put('/manage/storefronts/1', storefrontPayload(true));
 
     $promotions = storefrontPromotionSettings();
 
@@ -210,7 +210,7 @@ it('keeps every other key in settings when the switch is written', function () {
         'settings' => json_encode(['theme' => 'dark', 'promotions' => ['something_else' => 7]], JSON_THROW_ON_ERROR),
     ]);
 
-    actingAs(Staff::admin())->put('/manage/storefronts/1', storefrontPayload(true));
+    actingAs(Staff::developer())->put('/manage/storefronts/1', storefrontPayload(true));
 
     $settings = storefrontSettings();
     $promotions = storefrontPromotionSettings();
@@ -221,7 +221,7 @@ it('keeps every other key in settings when the switch is written', function () {
 });
 
 it('shows the switch on the edit form', function () {
-    actingAs(Staff::admin())->get('/manage/storefronts/1/edit')
+    actingAs(Staff::developer())->get('/manage/storefronts/1/edit')
         ->assertInertia(fn (AssertableInertia $page) => $page->where('storefront.money_rewards', false));
 });
 
@@ -244,7 +244,7 @@ it('records the settings change, and never copies the settings blob into the log
      * `default_locale` changes the language it opens in. One admin-only form, and no trace of any
      * of it — so "the shop was down on Friday" and "prices showed in dollars" had no author.
      */
-    $admin = Staff::admin();
+    $admin = Staff::developer();
     actingAs($admin);
 
     // Something else's key, already in the bag — the reason the blob itself is not snapshotted.

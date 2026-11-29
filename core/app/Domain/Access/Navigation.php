@@ -167,7 +167,8 @@ final class Navigation
                 'key' => 'settings',
                 'label' => ManageText::t('nav.settings', 'الإعدادات'),
                 'items' => [
-                    self::item('storefronts', ManageText::t('common.storefronts', 'المتاجر'), 'Store', Role::MANAGE_STOREFRONTS, route: 'manage.storefronts.index'),
+                    // developer only since 2026-11-29 (Role::DEVELOPER_ONLY): an administrator has no such item
+                    self::item('storefronts', ManageText::t('common.storefronts', 'المتاجر'), 'Store', Role::MANAGE_STOREFRONT_SETUP, route: 'manage.storefronts.index'),
                     self::item('users', ManageText::t('users.title', 'المستخدمون والصلاحيات'), 'Users', Role::MANAGE_USERS, route: 'manage.users.index'),
                     // Who changed what (wave 4D). Beside the users screen because it answers the
                     // question that screen raises: these people can change things — what did they?
@@ -175,7 +176,8 @@ final class Navigation
                     // Payments ARE per-storefront — "which account takes this money" is a
                     // per-storefront question — so this link carries the segment like the catalog
                     // ones do, and the scope middleware checks the grant behind it.
-                    self::item('payments', ManageText::t('payments.title', 'وسائل الدفع'), 'CreditCard', Role::MANAGE_PAYMENTS, route: 'manage.payments.index', params: ['storefront' => $storefrontId]),
+                    // Developer only since 2026-11-29, like the Storefronts page.
+                    self::item('payments', ManageText::t('payments.title', 'وسائل الدفع'), 'CreditCard', Role::MANAGE_PAYMENT_SETUP, route: 'manage.payments.index', params: ['storefront' => $storefrontId]),
                     // "Pick up in store" (click & collect, 2026-11-14): the switch, the terms and the stores of this storefront.
                     self::item('pickup', ManageText::t('pickup.title', 'الاستلام من الفرع'), 'MapPin', Role::MANAGE_STOREFRONTS, route: 'manage.pickup.index', params: ['storefront' => $storefrontId]),
                     // The weekly "new picks for you" e-mail: pause, audience, runs (2026-10-01).

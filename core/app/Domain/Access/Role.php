@@ -36,6 +36,23 @@ enum Role: string
      */
     case MediaPruner = 'media_pruner';
 
+    /*
+     * THE DEVELOPER (the Christmas release, 2026-11-29; Michael only).
+     *
+     * Everything an administrator holds, plus the three abilities of {@see self::DEVELOPER_ONLY}: the Seasons page, the
+     * Storefronts page and the Payment methods page. Those three were an administrator's (the last two) until this
+     * release; they are the shop's wiring, and a wrong value there takes a shop or its payments down.
+     *
+     * NEVER granted or removed from the dashboard: the users screen offers and accepts only admin and data-entry
+     * (UserRoleController), and refuses to remove a developer grant. The one door is the server's shell,
+     *
+     *     php artisan manage:role grant <email> developer
+     *
+     * which needs no developer to exist first, so nobody can be locked out. Always on every storefront: a scoped
+     * developer grant is refused (Roles::assign).
+     */
+    case Developer = 'developer';
+
     /**
      * Everything an ADMINISTRATOR holds. `Abilities::register()` short-circuits `Gate::before` on
      * exactly this list, so adding an ability here hands it to every admin — which is right for
@@ -72,6 +89,17 @@ enum Role: string
      */
     public const RESTRICTED = [
         self::MANAGE_MEDIA_PRUNE,
+        ...self::DEVELOPER_ONLY,
+    ];
+
+    /**
+     * What ONLY the developer role holds (2026-11-29). In {@see self::RESTRICTED}, so `Gate::before` never hands them
+     * to an administrator: an admin's request to one of these routes is answered 403 and the sidebar has no item.
+     */
+    public const DEVELOPER_ONLY = [
+        self::MANAGE_SEASONS,
+        self::MANAGE_STOREFRONT_SETUP,
+        self::MANAGE_PAYMENT_SETUP,
     ];
 
     /** Every ability that exists, restricted ones included. Used to register the gates. */
@@ -158,13 +186,32 @@ enum Role: string
 
     public const MANAGE_INVENTORY = 'manage-inventory';           // stock adjustments THROUGH InventoryService (4C)
 
-    public const MANAGE_STOREFRONTS = 'manage-storefronts';       // storefront rows and settings
+    /**
+     * A shop's own day-to-day configuration: pick up in store, the weekly e-mail, the e-mail campaigns. An
+     * administrator's. Since 2026-11-29 it no longer opens the Storefronts page itself (the row, the domain, the
+     * identity, the mailbox: {@see self::MANAGE_STOREFRONT_SETUP}); the free-shipping threshold, the one field of that
+     * page the team changes with its offers, moved to the Shipping prices page under {@see self::MANAGE_SHIPPING}.
+     */
+    public const MANAGE_STOREFRONTS = 'manage-storefronts';
+
+    /** THE STOREFRONTS PAGE (list, settings form): developer only since 2026-11-29. */
+    public const MANAGE_STOREFRONT_SETUP = 'manage-storefront-setup';
+
+    /** THE SEASONS PAGE (the active season of each shop and its dates): developer only, new on 2026-11-29. */
+    public const MANAGE_SEASONS = 'manage-seasons';
 
     public const MANAGE_USERS = 'manage-users';                   // role grants (4A: manage:role command, 4C: screen)
 
     public const MANAGE_SETTINGS = 'manage-settings';             // application settings
 
-    public const MANAGE_PAYMENTS = 'manage-payments';             // providers and methods (4D, §3.9)
+    /**
+     * MONEY WORK ON ORDERS: clearing a payment finding and the settlement export. An administrator's. Since
+     * 2026-11-29 it no longer opens the Payment methods page ({@see self::MANAGE_PAYMENT_SETUP}).
+     */
+    public const MANAGE_PAYMENTS = 'manage-payments';
+
+    /** THE PAYMENT METHODS PAGE (providers, methods, their order, the badges): developer only since 2026-11-29. */
+    public const MANAGE_PAYMENT_SETUP = 'manage-payment-setup';
 
     /*
      * Promotions (4D, §3.16.6). ADMIN ONLY, and deliberately not given to data-entry: a promotion
@@ -229,6 +276,8 @@ enum Role: string
              * On its own it opens the prune screen and nothing else.
              */
             self::MediaPruner => [self::MANAGE_MEDIA_PRUNE],
+            // every administrator ability and the three of its own; NOT the media prune, which stays granted by name
+            self::Developer => [...self::ABILITIES, ...self::DEVELOPER_ONLY],
             self::DataEntry => [
                 self::VIEW_DASHBOARD,
                 self::MANAGE_CATALOG,
@@ -279,6 +328,7 @@ enum Role: string
             // `media_pruner` shares `media.title` with the screen it opens: identical Arabic, and
             // two keys for one phrase is two English strings waiting to disagree.
             self::MediaPruner => ManageText::t('media.title', 'تنظيف الوسائط', [], $locale),
+            self::Developer => ManageText::t('users.role_developer', 'المطوّر', [], $locale),
         };
     }
 

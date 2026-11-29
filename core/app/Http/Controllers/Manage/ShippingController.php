@@ -3,8 +3,13 @@
 namespace App\Http\Controllers\Manage;
 
 use App\Domain\Access\Role;
+use App\Domain\Access\Roles;
 use App\Domain\Activity\ActivityLog;
+use App\Domain\Shipping\FreeShipping;
 use App\Domain\Shipping\ShippingCities;
+use App\Models\Storefront\Storefront;
+use App\Models\User;
+use App\Storefront\StorefrontCache;
 use App\Support\Coerce;
 use App\Support\FullReplace;
 use App\Support\ManageText;
@@ -65,6 +70,9 @@ final class ShippingController
 
         return Inertia::render('Manage/Shipping/Index', [
             'cities' => $rows,
+            // FREE SHIPPING OVER A THRESHOLD, per shop (FreeShipping). Here since 2026-11-29: the Storefronts page, where
+            // it was, is the developer's, and this is the one field of it the team changes with its offers.
+            'free_shipping' => self::freeShippingRows($request),
             'abilities' => [
                 // The button asks for the same ability the route enforces, so the screen cannot
                 // offer an action the server will refuse.
@@ -77,6 +85,66 @@ final class ShippingController
              */
             'notice' => ManageText::t('shipping.reads_four_fields', 'المتجر يقرأ من هذه الشاشة أربع قيم فقط: المعرّف، الاسم بالعربية، الاسم بالإنجليزية، وسعر الشحن. لا يوجد تفعيل/تعطيل ولا ترتيب ولا مناطق.'),
         ]);
+    }
+
+    /**
+     * Save one shop's free-shipping threshold (administrators: `manage-shipping`, scoped to the shop by the route). An
+     * empty field or 0 switches it off. Written through FreeShipping::withThreshold, the same writer the Storefronts
+     * page uses, so every other setting of the shop is kept; the shop sees it at once (forgetStorefront).
+     */
+    public function freeOver(Request $request, Storefront $storefront, StorefrontCache $cache): RedirectResponse
+    {
+        $data = Coerce::arr($request->validate([
+            'free_shipping_over' => ['present', 'nullable', 'numeric', 'min:0', 'max:10000000'],
+        ]));
+        $id = (int) $storefront->id;
+        $before = FreeShipping::threshold($id);
+
+        $settings = [];
+        foreach (is_array($storefront->settings) ? $storefront->settings : [] as $key => $value) {
+            $settings[(string) $key] = $value;
+        }
+        $storefront->settings = FreeShipping::withThreshold($settings, $data['free_shipping_over'] ?? null);
+        $storefront->save();
+        $cache->forgetStorefront($id, (string) $storefront->code);
+
+        $after = FreeShipping::threshold($id);
+        if ($after !== $before) {
+            ActivityLog::record(
+                'storefronts',
+                $id,
+                ActivityLog::UPDATED,
+                ['free_shipping_over' => $before === null ? 'off' : number_format($before, 2, '.', '')],
+                ['free_shipping_over' => $after === null ? 'off' : number_format($after, 2, '.', '')],
+                label: $storefront->name,
+                storefrontId: $id,
+            );
+        }
+
+        return back()->with('status', ManageText::t('shipping.free_over_saved', 'تم حفظ حد الشحن المجاني لمتجر :name.', ['name' => $storefront->name]));
+    }
+
+    /**
+     * The active shops with their threshold; `editable` only where this operator's `manage-shipping` reaches the shop.
+     *
+     * @return list<array{id: int, name: string, over: float|null, editable: bool}>
+     */
+    private static function freeShippingRows(Request $request): array
+    {
+        $user = $request->user();
+        $roles = app(Roles::class);
+        $out = [];
+        foreach (Storefront::query()->where('is_active', true)->orderBy('id')->get() as $storefront) {
+            $id = (int) $storefront->id;
+            $out[] = [
+                'id' => $id,
+                'name' => (string) $storefront->name,
+                'over' => FreeShipping::fromSettings($storefront->settings),
+                'editable' => $user instanceof User && Gate::allows(Role::MANAGE_SHIPPING) && $roles->can($user, Role::MANAGE_SHIPPING, $id),
+            ];
+        }
+
+        return $out;
     }
 
     public function store(Request $request): RedirectResponse

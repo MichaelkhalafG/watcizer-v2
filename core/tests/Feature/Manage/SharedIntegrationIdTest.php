@@ -87,7 +87,7 @@ it('SAVES a method whose id is already taken, and warns naming the other method'
     $paymob = sharedIdContract();
     PaymentFixture::method($paymob, 'aman', '9990001', sort: 60);
 
-    actingAs(Staff::admin())
+    actingAs(Staff::developer())
         ->post('/manage/storefronts/1/payments/methods', sharedIdForm($paymob, 'halan', '9990001'))
         ->assertRedirect()
         ->assertSessionHas('status')
@@ -102,7 +102,7 @@ it('warns on an UPDATE onto a taken id, and not once the numbers are distinct', 
     $paymob = sharedIdContract();
     PaymentFixture::method($paymob, 'aman', '9990001', sort: 60);
     $halan = PaymentFixture::method($paymob, 'halan', '9990002', sort: 61);
-    $admin = Staff::admin();
+    $admin = Staff::developer();
     $url = '/manage/storefronts/1/payments/methods/'.T::int($halan->getKey());
 
     actingAs($admin)->put($url, sharedIdForm($paymob, 'halan', '9990001'))
@@ -118,7 +118,7 @@ it('puts the warning where the dashboard shell reads it', function () {
     PaymentFixture::method($paymob, 'aman', '9990001', sort: 60);
     PaymentFixture::method($paymob, 'halan', '9990001', sort: 61);
 
-    $props = Props::of(actingAs(Staff::admin())->withSession(['warning' => 'check the ids'])->get('/manage/storefronts/1/payments')->assertOk());
+    $props = Props::of(actingAs(Staff::developer())->withSession(['warning' => 'check the ids'])->get('/manage/storefronts/1/payments')->assertOk());
     $flash = T::arr($props['flash'] ?? null);
     $merged = T::arr($props['merged'] ?? null);
     $aman = array_values(array_filter($merged, fn (mixed $r): bool => T::arr($r)['method'] === 'aman' && T::arr($r)['provider_id'] === T::int($paymob->getAttribute('id'))));

@@ -42,13 +42,67 @@ interface City {
     addresses: number;
 }
 
+/** One shop's free-shipping threshold; `over` null = off. Editable only where the operator's grant reaches the shop. */
+interface FreeShippingRow {
+    id: number;
+    name: string;
+    over: number | null;
+    editable: boolean;
+}
+
 interface Props {
     cities: City[];
+    free_shipping: FreeShippingRow[];
     abilities: { manage: boolean };
     notice: string;
 }
 
-export default function ShippingIndex({ cities: allCities, abilities, notice }: Props) {
+/**
+ * FREE SHIPPING OVER A THRESHOLD, one row per shop (2026-11-29). It lived on the Storefronts page, which is the
+ * developer's since this release; the team changes this one figure with its offers, so it is here, behind the same
+ * ability as the delivery prices. A data-entry operator reads the figure and sees no button.
+ */
+function FreeShippingForm({ row }: { row: FreeShippingRow }) {
+    const t = useT();
+    const form = useForm({ free_shipping_over: row.over === null ? '' : String(row.over) });
+
+    return (
+        <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.put(`/manage/shipping/free-over/${row.id}`, { preserveScroll: true });
+            }}
+        >
+            <label className="grid gap-1 text-sm">
+                <span className="font-medium">{row.name}</span>
+                <span className="text-xs text-muted-foreground">{t('shipping.free_over_label', 'شحن مجاني للطلبات من (ج.م)')}</span>
+                {row.editable ? (
+                    <Input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        dir="ltr"
+                        className="w-40"
+                        value={form.data.free_shipping_over}
+                        onChange={(event) => form.setData('free_shipping_over', event.target.value)}
+                    />
+                ) : (
+                    <span className="text-sm">{row.over === null ? t('shipping.free_over_off', 'متوقف') : <Num>{row.over}</Num>}</span>
+                )}
+            </label>
+            {row.editable && (
+                <Button type="submit" size="sm" variant="outline" disabled={form.processing}>
+                    {t('shipping.free_over_save', 'حفظ')}
+                </Button>
+            )}
+            {form.errors.free_shipping_over ? <p className="w-full text-xs text-destructive">{form.errors.free_shipping_over}</p> : null}
+        </form>
+    );
+}
+
+export default function ShippingIndex({ cities: allCities, free_shipping, abilities, notice }: Props) {
     const t = useT();
     // M1x: search the governorates on the page; the term stays in the URL
     const [term, setTerm] = useQueryTerm();
@@ -78,6 +132,18 @@ export default function ShippingIndex({ cities: allCities, abilities, notice }: 
             </div>
 
             <p className="mt-3 rounded-md border border-dashed p-3 text-xs text-muted-foreground">{notice}</p>
+
+            <section className="mt-4 rounded-md border p-4" data-testid="free-shipping">
+                <h2 className="text-sm font-semibold">{t('shipping.free_over_title', 'الشحن المجاني')}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                    {t('shipping.free_over_hint', 'الطلبات التي تبلغ قيمة منتجاتها هذا المبلغ تُشحن مجانًا على ذلك المتجر، بالأسعار المحصَّلة وقبل أي عرض. ٠ أو فارغ يوقفه.')}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-6">
+                    {free_shipping.map((row) => (
+                        <FreeShippingForm key={row.id} row={row} />
+                    ))}
+                </div>
+            </section>
 
             {adding && <CityForm onDone={() => setAdding(false)} />}
 

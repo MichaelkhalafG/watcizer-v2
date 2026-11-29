@@ -47,7 +47,7 @@ it('takes a deactivated storefront down IMMEDIATELY, not in ten minutes', functi
     primeStorefront($code);
 
     // Deactivate through the real screen, exactly as an admin would.
-    actingAs(Staff::admin())->put('/manage/storefronts/1', [
+    actingAs(Staff::developer())->put('/manage/storefronts/1', [
         'name' => T::str($storefront->name ?? null),
         'domain' => $storefront->domain,
         'locales' => ['ar', 'en'],
@@ -69,7 +69,7 @@ it('serves the new name, currency and locale at once after a settings change', f
 
     primeStorefront($code);
 
-    actingAs(Staff::admin())->put('/manage/storefronts/1', [
+    actingAs(Staff::developer())->put('/manage/storefronts/1', [
         'name' => 'Renamed In A Test',
         'domain' => $storefront->domain,
         'locales' => ['ar', 'en'],

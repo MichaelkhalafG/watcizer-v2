@@ -186,19 +186,20 @@ it('leaves an UNSCOPED admin exactly as it was', function () {
     expect($options[0]['value'] ?? null)->toBe('');                      // "all storefronts" still offered
 });
 
-it('REFUSES a scoped admin opening or editing ANOTHER storefront settings', function () {
+it('REFUSES a scoped admin opening or editing ANY storefront settings', function () {
     // The audit's step 4, reached directly rather than through the escalation: rename or disable
-    // the live Watchizer storefront while holding Brand Fashion only. 404, not 403 — the
-    // EnsureStorefrontScope convention, so "not yours" and "not there" are one answer.
+    // the live Watchizer storefront while holding Brand Fashion only. Since 2026-11-29 the Storefronts
+    // page is the developer's alone: an administrator, scoped or not, is answered 403 on every shop,
+    // its own included (it was 404 for another shop and 200 for its own).
     $scoped = Staff::adminFor(Storefront::BRAND_FASHION_ID);
     $name = DB::table('storefronts')->where('id', Storefront::WATCHIZER_ID)->value('name');
 
-    actingAs($scoped)->get('/manage/storefronts/'.Storefront::WATCHIZER_ID.'/edit')->assertNotFound();
+    actingAs($scoped)->get('/manage/storefronts/'.Storefront::WATCHIZER_ID.'/edit')->assertForbidden();
     actingAs($scoped)->put('/manage/storefronts/'.Storefront::WATCHIZER_ID, ['name' => 'Taken over', 'is_active' => false])
-        ->assertNotFound();
+        ->assertForbidden();
 
     expect(DB::table('storefronts')->where('id', Storefront::WATCHIZER_ID)->value('name'))->toBe($name);
 
-    // And its own storefront still opens.
-    actingAs($scoped)->get('/manage/storefronts/'.Storefront::BRAND_FASHION_ID.'/edit')->assertOk();
+    // Its own storefront's settings are the developer's too.
+    actingAs($scoped)->get('/manage/storefronts/'.Storefront::BRAND_FASHION_ID.'/edit')->assertForbidden();
 });

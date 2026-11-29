@@ -37,12 +37,20 @@ it('never lets the legacy users.type enum grant dashboard access', function () {
     actingAs($customer)->get('/manage')->assertForbidden();
 });
 
-it('lets an admin reach every wave-4A route', function () {
-    $admin = Staff::admin();
+it('lets the developer reach every wave-4A route, and an admin the home screen only', function () {
+    // The storefront screens were an administrator's until 2026-11-29; they are the developer's alone
+    // now (DeveloperRoleTest drives every moved route).
+    $developer = Staff::developer();
 
+    actingAs($developer)->get('/manage')->assertOk();
+    actingAs($developer)->get('/manage/storefronts')->assertOk();
+    actingAs($developer)->get('/manage/storefronts/1/edit')->assertOk();
+
+    $admin = Staff::admin();
     actingAs($admin)->get('/manage')->assertOk();
-    actingAs($admin)->get('/manage/storefronts')->assertOk();
-    actingAs($admin)->get('/manage/storefronts/1/edit')->assertOk();
+    actingAs($admin)->get('/manage/storefronts')->assertForbidden();
+    actingAs($admin)->get('/manage/storefronts/1/edit')->assertForbidden();
+    actingAs($admin)->put('/manage/storefronts/1', ['name' => 'Hijacked'])->assertForbidden();
 });
 
 it('403s a DATA-ENTRY session on every admin-only route', function () {

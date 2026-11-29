@@ -41,8 +41,10 @@ it('lets an admin open every wave-4C screen', function () {
     actingAs($admin)->get('/manage/inventory/ledger')->assertOk();
     actingAs($admin)->get('/manage/inventory/reconciliation')->assertOk();
     actingAs($admin)->get('/manage/users')->assertOk();
-    actingAs($admin)->get('/manage/storefronts/1/payments')->assertOk();
+    // the Payment methods page is the developer's since 2026-11-29; the settlement file stays an administrator's
+    actingAs($admin)->get('/manage/storefronts/1/payments')->assertForbidden();
     actingAs($admin)->get('/manage/orders/export/settlement')->assertOk();
+    actingAs(Staff::developer())->get('/manage/storefronts/1/payments')->assertOk();
 });
 
 it('lets DATA-ENTRY read orders and advance fulfilment', function () {
@@ -137,10 +139,10 @@ it('keeps orders/export/settlement out of the {order} route, which would swallow
     actingAs(Staff::admin())->get('/manage/orders/export/settlement')->assertOk();
 });
 
-it('404s a payments screen for a storefront outside the grant, never 403', function () {
-    // An admin grant SCOPED to storefront 1 reaches storefront 1's contracts and must not reach
-    // storefront 2's — 404 rather than 403, because a 403 confirms the storefront exists and this
-    // session was never allowed to learn that (§3.11.14).
+it('403s the payments screen for an administrator scoped to one storefront, on its own shop and outside it', function () {
+    // Until 2026-11-29 an admin grant SCOPED to storefront 1 reached storefront 1's contracts and was
+    // answered 404 on storefront 2's (§3.11.14). The page is the developer's alone now: the same 403 on
+    // both, read and write, so the answer still says nothing about which shop the grant covers.
     $ids = array_values(array_map(
         fn (mixed $id): int => (int) (is_numeric($id) ? $id : 0),
         DB::table('storefronts')->orderBy('id')->pluck('id')->all(),
@@ -155,13 +157,13 @@ it('404s a payments screen for a storefront outside the grant, never 403', funct
     [$mine, $other] = [$ids[0], $ids[1]];
     $scopedAdmin = Staff::adminFor($mine);
 
-    actingAs($scopedAdmin)->get("/manage/storefronts/{$mine}/payments")->assertOk();
-    actingAs($scopedAdmin)->get("/manage/storefronts/{$other}/payments")->assertNotFound();
+    actingAs($scopedAdmin)->get("/manage/storefronts/{$mine}/payments")->assertForbidden();
+    actingAs($scopedAdmin)->get("/manage/storefronts/{$other}/payments")->assertForbidden();
 
     // And the write verbs answer the same way, so the refusal is not a read-only illusion.
     actingAs($scopedAdmin)
         ->post("/manage/storefronts/{$other}/payments/providers", ['provider' => 'paymob', 'is_enabled' => true])
-        ->assertNotFound();
+        ->assertForbidden();
 });
 
 it('exposes NO route that writes the inventory ledger', function () {

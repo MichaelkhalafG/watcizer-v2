@@ -241,6 +241,9 @@ final class UserRoleController
 
         // A scoped admin may revoke only grants inside its own storefronts — which also means it
         // can never touch an UNSCOPED grant, the last global admin's included (Finding 1).
+        // THE DEVELOPER ROLE is never removed here, by anybody (2026-11-29): only `manage:role revoke` removes it
+        abort_if($role === Role::Developer->value, 403);
+
         $this->assertWithinActorScope($request, $storefrontId);
 
         if ($role === Role::Admin->value && $userId === $currentUserId) {

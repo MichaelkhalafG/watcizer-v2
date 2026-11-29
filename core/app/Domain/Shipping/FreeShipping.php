@@ -58,6 +58,24 @@ final class FreeShipping
         return $over > 0.0 ? $over : null;
     }
 
+    /**
+     * A storefront's `settings` with `shipping.free_over` set from a form value: a positive amount, or 0 (off) for an
+     * empty field. Every other key of the bag is kept. The ONE writer of the key: the Storefronts page (developer) and
+     * the Shipping prices page (administrators, since 2026-11-29) both save through it.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    public static function withThreshold(array $settings, mixed $value): array
+    {
+        $over = is_numeric($value) ? round((float) $value, 2) : 0.0;
+        $bag = Coerce::arr($settings['shipping'] ?? null);
+        $bag['free_over'] = $over > 0.0 ? $over : 0;
+        $settings['shipping'] = $bag;
+
+        return $settings;
+    }
+
     /** Does `goods` reach the threshold? Compared in cents, so a float sum never misses an exact match. */
     public static function applies(?float $over, float $goods): bool
     {

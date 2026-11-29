@@ -56,7 +56,7 @@ function settingsBody(int $storefrontId, array $overrides = []): array
 
 it('shows the three sections with the stored values, the derived URLs, and NEVER the mailbox password', function () {
     $fashion = Shops::id('brandfashion');
-    $page = actingAs(Staff::admin())->get("/manage/storefronts/{$fashion}/edit")->assertOk();
+    $page = actingAs(Staff::developer())->get("/manage/storefronts/{$fashion}/edit")->assertOk();
 
     $page->assertInertia(fn (AssertableInertia $p) => $p
         ->component('Manage/Storefronts/Edit')
@@ -81,7 +81,7 @@ it('saves all three sections, and the shop sees them AT ONCE — the cache is cl
         ->and(StorefrontIdentity::for($fashion)->whatsappSupport)->toBe('201014179820')
         ->and(StorefrontMailer::mailbox($fashion)->fromAddress())->toBe('no-reply@brandfashion.test');
 
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, [
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, [
         'urls' => ['api_host' => 'https://api.bf.michaelkhalaf.com/', 'frontend' => 'https://bf.michaelkhalaf.com'],
         'identity' => ['whatsapp_support' => '201000000001', 'copyright' => '© 2026 Brand Fashion Ltd.'],
         'mailbox' => ['from_address' => 'orders@brandfashion.test', 'password' => 'a-new-password', 'order_recipients' => "a@brandfashion.test, b@brandfashion.test\nb@brandfashion.test"],
@@ -114,7 +114,7 @@ it('saves all three sections, and the shop sees them AT ONCE — the cache is cl
 
 it('keeps the stored password when the field is left blank', function () {
     $fashion = Shops::id('brandfashion');
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion))->assertSessionHasNoErrors();
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion))->assertSessionHasNoErrors();
     expect(StorefrontMailbox::query()->where('storefront_id', $fashion)->firstOrFail()->password())->toBe('suite-only');
 });
 
@@ -123,10 +123,10 @@ it('refuses UP FRONT what the readers would refuse at send time: no host, bad UR
     $before = T::str(DB::table('storefronts')->where('id', $fashion)->value('settings'));
 
     // No domain and no overrides: the storefront would have no host.
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['domain' => '']))
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['domain' => '']))
         ->assertSessionHasErrors(['urls.frontend', 'urls.api_host', 'urls.asset_base']);
 
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, [
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, [
         'domain' => 'https://brandfashionegy.com',
         'urls' => ['api_host' => 'http://api.example.test', 'frontend' => 'https://example.test/shop', 'payment_return' => 'https://example.test/return?x=1'],
         'identity' => ['mail_wordmark' => 'assets/brand/not-there.png', 'whatsapp_support' => '+20 155 109 6234', 'copyright' => '  '],
@@ -144,7 +144,7 @@ it('refuses UP FRONT what the readers would refuse at send time: no host, bad UR
 
 it('still accepts the pre-§4.1 form — a body without the three sections changes none of them', function () {
     $fashion = Shops::id('brandfashion');
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", [
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", [
         'name' => 'Brand Fashion', 'domain' => Shops::domain('brandfashion'), 'locales' => ['ar', 'en'], 'default_locale' => 'en',
         'currency' => 'EGP', 'is_active' => true, 'money_rewards' => false,
     ])->assertSessionHasNoErrors();
@@ -152,15 +152,22 @@ it('still accepts the pre-§4.1 form — a body without the three sections chang
         ->and(StorefrontMailer::mailbox($fashion)->fromAddress())->toBe('no-reply@brandfashion.test');
 });
 
-it('is reachable by manage-storefronts holders only, within their scope', function () {
+it('is reachable by the developer only (2026-11-29): an administrator, scoped or not, and data-entry are refused', function () {
     $fashion = Shops::id('brandfashion');
     // Nobody: the sign-in page. (First, before any actingAs: the acting user persists for the test.)
     get("/manage/storefronts/{$fashion}/edit")->assertRedirect();
-    // A Brand-Fashion-scoped admin: their own shop, not the live one (EnsureStorefrontScope answers
-    // 404 for a storefront outside the grant, so the live shop's existence is not confirmed either).
-    actingAs(Staff::adminFor($fashion))->get("/manage/storefronts/{$fashion}/edit")->assertOk();
-    actingAs(Staff::adminFor($fashion))->get('/manage/storefronts/1/edit')->assertNotFound();
-    actingAs(Staff::adminFor($fashion))->put('/manage/storefronts/1', settingsBody(1))->assertNotFound();
+    // The developer: every shop.
+    actingAs(Staff::developer())->get("/manage/storefronts/{$fashion}/edit")->assertOk();
+    actingAs(Staff::developer())->get('/manage/storefronts/1/edit')->assertOk();
+    // A Brand-Fashion-scoped admin held this page for their own shop until this release: now 403, on their own
+    // shop and on the live one, read and write, and nothing is saved.
+    $name = DB::table('storefronts')->where('id', 1)->value('name');
+    actingAs(Staff::adminFor($fashion))->get("/manage/storefronts/{$fashion}/edit")->assertForbidden();
+    actingAs(Staff::adminFor($fashion))->get('/manage/storefronts/1/edit')->assertForbidden();
+    actingAs(Staff::adminFor($fashion))->put('/manage/storefronts/1', settingsBody(1))->assertForbidden();
+    actingAs(Staff::admin())->get('/manage/storefronts/1/edit')->assertForbidden();
+    actingAs(Staff::admin())->put('/manage/storefronts/1', ['name' => 'Taken over'] + settingsBody(1))->assertForbidden();
+    expect(DB::table('storefronts')->where('id', 1)->value('name'))->toBe($name);
     // Data entry: refused outright.
     actingAs(Staff::dataEntry())->get("/manage/storefronts/{$fashion}/edit")->assertForbidden();
 });
@@ -168,16 +175,16 @@ it('is reachable by manage-storefronts holders only, within their scope', functi
 it('creates the mailbox row for a storefront that has none, and reports what a real send still needs', function () {
     $fashion = Shops::id('brandfashion');
     StorefrontMailboxFixture::remove($fashion);
-    actingAs(Staff::admin())->get("/manage/storefronts/{$fashion}/edit")
+    actingAs(Staff::developer())->get("/manage/storefronts/{$fashion}/edit")
         ->assertInertia(fn (AssertableInertia $p) => $p->where('storefront.mailbox.exists', false)->where('storefront.mailbox.password_set', false));
 
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['mailbox' => ['host' => '', 'password' => '']]))->assertSessionHasNoErrors();
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['mailbox' => ['host' => '', 'password' => '']]))->assertSessionHasNoErrors();
 
     $row = StorefrontMailbox::query()->where('storefront_id', $fashion)->firstOrFail();
     expect($row->credentialsSet())->toBeFalse()
         ->and($row->missing(needsTransport: true))->toBe(['host', 'password'])
         ->and($row->orderRecipients())->toBe(['team@brandfashion.test', 'owner@brandfashion.test']);
-    actingAs(Staff::admin())->get("/manage/storefronts/{$fashion}/edit")
+    actingAs(Staff::developer())->get("/manage/storefronts/{$fashion}/edit")
         ->assertInertia(fn (AssertableInertia $p) => $p->where('storefront.mailbox.exists', true)->where('storefront.mailbox.missing', ['host', 'password']));
 });
 
@@ -192,15 +199,15 @@ it('saves the shop\'s followers for its About page, sends them in v2 meta, logs 
     unset($public['followers']);
     $settings['public'] = $public;
     DB::table('storefronts')->where('id', $fashion)->update(['settings' => json_encode($settings)]);
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['followers' => '800000']))->assertSessionHasNoErrors();
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['followers' => '800000']))->assertSessionHasNoErrors();
 
     expect(T::arr(T::arr(json_decode(T::str(DB::table('storefronts')->where('id', $fashion)->value('settings')), true))['public'] ?? null)['followers'] ?? null)->toBe(800000);
-    actingAs(Staff::admin())->get("/manage/storefronts/{$fashion}/edit")->assertInertia(fn (AssertableInertia $p) => $p->where('storefront.followers', 800000));
+    actingAs(Staff::developer())->get("/manage/storefronts/{$fashion}/edit")->assertInertia(fn (AssertableInertia $p) => $p->where('storefront.followers', 800000));
     app(App\Storefront\StorefrontCache::class)->flush($fashion);
     expect(Pest\Laravel\getJson('/api/v2/brandfashion/meta')->assertOk()->json('storefront.settings.followers'))->toBe(800000);
     expect(DB::table('core_activity_log')->where('subject_type', 'storefronts')->where('subject_id', $fashion)->orderByDesc('id')->value('changes'))->toContain('followers');
 
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['followers' => '']))->assertSessionHasNoErrors();
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['followers' => '']))->assertSessionHasNoErrors();
     expect(T::arr(T::arr(json_decode(T::str(DB::table('storefronts')->where('id', $fashion)->value('settings')), true))['public'] ?? null))->not->toHaveKey('followers');
-    actingAs(Staff::admin())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['followers' => '-5']))->assertSessionHasErrors('followers');
+    actingAs(Staff::developer())->put("/manage/storefronts/{$fashion}", settingsBody($fashion, ['followers' => '-5']))->assertSessionHasErrors('followers');
 });

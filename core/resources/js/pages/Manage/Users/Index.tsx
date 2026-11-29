@@ -91,6 +91,7 @@ export default function UsersIndex({
     const roleLabel: Record<string, string> = {
         admin: t("users.role_admin", "مدير النظام"),
         data_entry: t("users.role_data_entry", "إدخال بيانات"),
+        developer: t("users.role_developer", "المطوّر"),
     };
 
     const form = useForm({
@@ -316,7 +317,7 @@ export default function UsersIndex({
                                     required
                                     hint={t(
                                         "users.role_hint",
-                                        "«مدير» يفتح كل شيء: المدفوعات وإعدادات المتجر والصلاحيات وإلغاء الطلبات. امنحه عن قصد لا بالسهو.",
+                                        "«مدير» يفتح كل شيء تقريبًا: الصلاحيات وإلغاء الطلبات والعروض وأسعار الشحن. امنحه عن قصد لا بالسهو.",
                                     )}
                                     value={form.data.role}
                                     onChange={(value) =>
@@ -498,7 +499,10 @@ export default function UsersIndex({
                                         grant.role === "admin" &&
                                         grant.storefront_id === null &&
                                         unscopedAdmins.length <= 1;
-                                    const blocked = isSelfAdmin || isLastAdmin;
+                                    // the developer role is granted and removed from the server only (2026-11-29)
+                                    const isDeveloper = grant.role === "developer";
+                                    const blocked =
+                                        isSelfAdmin || isLastAdmin || isDeveloper;
 
                                     return (
                                         <TableRow key={grant.id}>
@@ -627,7 +631,12 @@ export default function UsersIndex({
                                                         <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
                                                             {blocked ? (
                                                                 <span className="text-[11px] leading-snug text-muted-foreground">
-                                                                    {isSelfAdmin
+                                                                    {isDeveloper
+                                                                        ? t(
+                                                                              "users.cannot_revoke_developer",
+                                                                              "صلاحية المطوّر تُمنح وتُسحب من الخادم فقط.",
+                                                                          )
+                                                                        : isSelfAdmin
                                                                         ? t(
                                                                               "users.cannot_revoke_self",
                                                                               "لا يمكنك سحب صلاحية المدير من نفسك — اطلب من مدير آخر.",

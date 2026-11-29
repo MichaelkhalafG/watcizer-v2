@@ -639,12 +639,8 @@ final class StorefrontController
         if ($value === false) {
             return $settings;
         }
-        $over = is_numeric($value) ? round((float) $value, 2) : 0.0;
-        $bag = Coerce::arr($settings['shipping'] ?? null);
-        $bag['free_over'] = $over > 0.0 ? $over : 0;
-        $settings['shipping'] = $bag;
 
-        return $settings;
+        return FreeShipping::withThreshold($settings, $value);
     }
 
     /**

@@ -57,7 +57,7 @@ function methodForm(StorefrontPaymentProvider $contract, string $method, ?string
 it('offers every key asked of Paymob, and keeps the ones that were already there', function () {
     keysContract();
 
-    $keys = Props::of(actingAs(Staff::admin())->get('/manage/storefronts/1/payments')->assertOk())['method_keys'] ?? null;
+    $keys = Props::of(actingAs(Staff::developer())->get('/manage/storefronts/1/payments')->assertOk())['method_keys'] ?? null;
 
     // 'meeza' came with MyFatoorah (Brand Fashion's hosted page) and 'store' with click & collect (2026-11-14); the list
     // was not updated with them then (found 2026-11-18, when the payment tests were run on a copy of the dev database)
@@ -69,7 +69,7 @@ it('offers every key asked of Paymob, and keeps the ones that were already there
 
 it('stores each new key ENABLED once it has a numeric integration id', function () {
     $contract = keysContract();
-    $admin = Staff::admin();
+    $admin = Staff::developer();
 
     foreach (NEW_PAYMOB_KEYS as $i => $key) {
         actingAs($admin)->post('/manage/storefronts/1/payments/methods', methodForm($contract, $key, (string) (5943060 + $i), true))
@@ -84,7 +84,7 @@ it('stores each new key ENABLED once it has a numeric integration id', function 
 it('REFUSES to enable a method with no integration id, and writes nothing', function () {
     $contract = keysContract();
 
-    actingAs(Staff::admin())->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'valu', null, true))
+    actingAs(Staff::developer())->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'valu', null, true))
         ->assertRedirect()->assertSessionHasErrors('integration_id');
 
     expect(DB::table('storefront_payment_methods')
@@ -95,7 +95,7 @@ it('REFUSES to enable a method whose integration id is not a number', function (
     $contract = keysContract();
 
     foreach (['ID5943060', '5943060 wallet', '5943-060'] as $bad) {
-        actingAs(Staff::admin())->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'cagg', $bad, true))
+        actingAs(Staff::developer())->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'cagg', $bad, true))
             ->assertRedirect()->assertSessionHasErrors('integration_id');
     }
 
@@ -105,7 +105,7 @@ it('REFUSES to enable a method whose integration id is not a number', function (
 
 it('lets a method be PREPARED suspended before its id arrives, then refuses to switch it on bare', function () {
     $contract = keysContract();
-    $admin = Staff::admin();
+    $admin = Staff::developer();
 
     actingAs($admin)->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'valu', null, false))
         ->assertRedirect()->assertSessionHasNoErrors();
@@ -158,7 +158,7 @@ it('does not move card traffic: the storefront "card" post still lands on the ca
 it('still refuses a key that is not on the list', function () {
     $contract = keysContract();
 
-    actingAs(Staff::admin())->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'tabby', '5943099', true))
+    actingAs(Staff::developer())->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'tabby', '5943099', true))
         ->assertRedirect()->assertSessionHasErrors('method');
 });
 
@@ -168,7 +168,7 @@ it('saves a method\'s order limits, clears a blank one, keeps other settings, an
      * refuses it, so the numbers the screen saves are the numbers a shopper meets.
      */
     $contract = keysContract();
-    $admin = Staff::admin();
+    $admin = Staff::developer();
 
     actingAs($admin)->post('/manage/storefronts/1/payments/methods', methodForm($contract, 'bank_installment', '5943061', true) + ['min_total' => '1000', 'max_total' => '50000'])
         ->assertRedirect()->assertSessionHasNoErrors();

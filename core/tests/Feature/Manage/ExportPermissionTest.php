@@ -131,7 +131,8 @@ it('still gives data-entry the SCREEN, with the customer data on it', function (
 });
 
 it('ALLOWS every export to an administrator, or the refusals prove nothing', function () {
-    actingAs(Staff::admin());
+    // the developer: every administrator ability, and the storefronts list, which is its alone since 2026-11-29
+    actingAs(Staff::developer());
 
     foreach (everyExportUrl() as $screen => $url) {
         // `assertOk()` rather than `->status()`: a successful export is a StreamedResponse, which

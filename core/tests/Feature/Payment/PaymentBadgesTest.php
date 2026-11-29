@@ -121,7 +121,7 @@ it('serves the uploaded picture with the address of the storefront and a private
 
 it('lets the dashboard set, replace and remove a picture, and writes each change to the activity log', function () {
     PaymentFixture::method(pbCod(), 'cod', null, labelAr: 'الدفع عند الاستلام', labelEn: 'Cash on delivery');
-    $admin = Staff::admin();
+    $admin = Staff::developer();
     $before = DB::table(ActivityLog::TABLE)->where('subject_type', 'storefront_payment_badges')->count();
 
     actingAs($admin)->put('/manage/storefronts/1/payments/badges/cod', ['image_path' => 'Payment/a.webp'])->assertSessionHasNoErrors();
@@ -144,7 +144,7 @@ it('lets the dashboard set, replace and remove a picture, and writes each change
 it('refuses a picture for a method the storefront does not offer, and still lets a stale one be removed', function () {
     PaymentFixture::method(pbCod(), 'cod', null, labelAr: 'الدفع عند الاستلام', labelEn: 'Cash on delivery');
     PaymentBadges::set(1, 'valu', 'Payment/old-valu.webp', null);
-    $admin = Staff::admin();
+    $admin = Staff::developer();
 
     actingAs($admin)->put('/manage/storefronts/1/payments/badges/valu', ['image_path' => 'Payment/valu.webp'])
         ->assertSessionHasErrors('badge');

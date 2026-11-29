@@ -46,7 +46,7 @@ function contractWithSecret(int $storefront = 1): int
      * secret sent to those two is dropped before it is ever stored. A secrecy test against a
      * provider that stores no secret is the purest form of a test that cannot fail.
      */
-    actingAs(Staff::admin())->post("/manage/storefronts/{$storefront}/payments/providers", [
+    actingAs(Staff::developer())->post("/manage/storefronts/{$storefront}/payments/providers", [
         'provider' => 'paymob',
         'is_enabled' => true,
         'credentials' => ['secret_key' => SECRET, 'public_key' => SECRET, 'hmac_secret' => SECRET],
@@ -61,7 +61,7 @@ function contractWithSecret(int $storefront = 1): int
 it('never renders a credential back to the screen, anywhere in the payload', function () {
     contractWithSecret();
 
-    $props = Props::of(actingAs(Staff::admin())->get('/manage/storefronts/1/payments')->assertOk());
+    $props = Props::of(actingAs(Staff::developer())->get('/manage/storefronts/1/payments')->assertOk());
 
     // The WHOLE payload, serialised — not a named field. A guarantee about a secret cannot be
     // expressed as a guarantee about one key's name.
@@ -77,7 +77,7 @@ it('never renders a credential back to the screen, anywhere in the payload', fun
 it('never writes a credential into the activity log, on create or on change', function () {
     $id = contractWithSecret();
 
-    actingAs(Staff::admin())->put("/manage/storefronts/1/payments/providers/{$id}", [
+    actingAs(Staff::developer())->put("/manage/storefronts/1/payments/providers/{$id}", [
         'is_enabled' => false,
         'credentials' => ['secret_key' => SECRET.'_rotated'],
     ])->assertSessionHasNoErrors();
@@ -154,7 +154,7 @@ it('keeps a blank field meaning “leave it alone”, which is what makes it wri
 
     // The screen cannot show the stored value, so a save that does not re-type it must not wipe it.
     // Without this the only way to toggle `is_enabled` would be to re-enter every key from memory.
-    actingAs(Staff::admin())->put("/manage/storefronts/1/payments/providers/{$id}", [
+    actingAs(Staff::developer())->put("/manage/storefronts/1/payments/providers/{$id}", [
         'is_enabled' => false,
         'credentials' => ['secret_key' => '', 'api_key' => ''],
     ])->assertSessionHasNoErrors();
@@ -174,7 +174,7 @@ it('keeps a blank field meaning “leave it alone”, which is what makes it wri
  */
 
 it('offers a switcher covering every storefront the operator may reach', function () {
-    $props = Props::of(actingAs(Staff::admin())->get('/manage/storefronts/1/payments')->assertOk());
+    $props = Props::of(actingAs(Staff::developer())->get('/manage/storefronts/1/payments')->assertOk());
     $offered = [];
     foreach (T::arr($props['storefronts'] ?? null) as $option) {
         $offered[] = T::str(T::arr($option)['value'] ?? null);
@@ -190,7 +190,7 @@ it('offers a switcher covering every storefront the operator may reach', functio
 it('reaches the SECOND storefront’s payment settings, which is the whole complaint', function () {
     $second = T::int(DB::table('storefronts')->where('is_active', true)->where('id', '<>', 1)->orderBy('id')->value('id'));
 
-    $props = Props::of(actingAs(Staff::admin())->get("/manage/storefronts/{$second}/payments")->assertOk());
+    $props = Props::of(actingAs(Staff::developer())->get("/manage/storefronts/{$second}/payments")->assertOk());
 
     expect(T::int(T::arr($props['storefront'] ?? null)['id'] ?? null))->toBe($second);
 });
@@ -202,12 +202,12 @@ it('never offers a scoped operator a storefront the route would 404', function (
      * as a broken dashboard rather than as a permission they do not have (§3.11.14: out of scope is
      * 404, never 403, so an id cannot be confirmed by probing).
      */
-    $props = Props::of(actingAs(Staff::admin())->get('/manage/storefronts/1/payments')->assertOk());
+    $props = Props::of(actingAs(Staff::developer())->get('/manage/storefronts/1/payments')->assertOk());
 
     $refused = [];
     foreach (T::arr($props['storefronts'] ?? null) as $option) {
         $id = T::str(T::arr($option)['value'] ?? null);
-        $status = actingAs(Staff::admin())->get("/manage/storefronts/{$id}/payments")->getStatusCode();
+        $status = actingAs(Staff::developer())->get("/manage/storefronts/{$id}/payments")->getStatusCode();
         if ($status !== 200) {
             $refused[] = "{$id} => {$status}";
         }

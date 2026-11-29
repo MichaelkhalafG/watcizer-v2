@@ -139,7 +139,8 @@ it('reports no remember token to the framework, which is what makes both doors s
 
 it('keeps the 65-table legacy digest identical across a full dashboard session', function () {
     // THE acceptance test for wave 4A: sign in, work, sign out — the legacy side does not move.
-    $user = staffWithPassword(Staff::admin());
+    // the developer: the storefront screens below are its alone since 2026-11-29
+    $user = staffWithPassword(Staff::developer());
     UserWriteGuard::fixture(fn () => DB::table('users')->where('id', $user->id)
         ->update(['remember_token' => 'held-token-'.str_repeat('b', 30)]));
 

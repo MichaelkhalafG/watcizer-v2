@@ -87,7 +87,7 @@ function leakEvidence(string $name, string $body): void
 function leakContract(): int
 {
     DB::table('storefront_payment_providers')->where('storefront_id', 1)->delete();
-    $admin = Staff::admin();
+    $admin = Staff::developer();
 
     actingAs($admin)->post('/manage/storefronts/1/payments/providers', [
         'provider' => 'paymob', 'is_enabled' => true,
@@ -121,7 +121,7 @@ it('stores the credentials ENCRYPTED: the raw column holds none of them', functi
 it('sends the payments screen NO part of a key, as admin; data-entry gets no screen at all', function () {
     leakContract();
 
-    $admin = actingAs(Staff::admin())->get('/manage/storefronts/1/payments')->assertOk();
+    $admin = actingAs(Staff::developer())->get('/manage/storefronts/1/payments')->assertOk();
     $page = json_encode($admin->viewData('page'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '';
     leakEvidence('02-payments-props-admin.json', $page);
 
@@ -143,7 +143,7 @@ it('records THAT the keys changed in the activity log, never what they were or b
     leakEvidence('04-activity-log.json', $dump);
 
     // The activity screen renders the same rows; it is searched too.
-    $screen = (string) actingAs(Staff::admin())->get('/manage/activity')->getContent();
+    $screen = (string) actingAs(Staff::developer())->get('/manage/activity')->getContent();
 
     expect($rows)->toHaveCount(2)                        // created, then the rotation
         ->and($dump)->toContain('credentials')
@@ -153,7 +153,7 @@ it('records THAT the keys changed in the activity log, never what they were or b
 
 it('carries no part of a key in ANY dashboard GET screen or its CSV export', function () {
     $contractId = leakContract();
-    $admin = Staff::admin();
+    $admin = Staff::developer();
 
     // A PAID order with a real attempt row, settled by a callback signed with the dashboard's own
     // HMAC secret — so the order page and the settlement export have payment data to render.

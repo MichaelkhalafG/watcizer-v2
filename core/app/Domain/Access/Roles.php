@@ -66,6 +66,12 @@ final class Roles
         return in_array(Role::Admin, $this->rolesFor($user), true);
     }
 
+    /** Does this user hold the developer role (always on every storefront)? */
+    public function isDeveloper(User $user): bool
+    {
+        return in_array(Role::Developer, $this->rolesFor($user), true);
+    }
+
     /**
      * Does this user hold an ADMIN grant that covers EVERY storefront?
      *
@@ -165,6 +171,9 @@ final class Roles
      */
     public function assign(User $user, Role $role, ?int $storefrontId = null, ?User $grantedBy = null): UserRole
     {
+        if ($role === Role::Developer && $storefrontId !== null) {
+            throw new InvalidArgumentException('The developer role is never scoped to one storefront.');
+        }
         if ($storefrontId !== null && ! Storefront::query()->whereKey($storefrontId)->exists()) {
             throw new InvalidArgumentException("Storefront {$storefrontId} does not exist.");
         }

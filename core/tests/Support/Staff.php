@@ -33,6 +33,15 @@ final class Staff
         return self::withRole(0, Role::Admin);
     }
 
+    /**
+     * THE DEVELOPER (2026-11-29): every administrator ability plus the Seasons, Storefronts and Payment methods pages.
+     * The same account as admin(): a test that needs those three pages asks for this one instead.
+     */
+    public static function developer(): User
+    {
+        return self::withRole(0, Role::Developer);
+    }
+
     /** A data-entry user: catalog, placement, legacy content, media — and nothing else. */
     public static function dataEntry(): User
     {

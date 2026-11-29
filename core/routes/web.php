@@ -102,8 +102,13 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
         // Uploads: data-entry needs them for 4B's product forms, so the ability is theirs too.
         Route::post('media', [MediaController::class, 'store'])->middleware('can:'.Role::MANAGE_MEDIA)->name('media.store');
 
-        // Storefronts: admin only (§2.7 — creating/disabling a storefront is not a data-entry job).
-        Route::middleware('can:'.Role::MANAGE_STOREFRONTS)->group(function (): void {
+        /*
+        | THE STOREFRONTS PAGE: DEVELOPER ONLY since 2026-11-29 (Role::DEVELOPER_ONLY). The list and the settings form
+        | are the shop's wiring (the row, the domain, the identity, the mailbox). An administrator is answered 403 here
+        | and keeps what the team changes: the free-shipping threshold (the Shipping prices page), pick up in store,
+        | the weekly e-mail and the e-mail campaigns (below, still on manage-storefronts).
+        */
+        Route::middleware('can:'.Role::MANAGE_STOREFRONT_SETUP)->group(function (): void {
             Route::get('storefronts', [StorefrontController::class, 'index'])->name('storefronts.index');
             /*
              * SCOPED (security audit, Finding 1, 2026-09-23). These two carried `can:` alone, which
@@ -112,9 +117,15 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
              * reached it through the escalation; with the escalation closed it was still reachable
              * directly.
              */
-            Route::middleware(EnsureStorefrontScope::with(Role::MANAGE_STOREFRONTS))->group(function (): void {
+            Route::middleware(EnsureStorefrontScope::with(Role::MANAGE_STOREFRONT_SETUP))->group(function (): void {
                 Route::get('storefronts/{storefront}/edit', [StorefrontController::class, 'edit'])->name('storefronts.edit');
                 Route::put('storefronts/{storefront}', [StorefrontController::class, 'update'])->name('storefronts.update');
+            });
+        });
+
+        // A shop's weekly e-mail and its e-mail campaigns: an administrator's, as before (manage-storefronts), scoped.
+        Route::middleware('can:'.Role::MANAGE_STOREFRONTS)->group(function (): void {
+            Route::middleware(EnsureStorefrontScope::with(Role::MANAGE_STOREFRONTS))->group(function (): void {
                 // The weekly re-engagement e-mail: pause switch, audience, team addresses (2026-10-01).
                 Route::get('storefronts/{storefront}/reengagement', [ReEngagementController::class, 'index'])->name('reengagement.index');
                 Route::put('storefronts/{storefront}/reengagement', [ReEngagementController::class, 'update'])->name('reengagement.update');
@@ -504,14 +515,15 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
         });
 
         /*
-        | PAYMENTS -- admin only (3.9.7), scoped to one storefront at a time, never a
+        | PAYMENTS -- DEVELOPER ONLY since 2026-11-29 (Role::DEVELOPER_ONLY; an administrator is
+        | answered 403; was admin only, 3.9.7), scoped to one storefront at a time, never a
         | global cross-storefront list. Credential fields are WRITE-ONLY everywhere
         | below: they render empty, blank means "keep", and no stored secret is ever
         | put in a prop (PaymentSecrecyTest).
         */
         Route::middleware([
-            'can:'.Role::MANAGE_PAYMENTS,
-            EnsureStorefrontScope::with(Role::MANAGE_PAYMENTS),
+            'can:'.Role::MANAGE_PAYMENT_SETUP,
+            EnsureStorefrontScope::with(Role::MANAGE_PAYMENT_SETUP),
         ])->group(function (): void {
             Route::get('storefronts/{storefront}/payments', [PaymentSettingsController::class, 'index'])->name('payments.index');
             Route::post('storefronts/{storefront}/payments/providers', [PaymentSettingsController::class, 'storeProvider'])->name('payments.providers.store');
@@ -637,6 +649,9 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
 
             Route::middleware('can:'.Role::MANAGE_SHIPPING)->group(function (): void {
                 Route::post('shipping', [ShippingController::class, 'store'])->name('shipping.store');
+                // one shop's free-shipping threshold (2026-11-29: the administrators' field of the Storefronts page)
+                Route::put('shipping/free-over/{storefront}', [ShippingController::class, 'freeOver'])
+                    ->middleware(EnsureStorefrontScope::with(Role::MANAGE_SHIPPING))->name('shipping.free_over');
                 Route::put('shipping/{city}', [ShippingController::class, 'update'])
                     ->where('city', '[0-9]+')->name('shipping.update');
                 Route::delete('shipping/{city}', [ShippingController::class, 'destroy'])

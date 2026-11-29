@@ -64,7 +64,11 @@ it('gives an admin the settings group and a data-entry user none of it', functio
     $adminKeys = Props::navKeys(actingAs(Staff::admin())->get('/manage'));
     $entryKeys = Props::navKeys(actingAs(Staff::dataEntry())->get('/manage'));
 
-    expect($adminKeys)->toContain('storefronts')->toContain('users')->toContain('payments')
+    // storefronts and payments left an administrator's menu on 2026-11-29 (the developer's alone)
+    expect($adminKeys)->toContain('users')->toContain('pickup')->toContain('mailcampaigns')
+        ->and($adminKeys)->not->toContain('storefronts')
+        ->and($adminKeys)->not->toContain('payments')
+        ->and(Props::navKeys(actingAs(Staff::developer())->get('/manage')))->toContain('storefronts')->toContain('payments')->toContain('users')
         ->and($entryKeys)->not->toContain('storefronts')
         ->and($entryKeys)->not->toContain('users')
         ->and($entryKeys)->not->toContain('payments')
@@ -76,7 +80,7 @@ it('gives an admin the settings group and a data-entry user none of it', functio
 });
 
 it('parks the screens the team is not meant to open, instead of linking to them', function () {
-    $byKey = Props::navItems(actingAs(Staff::admin())->get('/manage'));
+    $byKey = Props::navItems(actingAs(Staff::developer())->get('/manage'));
 
     // The combined "offers, banners and articles" item is GONE (2026-09-14): offers became the
     // promotions engine and banners got their own screen.
@@ -138,13 +142,13 @@ it('parks the screens the team is not meant to open, instead of linking to them'
 });
 
 it('lights the active nav item from the route name, not the URL', function () {
-    expect(Props::activeNavKeys(actingAs(Staff::admin())->get('/manage/storefronts')))->toBe(['storefronts']);
+    expect(Props::activeNavKeys(actingAs(Staff::developer())->get('/manage/storefronts')))->toBe(['storefronts']);
 });
 
 it('keeps a nested route on its section: the edit screen lights the storefronts item', function () {
     // `manage.storefronts.edit` must light `storefronts` and nothing else — the reason the active
     // flag is computed from the route NAME rather than from the URL.
-    expect(Props::activeNavKeys(actingAs(Staff::admin())->get('/manage/storefronts/1/edit')))->toBe(['storefronts']);
+    expect(Props::activeNavKeys(actingAs(Staff::developer())->get('/manage/storefronts/1/edit')))->toBe(['storefronts']);
 });
 
 it('exposes an ability map that matches the role, for hiding affordances only', function () {
