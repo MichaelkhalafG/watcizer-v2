@@ -17,6 +17,9 @@ import { shippingCharged } from '../../lib/freeShipping'
 import usePickup from '../../Hooks/queries/usePickup'
 import { storeNames } from '../../lib/pickup'
 import { cartStore } from '../../Store/cartStore'
+import useCartAddons, { cartSignature } from '../../Hooks/useCartAddons'
+import CartAddons, { AddonLines } from '../../Components/Cart/CartAddons'
+import { payableWithAddons } from '../../lib/cartAddons'
 import { useAuthStore } from '../../Store/authStore'
 import { restoreFromLink, withoutRestore } from '../../lib/cartRestore'
 import BfRail from '../../Components/Listing/BfRail'
@@ -270,7 +273,10 @@ function Cart({ initialPickup = null }) {
     : '—'
   // the promotions and the typed code, as core priced them in the cart answer (M1u) — shown, never computed here
   const promotion = usePromotion()
-  const total = payable(subtotal, promotion.discount, shippingCost)
+  // CART ADD-ONS (2026-11-29, src/lib/cartAddons.js): what the shop offers for a fixed price once per order, and what
+  // this cart ticked - from core's cart answer. Added to the total AFTER the discount; never part of the goods.
+  const addons = useCartAddons(cartSignature(items))
+  const total = payableWithAddons(subtotal, promotion.discount, shippingCost, addons.total)
 
   const onCityChange = useCallback(
     (e) => {
@@ -425,6 +431,9 @@ function Cart({ initialPickup = null }) {
               ))
             )}
 
+            {/* the shop's cart add-ons (gift wrapping and the like): one checkbox row each, under the items */}
+            {items.length > 0 ? <CartAddons addons={addons} isRTL={isRTL} money={fmt} /> : null}
+
             <Link href="/listing" className="wz-cart-continue wz-cart-continue--inline">
               {t('Continue shopping', 'متابعة التسوق')}
             </Link>
@@ -462,6 +471,8 @@ function Cart({ initialPickup = null }) {
                 <span>{t('Delivery', 'التوصيل')}</span>
                 <span>{freeShipping.free ? t('Free', 'مجاني') : citySelected ? fmt(shippingCost) : feeRange}</span>
               </div>
+              {/* each ticked add-on, its own line directly under delivery (absent when none is ticked) */}
+              <AddonLines lines={addons.lines} isRTL={isRTL} money={fmt} className="wz-cart-row" />
               {freeShipping.over != null ? (
                 <p className={`wz-cart-freeship${freeShipping.free ? ' is-free' : ''}`}>
                   {freeShipping.free

@@ -1,0 +1,19 @@
+/* THE CART'S ADD-ON ROWS (the Christmas release, 2026-11-29). A TWIN.
+   Each shop's normal look, from the tokens both shops define; a season's stylesheet restyles the same classes under
+   [data-season]. The rows have a fixed minimum height and the picture a fixed box, so ticking one moves nothing. */
+.wz-addons { display: grid; gap: 10px; margin-block: 16px; }
+.wz-addon {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; cursor: pointer;
+  border: 2px solid var(--wz-line, #e5e5e5); border-radius: var(--wz-r-card, 10px); background: var(--wz-page, #fff);
+  color: var(--wz-ink, #111); transition: border-color 150ms ease-out, background-color 150ms ease-out;
+}
+.wz-addon.is-on { border-color: var(--wz-ink, #111); background: var(--wz-tile, #f6f6f6); }
+.wz-addon__box { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--wz-ink, #111); cursor: pointer; }
+.wz-addon__box:focus-visible { outline: 2px solid var(--wz-focus-ring, #111); outline-offset: 2px; }
+.wz-addon__img, .wz-addon__icon { flex: none; width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
+.wz-addon__text { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.wz-addon__name { font-weight: 700; font-size: 15px; }
+.wz-addon__line { font-size: 13px; color: var(--wz-ink-2, #555); }
+.wz-addon__price { flex: none; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.wz-addon-line > span:first-child { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .wz-addon { transition: none; } }

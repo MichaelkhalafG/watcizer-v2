@@ -39,6 +39,9 @@ import TrustSignals from '../../Components/Merchandising/TrustSignals'
 import { trustSignals } from '../../config/trust.config'
 import { PAYMOB_ENABLED } from '../../lib/env'
 import { trackInitiateCheckout, savePendingPurchase } from '../../scripts/pixels'
+import useCartAddons, { cartSignature } from '../../Hooks/useCartAddons'
+import { AddonLines } from '../../Components/Cart/CartAddons'
+import { cartAddons, payableWithAddons } from '../../lib/cartAddons'
 import { ttclidField } from '../../lib/ttclid'
 import { useOrderConfirmStore } from '../../Store/orderConfirmStore'
 import PaymentBadges, { MethodBadge, usePaymentBadgeOf } from '../../Components/Promo/PaymentBadges'
@@ -121,6 +124,7 @@ const OrderSummary = memo(function OrderSummary({
   shipsFree,
   subtotal,
   savings,
+  addons,
   total,
   canSubmit,
   processing,
@@ -188,6 +192,9 @@ const OrderSummary = memo(function OrderSummary({
           </span>
         </div>
       )}
+
+      {/* each ticked cart add-on, its own line directly under delivery */}
+      <AddonLines lines={addons} isRTL={isRTL} money={(v) => `${fmt(v)} ${currency}`} className="wz-checkout-line" valueClassName="v" />
 
       {savings > 0 && (
         <div className="wz-checkout-line is-save">
@@ -540,8 +547,12 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
   // a pickup has no delivery at all (core charges none)
   const shippingCost = !isPickup && activeCity ? shippingCharged(activeCity.Price, freeShipping) : 0
   const shippingName = isPickup ? inLang(chosenStore?.name, isRTL) : activeCity ? (isRTL ? activeCity.GovernorateAr : activeCity.GovernorateEn) : ''
-  const total = subtotal + shippingCost
-  const payTotal = payable(subtotal, promotion.discount, shippingCost)
+  // CART ADD-ONS (2026-11-29, src/lib/cartAddons.js): the ones this cart ticked, from core's cart answer. Each is its
+  // own line under delivery, inside what is paid (a method's order limits are checked on that amount, as core checks
+  // them) and outside the goods: free shipping, the discount and the Purchase value do not see them.
+  const addons = useCartAddons(cartSignature(items))
+  const total = subtotal + shippingCost + addons.total
+  const payTotal = payableWithAddons(subtotal, promotion.discount, shippingCost, addons.total)
 
   const onlineMethods = useMemo(
     () =>
@@ -655,7 +666,9 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
     // the delivery core will charge, from the cart answer the reconcile above just stored (the threshold may only
     // be known now): the total sent is the total core computes, so free shipping never meets a mismatch
     const sentShipping = !isPickup && activeCity ? shippingCharged(activeCity.Price, freeShippingOf(cartStore.getExtraSnapshot()?.totals?.shipping?.free_over, subtotal)) : 0
-    const sentTotal = subtotal + sentShipping
+    // the add-ons core will charge, asked again now (a price the team changed a minute ago is the one sent)
+    const sentAddons = (await cartAddons.refresh()).total
+    const sentTotal = subtotal + sentShipping + sentAddons
     // the code this order carries, from the cart answer the reconcile above just stored: one waiting for another item
     // (a wallet with no watch) stays out, so the order goes through at full price and the code stays kept
     const sentCoupon = orderCoupon(storedCoupon(), promotionOf(cartStore.getExtraSnapshot()?.totals).coupon)
@@ -759,6 +772,8 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
           coupon: couponApplied,
           shippingName,
           shippingPrice: sentShipping,
+          // each cart add-on core charged (its name and price as the order keeps them)
+          addons: Array.isArray(data.addons) ? data.addons : [],
           paymentMethod,
           // a pickup: the store, the code and the window core recorded (click & collect)
           ...(isPickup && data.pickup ? { pickup: data.pickup, holdHours: pickup.hold_hours } : {}),
@@ -1281,6 +1296,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
             language={language}
             isRTL={isRTL}
             subtotal={subtotal}
+            addons={addons.lines}
             savings={savings}
             shippingCost={shippingCost}
             shipsFree={Boolean(activeCity) && freeShipping.free}

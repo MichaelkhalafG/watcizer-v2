@@ -88,6 +88,8 @@ function OrderConfirmation() {
     subtotal = null,
     shippingName = '',
     shippingPrice = 0,
+    // the cart add-ons the order was charged for (gift wrapping and the like, 2026-11-29): [{ name: {en, ar}, price }]
+    addons = [],
     paymentMethod = 'cash',
     // the coupon code the order used (M1u), for the Purchase event
     coupon = null,
@@ -211,6 +213,13 @@ function OrderConfirmation() {
                       {it.name} <b>×{it.qty}</b>
                     </span>
                     <b>{fmt(it.lineTotal)} {currency}</b>
+                  </div>
+                ))}
+                {/* each cart add-on, its own line (already inside the total) */}
+                {(Array.isArray(addons) ? addons : []).map((a, i) => (
+                  <div className="wz-oc-item" key={`addon-${i}`}>
+                    <span>{(isRTL ? a?.name?.ar || a?.name?.en : a?.name?.en || a?.name?.ar) || ''}</span>
+                    <b>+{fmt(a?.price)} {currency}</b>
                   </div>
                 ))}
                 <div className="wz-oc-item" style={{ marginTop: 4 }}>

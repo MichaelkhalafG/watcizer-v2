@@ -563,3 +563,9 @@ src/lib/season.js
 src/lib/serverSeason.js
 src/Hooks/useSeason.jsx
 tests/season.test.mjs
+# 2026-11-29 (the Christmas release): cart add-ons, all year. src/lib/cartAddons.js (what the page reads from core's cart answer, the tick, the sum), src/Hooks/useCartAddons.js, src/Components/Cart/CartAddons.jsx + .css (the checkbox rows and the summary lines) and their test; OrderConfirmation.jsx (already a twin) lists the order's add-ons. Each shop's Cart.jsx and Checkout.jsx (not twins) mount them.
+src/lib/cartAddons.js
+src/Hooks/useCartAddons.js
+src/Components/Cart/CartAddons.jsx
+src/Components/Cart/CartAddons.css
+tests/cartAddons.test.mjs
