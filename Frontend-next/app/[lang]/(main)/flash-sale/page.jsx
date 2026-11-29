@@ -4,6 +4,8 @@ import { requestLang, alternatesFor } from '@/src/lib/requestLang'
 import { getServerV2Menu } from '@/src/lib/serverV2'
 import { idleMenu } from '@/src/lib/menuData'
 import { withDefaultOg } from '@/src/lib/defaultOg'
+import { getServerSeason } from '@/src/lib/serverSeason'
+import SeasonSprite from '@/src/Components/Season/SeasonSprite'
 
 // /flash-sale and /ar/flash-sale — the Flash Sale page (Part 2.2, 2026-11-05). A TWIN. See hot-deals/page.jsx: the
 // same page in the storm identity, permanent and indexable, with its idle state's categories from this server render.
@@ -27,5 +29,12 @@ export async function generateMetadata() {
 
 export default async function Page() {
   const menu = await getServerV2Menu().then((body) => idleMenu(body?.data || null), () => null)
-  return <CampaignPage presentation="flash_sale" menu={menu} />
+  // the season's art for this page's hero (2026-11-29), in the HTML only while a season is on
+  const season = await getServerSeason()
+  return (
+    <>
+      {season ? <SeasonSprite season={season} set="flash" /> : null}
+      <CampaignPage presentation="flash_sale" menu={menu} />
+    </>
+  )
 }

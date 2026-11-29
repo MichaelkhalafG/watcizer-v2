@@ -93,7 +93,9 @@ const KIND_TITLES = {
 // The kinds that are a SECTION of the page rather than a slider of products (core: HomeRails::SECTIONS).
 const SECTION_KINDS = ['banners', 'hot_deals', 'flash_sale', 'categories', 'brands']
 
-export default function HomeClient({ initialHome = null, campaign = null, menu = null }) {
+// `afterHero` (2026-11-29): what the page's server render puts under the hero - the season's gift guide section, or
+// null (no season, or no tile): then nothing is drawn there.
+export default function HomeClient({ initialHome = null, campaign = null, menu = null, afterHero = null }) {
   // THE MENU ARRIVES AS A PROP (2026-11-07): the category row reads it directly (the same on the server and in the
   // hydration render), and the query cache is seeded from it right after mount so the header's menu is ready before
   // the first hover without a request of its own. A cache that already holds the menu is left alone.
@@ -438,6 +440,8 @@ export default function HomeClient({ initialHome = null, campaign = null, menu =
           {threeD ? <WatchHero /> : <GrandPrixBanner data={campaign} />}
         </>
       )}
+
+      {afterHero}
 
       {/*
        * THE LIVE CAMPAIGNS (Part 2.2, 2026-11-05): a Flash Sale and a Hot Deals slider, each in its own design,

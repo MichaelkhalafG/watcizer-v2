@@ -7,6 +7,8 @@ import { arrangeDeals, categoryChips, discountSteps, txt } from '../../lib/campa
 import Countdown from './Countdown'
 import DealCard from './DealCard'
 import { BoltIcon, FlameIcon, Chevron, FlameArt, BoltArt, Embers } from './icons'
+import { useSeasonLayer } from '../../Hooks/useSeason'
+import SeasonArt from '../Season/SeasonArt'
 import './promo.css'
 import './promo-surfaces.css'
 
@@ -81,6 +83,11 @@ const STR = {
   },
 }
 
+/** a season's title and line for a campaign page, when it has both */
+function campaignHead(words) {
+  return words?.title && words?.sub ? { title: words.title, sub: words.sub } : null
+}
+
 export default function CampaignPage({ presentation, menu: menuFromPage = null }) {
   const language = useUIStore((s) => s.language)
   const lang = language === 'ar' ? 'ar' : 'en'
@@ -115,10 +122,24 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
   const total = cards ? all.length : campaign?.count || all.length
   const waiting = loadingCards && all.length === 0
 
-  const head = t[presentation]
+  // THE SEASON (2026-11-29): while one is on the hero takes its title and line, an eyebrow above the title, and its
+  // illustration in the place of the flame or the bolt (two drawings: the wide one and the phone's; the season
+  // stylesheet shows one). Everything else on the page is what it was; with no season `season` is null.
+  const season = useSeasonLayer()
+  const head = (!season?.copy?.[presentation] ? null : campaignHead(season.copy[presentation])) || t[presentation]
   const kind = hot ? 'hot' : 'flash'
   const mark = <span className="pm-hero__mark" aria-hidden="true">{hot ? <FlameIcon size={22} /> : <BoltIcon size={22} />}</span>
-  const art = hot ? <FlameArt className="pm-hero__art" /> : <BoltArt className="pm-hero__art" />
+  const art = season ? (
+    <>
+      <SeasonArt name={hot ? 'hero-hot' : 'hero-flash'} set={hot ? 'hot' : null} eager loop />
+      <SeasonArt name={hot ? 'hero-hot-m' : 'hero-flash-m'} set={hot ? 'hot' : null} eager loop />
+    </>
+  ) : hot ? (
+    <FlameArt className="pm-hero__art" />
+  ) : (
+    <BoltArt className="pm-hero__art" />
+  )
+  const eyebrow = season?.copy?.eyebrow ? <p className="ssn-eyebrow">{season.copy.eyebrow}</p> : null
 
   if (!campaign) {
     const categories = (menu?.categories || []).filter((c) => c?.slug && txt(c.name, lang)).slice(0, 8)
@@ -130,6 +151,7 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
           <section className="pm-hero pm-hero--idle" aria-labelledby="pm-hero-title">
             {art}
             <div className="pm-hero__text">
+              {eyebrow}
               <h1 className="pm-hero__title" id="pm-hero-title">
                 {mark}
                 {head.title}
@@ -169,12 +191,13 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
     <div className={`pm-page pm-page--${kind}`} dir={dir} lang={lang}>
       <section className="pm-hero" aria-labelledby="pm-hero-title">
         {art}
-        {hot ? <Embers /> : null}
+        {hot && !season ? <Embers /> : null}
         <div className="pm-hero__text">
           <Link className="pm-hero__back" href="/" onClick={hot && mode.on ? () => mode.set(false) : undefined}>
             <Chevron flip={dir === 'ltr'} size={16} />
             {hot && mode.on ? t.exitMode : t.home}
           </Link>
+          {eyebrow}
           <h1 className="pm-hero__title" id="pm-hero-title">
             {mark}
             {head.title}

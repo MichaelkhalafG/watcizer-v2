@@ -2,6 +2,7 @@
 import { useState, useRef, useMemo, useLayoutEffect } from 'react'
 import Link from '@/src/Components/LocaleLink'
 import { usePathname } from 'next/navigation'
+import { GiftGuideNavItem } from '@/src/Components/Season/SeasonChrome'
 import { MdOutlineKeyboardArrowDown, MdOutlineDiamond } from 'react-icons/md'
 // Watch / fashion / category icons (verified against react-icons@5.5.0)
 import {
@@ -449,6 +450,8 @@ function Nav() {
               </Link>
             </li>
           ) : null}
+          {/* the season's "Gift guide", last; nothing with no season */}
+          <GiftGuideNavItem onNavigate={closeMenus} />
         </ul>
       </div>
     </nav>

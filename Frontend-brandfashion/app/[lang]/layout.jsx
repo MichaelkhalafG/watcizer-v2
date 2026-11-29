@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation'
 import { ASSET_BASE } from '@/src/lib/env'
 import { requestLang } from '@/src/lib/requestLang'
 import { getServerSeason } from '@/src/lib/serverSeason'
+import { getServerSeasonLayer } from '@/src/lib/serverSeasonLayer'
+import { seasonStylesheet } from '@/src/season/stylesheet'
+import SeasonSprite from '@/src/Components/Season/SeasonSprite'
 import { SITE } from '@/src/lib/siteAddress'
 import { elMessiriClass } from '../fonts/elMessiri'
 import Providers from '../providers'
@@ -109,6 +112,12 @@ export default async function RootLayout({ children, params }) {
   // data-season, which every seasonal style and piece of markup hangs off; with none the attribute is absent and the
   // page is exactly what it was. Never a reason for a page to be rendered per request (serverSeason.js).
   const season = await getServerSeason()
+  // THE SEASON'S LAYER (2026-11-29), only while one is on: its stylesheet (one static file, every rule under
+  // [data-season], linked with a precedence so it is in <head> and applied before the first paint), the art every page
+  // shares (one hidden sprite of symbols, in the HTML, in no script) and what client components draw from (its words
+  // in this language, the gift picks, the cart add-on). With no season: no request, no link, no markup.
+  const layer = (await getServerSeasonLayer(season, lang))?.layer || null
+  const seasonCss = seasonStylesheet(season)
   return (
     <html lang={lang} dir={dir} className={elMessiriClass} data-season={season || undefined}>
       <body>
@@ -118,7 +127,9 @@ export default async function RootLayout({ children, params }) {
         <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_US' : 'ar_EG'} />
         {/* the page's render time, for what cards measure from (src/lib/renderClock.jsx) */}
         <RenderClock now={renderedAt()}>
-        <Providers language={lang} season={season}>
+        {seasonCss ? <link rel="stylesheet" href={seasonCss} precedence="season" /> : null}
+        {season ? <SeasonSprite season={season} set="base" /> : null}
+        <Providers language={lang} season={season} layer={layer}>
           {children}
           {/* Global chrome (all routes incl. auth) that does NOT read the catalog.
               The cart drawer moved into the (main) layout so it sits below the

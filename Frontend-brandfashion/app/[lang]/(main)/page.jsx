@@ -1,4 +1,9 @@
 import BfHome from '@/src/Components/Home/BfHome'
+import { getServerSeason } from '@/src/lib/serverSeason'
+import { getServerSeasonLayer } from '@/src/lib/serverSeasonLayer'
+import SeasonSprite from '@/src/Components/Season/SeasonSprite'
+import GiftGuide from '@/src/Components/Season/GiftGuide'
+import SeasonBanner from '@/src/season/xmas/Banner'
 import { safeJsonLd } from '@/src/lib/safeJsonLd'
 import { getServerV2Home, getServerV2Meta, getServerShippingFees } from '@/src/lib/serverV2'
 import { shopGraph } from '@/src/lib/shopSchema'
@@ -86,6 +91,11 @@ export default async function HomePage() {
   const { urlLang } = await requestLang()
   // the dashboard's delivery fees, for the shipping policy in the structured data — never the home's failure
   const fees = await getServerShippingFees().catch(() => null)
+  // THE SEASON (2026-11-29): while one is on, this page's own art (one hidden sprite in the HTML), the campaign banner
+  // in the hero's slot and the gift guide section under it. With no season: no request, and none of it is rendered.
+  const season = await getServerSeason()
+  const seasonLayer = await getServerSeasonLayer(season, urlLang)
+  const words = seasonLayer?.layer.copy
   return (
     <>
       {/* THE SHOP (2026-11-14, SEO Phase 1): Organization + OnlineStore with its return and shipping policies, the two
@@ -93,7 +103,13 @@ export default async function HomePage() {
           a description about watches only. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(shopGraph(urlLang, fees)) }} />
       {/* the sliders' cards cut to what a card reads (src/lib/homeData.js) */}
-      <BfHome home={slimV2Home(home)} meta={meta} />
+      {season ? <SeasonSprite season={season} set="home" /> : null}
+      <BfHome
+        home={slimV2Home(home)}
+        meta={meta}
+        seasonHero={season === 'xmas' && words?.bannerHead ? <SeasonBanner copy={words} tiles={seasonLayer.tiles} cards={seasonLayer.pickCards} lang={urlLang} /> : null}
+        afterHero={seasonLayer?.tiles.length ? <GiftGuide tiles={seasonLayer.tiles} copy={words} lang={urlLang} /> : null}
+      />
     </>
   )
 }

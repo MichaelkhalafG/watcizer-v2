@@ -569,3 +569,11 @@ src/Hooks/useCartAddons.js
 src/Components/Cart/CartAddons.jsx
 src/Components/Cart/CartAddons.css
 tests/cartAddons.test.mjs
+# 2026-11-29/30 (the Christmas release, Part 3): the season's LAYER plumbing, the same in both shops. src/lib/serverSeasonLayer.js (core's season answer joined with the season's words, server only), src/Components/Season/ (SeasonSprite: the page's art as one hidden sprite in the HTML; SeasonArt: one piece by name, its files per screen, the one IntersectionObserver; SeasonChrome, SeasonProduct, GiftGuide: what the header, the product pages and the home draw) and tests/seasonLayer.test.mjs. Already twins and changed on both sides identically: CampaignNav.jsx (the idle prefetch of the Hot Deals hero's file), CampaignPage.jsx, CampaignRail.jsx, DealCard.jsx, SalePane.jsx, MegaMenu.jsx, Nav.jsx. NOT twins, each shop's own: src/season/ (copy.js, files.js, stylesheet.js with its own version, xmas/sprite.generated.js and Brand Fashion's xmas/Banner.jsx), public/season/ (season-xmas.css and the per-screen art files), written by checkpoints/2026-11-29_christmas/scripts/build_art.py from the design's own SVG.
+src/lib/serverSeasonLayer.js
+src/Components/Season/SeasonSprite.jsx
+src/Components/Season/SeasonArt.jsx
+src/Components/Season/SeasonChrome.jsx
+src/Components/Season/SeasonProduct.jsx
+src/Components/Season/GiftGuide.jsx
+tests/seasonLayer.test.mjs

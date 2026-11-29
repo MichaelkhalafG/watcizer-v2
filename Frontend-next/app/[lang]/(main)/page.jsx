@@ -1,3 +1,7 @@
+import { getServerSeason } from '@/src/lib/serverSeason'
+import { getServerSeasonLayer } from '@/src/lib/serverSeasonLayer'
+import SeasonSprite from '@/src/Components/Season/SeasonSprite'
+import GiftGuide from '@/src/Components/Season/GiftGuide'
 import HomeClient from './HomeClient'
 import { getServerV2Menu } from '@/src/lib/serverV2'
 import { tilesMenu } from '@/src/lib/menuData'
@@ -77,6 +81,10 @@ export async function generateMetadata() {
 // catalogue. null on failure: the client shows its retry instead of rails.
 export default async function HomePage() {
   const { urlLang } = await requestLang()
+  // THE SEASON (2026-11-29): while one is on, this page's own art (one hidden sprite in the HTML) and the gift guide
+  // section under the banner, from the team's tiles. With no season: no request, and nothing below is rendered.
+  const season = await getServerSeason()
+  const seasonLayer = await getServerSeasonLayer(season, urlLang)
   const [home, campaign, menu, fees] = await Promise.all([
     getServerHome(),
     // never the home's failure: a product that cannot be read leaves the banner without price, stock and facts
@@ -102,7 +110,13 @@ export default async function HomePage() {
           home. HomeClient hands the prop to the row and seeds the query cache from it after mount, so the menu is
           still ready before the first hover. Every other page gets it from the browser's one request after load. */}
       {/* the sliders' data cut to what a card reads (src/lib/homeData.js): 788 KB of this page's HTML was the rest */}
-      <HomeClient initialHome={slimCompatHome(home)} campaign={campaign} menu={menu} />
+      {season ? <SeasonSprite season={season} set="home" /> : null}
+      <HomeClient
+        initialHome={slimCompatHome(home)}
+        campaign={campaign}
+        menu={menu}
+        afterHero={seasonLayer?.tiles.length ? <GiftGuide tiles={seasonLayer.tiles} copy={seasonLayer.layer.copy} lang={urlLang} /> : null}
+      />
     </>
   )
 }

@@ -70,8 +70,10 @@ function keepable(key, data) {
 
 // the season of the last stamp answer, for the render (src/lib/season.js names the same record; tests/season.test.mjs)
 const SEASON_GLOBAL = '__wzSeason'
-function recordSeason(season) {
-  if (typeof season === 'string') globalThis[SEASON_GLOBAL] = { season, at: state.now() }
+// `stamp` rides the same record: what the season's layer was read under (src/lib/serverSeasonLayer.js holds its answer
+// for exactly as long as the stamp stands)
+function recordSeason(season, stamp) {
+  if (typeof season === 'string') globalThis[SEASON_GLOBAL] = { season, at: state.now(), stamp: typeof stamp === 'string' ? stamp : undefined }
 }
 
 // core's stamp, asked from this process; tests replace `fetchStamp` and `now`
@@ -97,7 +99,7 @@ async function defaultFetchStamp() {
     if (r.status !== 200) return null
     const body = await r.json()
     const stamp = body?.data?.stamp
-    if (typeof stamp === 'string' && stamp !== '') recordSeason(body?.data?.season)
+    if (typeof stamp === 'string' && stamp !== '') recordSeason(body?.data?.season, stamp)
     return typeof stamp === 'string' && stamp !== '' ? stamp : null
   } catch {
     return null

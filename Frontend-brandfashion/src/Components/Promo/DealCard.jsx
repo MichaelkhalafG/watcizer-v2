@@ -3,6 +3,7 @@ import Link from '../LocaleLink'
 import { pictureSources, optimized, optimizedSet, CARD_MAX } from '../../utils/picture'
 import { barOf, dealLineOf, livePrice, lowStockText, money, payOf, savedOn, txt } from '../../lib/campaign'
 import { useLivePrices } from '../../Hooks/queries/usePromo'
+import { useSeasonLayer, isGiftPick } from '../../Hooks/useSeason'
 
 // One product of a campaign (Part 2, 2026-11-05). A TWIN: it draws core's v2 card and nothing else, so both
 // shops use the same file and take their look from the --pm-* tokens in their own globals.css.
@@ -52,6 +53,9 @@ export default function DealCard({ card, lang = 'en', blend = false, sizes = '(m
   const livePriceMap = useLivePrices()
   const price = livePrice(card.price || {}, card.id, livePriceMap) || {}
   const pay = payOf(price)
+  // the season's "Gift pick" tag, on the products the team flagged (2026-11-29); never with no season
+  const season = useSeasonLayer()
+  const pick = isGiftPick(season, card.id)
   const saved = savedOn(price)
   const bar = barOf(card.campaign)
   const inStock = card.stock?.in_stock !== false
@@ -86,6 +90,7 @@ export default function DealCard({ card, lang = 'en', blend = false, sizes = '(m
             />
           </picture>
           {price.has_sale && price.discount_pct > 0 ? <span className="pm-card__off">{t.off(price.discount_pct)}</span> : null}
+          {pick ? <span className="ssn-pick">{season.copy.cardTag}</span> : null}
         </span>
         <span className="pm-card__body">
           {card.brand?.name ? (

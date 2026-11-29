@@ -67,6 +67,12 @@ const nextConfig = {
   // patterns, and no-img-element on the intentionally-raw <img>s — 3D LCP poster,
   // canvas fallback logo, avatars, cart/checkout thumbs). Warnings do not fail the
   // build; clearing them is a stylistic follow-up.
+  // THE SEASON'S STYLESHEET IS KEPT BY THE BROWSER (2026-11-29): public/season/season-<name>.css is linked with its
+  // content's version in the address (src/season/stylesheet.js; a test holds the two together), so it never changes
+  // under one address and is fetched once for the whole season.
+  async headers() {
+    return [{ source: '/season/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }]
+  },
   async rewrites() {
     return [
       // The sitemaps, one per language (S-AR stage 3, 2026-10-01): /sitemap.xml is an INDEX naming

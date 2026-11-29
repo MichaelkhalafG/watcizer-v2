@@ -11,6 +11,7 @@ import { useToastStore } from '../../Store/toastStore'
 import { useLivePrices, useProductOffer } from '../../Hooks/queries/usePromo'
 import { liveFields } from '../../lib/campaign'
 import OfferStrip, { offerClass } from '../Promo/OfferStrip'
+import { GiftPickTag } from '../Season/SeasonProduct'
 import './ProductCard.css'
 
 const NEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
@@ -166,6 +167,8 @@ const ProductCard = ({ product, showBrand = true, showRating = true, eager = fal
       <div className={`wz-pc__media${product.cut_mask ? ' hl-cut' : ''}`} style={product.cut_mask ? { '--cut': `url("${product.cut_mask}")` } : undefined}>
         {/* in a live Hot Deals / Flash Sale campaign: the offer's strip over the foot of the photo box (item 41) */}
         <OfferStrip offer={offer} lang={offerLang} />
+        {/* the season's "Gift pick" tag on a product the team flagged; nothing with no season */}
+        <GiftPickTag productId={product.id} />
         {sources ? (
           <picture className="wz-pc__picture">
             {sources.avif ? <source type="image/avif" srcSet={sources.avif} sizes={SIZES.card} /> : null}

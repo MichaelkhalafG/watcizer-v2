@@ -1,4 +1,5 @@
 'use client'
+import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useRouter } from '../../Hooks/useLocaleRouter'
 import { useUIStore } from '../../Store/uiStore'
@@ -8,6 +9,8 @@ import { CAMPAIGN_PATH } from '../../lib/campaign'
 import { FloatingSlot } from '../Floating/FloatingStack'
 import Countdown from './Countdown'
 import { FlameIcon } from './icons'
+import { useSeason } from '../../Hooks/useSeason'
+import { prefetchSeasonSet } from '../Season/SeasonArt'
 import './promo.css'
 
 // THE HOT DEALS SWITCH (Part 2.4, 2026-11-05; the developer's review of the same day). A TWIN.
@@ -49,6 +52,13 @@ export default function CampaignNav({ variant = 'top' }) {
   // a sale that starts while this page is open is asked for at its first second (one timer a page: the top copy)
   useCampaignStart(variant === 'top')
   useEffectsAfterLoad()
+  // the season's Hot Deals hero, for the home in Hot Deals mode (a later visit with the switch on draws the Hot Deals
+  // page on the home, whose HTML does not carry that art): this screen's file, cached while the switch is shown, when
+  // the browser is idle (2026-11-29). Nothing with no season or no live Hot Deals.
+  const season = useSeason()
+  useEffect(() => {
+    if (season && mode.available) prefetchSeasonSet(season, 'hot')
+  }, [season, mode.available])
 
   if (!mode.available) return null
 

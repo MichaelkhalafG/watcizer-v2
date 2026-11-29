@@ -4,6 +4,8 @@ import { useLiveCampaign } from '../../../Hooks/queries/usePromo'
 import { CAMPAIGN_PATH, txt } from '../../../lib/campaign'
 import Countdown from '../../Promo/Countdown'
 import { BoltIcon, FlameIcon, Chevron } from '../../Promo/icons'
+import { useSeasonLayer } from '../../../Hooks/useSeason'
+import SeasonArt from '../../Season/SeasonArt'
 
 // The SALE panel of the mega menu (the developer's review, 2026-11-05). A TWIN.
 //
@@ -21,9 +23,11 @@ import { BoltIcon, FlameIcon, Chevron } from '../../Promo/icons'
 export default function SalePane({ sale, lang, dir, to, go, t }) {
   const hot = useLiveCampaign('hot_deals')
   const flash = useLiveCampaign('flash_sale')
+  // the season's names for the two campaigns (2026-11-29); the cards' grounds are the season stylesheet's
+  const words = useSeasonLayer()?.copy
   const deals = [
-    hot.campaign ? { key: 'hot', campaign: hot.campaign, offset: hot.offset, now: hot.serverNow, name: t.hot, icon: <FlameIcon size={20} />, href: CAMPAIGN_PATH.hot_deals } : null,
-    flash.campaign ? { key: 'flash', campaign: flash.campaign, offset: flash.offset, now: flash.serverNow, name: t.flash, icon: <BoltIcon size={20} />, href: CAMPAIGN_PATH.flash_sale } : null,
+    hot.campaign ? { key: 'hot', campaign: hot.campaign, offset: hot.offset, now: hot.serverNow, name: words?.hot_deals?.title || t.hot, icon: <FlameIcon size={20} />, href: CAMPAIGN_PATH.hot_deals } : null,
+    flash.campaign ? { key: 'flash', campaign: flash.campaign, offset: flash.offset, now: flash.serverNow, name: words?.flash_sale?.title || t.flash, icon: <BoltIcon size={20} />, href: CAMPAIGN_PATH.flash_sale } : null,
   ].filter(Boolean)
 
   return (
@@ -33,6 +37,8 @@ export default function SalePane({ sale, lang, dir, to, go, t }) {
           {deals.map((d) => (
             <li key={d.key}>
               <Link className={`mm__deal mm__deal--${d.key}`} href={d.href} data-mm-tile="" onClick={go} prefetch={false}>
+                {/* the season's accent on the card (ornaments, or a star); nothing with no season */}
+                {words ? <SeasonArt name={`sale-${d.key}`} /> : null}
                 <span className="mm__deal-mark" aria-hidden="true">
                   {d.icon}
                 </span>

@@ -9,6 +9,9 @@ import { megaBus } from './megaBus'
 import { warmMenuImages } from '../../../lib/menuData'
 import { menuChildHref, nodeSlug } from '../../../lib/menuLinks'
 import SalePane from './SalePane'
+import { useSeasonLayer, isGiftPick } from '../../../Hooks/useSeason'
+import SeasonArt from '../../Season/SeasonArt'
+import { GiftGuideRow, StarIcon } from '../../Season/SeasonChrome'
 import './megaMenu.css'
 
 // The mega menu (the twelve updates, Part 4, 2026-11-05). A TWIN. It replaces the "Shop" dropdown — one
@@ -155,6 +158,9 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
   const lang = language === 'ar' ? 'ar' : 'en'
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
   const t = STR[lang]
+  // THE SEASON (2026-11-29): a "Gift guide" row after the sidebar's entries, the season's small art in the panel's
+  // head, and its "Gift pick" tag on a featured product the team flagged. Null with no season: none of it is drawn.
+  const season = useSeasonLayer()
   const to = useMemo(() => ({ ...DEFAULT_HREFS, ...hrefs }), [hrefs])
   const panelId = useId()
 
@@ -549,6 +555,11 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
                   </li>
                 )
               })}
+              {season?.guide ? (
+                <li>
+                  <GiftGuideRow className="mm__rail-item" onNavigate={go} />
+                </li>
+              ) : null}
             </ul>
 
             <div className={`mm__pane${featured ? '' : ' mm__pane--wide'}`} ref={paneRef} onMouseEnter={cancelSwitch}>
@@ -556,11 +567,15 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
                 <>
                   <header className="mm__pane-head">
                     <div>
-                      <p className="mm__pane-title">{current.label}</p>
+                      <p className="mm__pane-title">
+                        {current.label}
+                        {season ? <StarIcon size={12} /> : null}
+                      </p>
                       <p className="mm__pane-sub">
                         {current.kind === 'brands' ? t.allBrands : current.kind === 'sale' ? t.saleSub(menu.sale.count, menu.sale.max_discount) : t.products(current.count)}
                       </p>
                     </div>
+                    {season ? <SeasonArt name="mega" /> : null}
                     {current.href ? (
                       <Link className="mm__pane-all" href={current.href} onClick={go} prefetch={false}>
                         {t.viewAll(current.label)}
@@ -663,6 +678,7 @@ export default function MegaMenu({ hrefs = {}, onNavigate, trigger = true }) {
                   {/* eslint-disable-next-line @next/next/no-img-element -- product photo, asset-host URL */}
                   <img src={featured.product.image?.src} alt={txt(featured.product.title, lang)} loading="lazy" />
                 </span>
+                {isGiftPick(season, featured.product.id) ? <span className="ssn-pick">{season.copy.cardTag}</span> : null}
                 {livePrice(featured.product.price, featured.product.id, livePriceMap)?.has_sale && livePrice(featured.product.price, featured.product.id, livePriceMap).discount_pct > 0 ? (
                   <span className="mm__feature-off">{t.off(livePrice(featured.product.price, featured.product.id, livePriceMap).discount_pct)}</span>
                 ) : null}

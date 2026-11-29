@@ -6,6 +6,8 @@ import { CAMPAIGN_PATH } from '../../lib/campaign'
 import Countdown from './Countdown'
 import DealCard from './DealCard'
 import { BoltIcon, FlameIcon, Chevron, FlameArt, BoltArt, Embers } from './icons'
+import { useSeasonLayer } from '../../Hooks/useSeason'
+import SeasonArt from '../Season/SeasonArt'
 import './promo.css'
 import './promo-surfaces.css'
 
@@ -53,6 +55,8 @@ const STR = {
 
 export default function CampaignRail({ presentation, lang = 'en', bleed = false }) {
   const { campaign, offset, serverNow } = useLiveCampaign(presentation)
+  // THE SEASON (2026-11-29): its name for the campaign and its art in the place of the flame or the bolt; nothing else
+  const season = useSeasonLayer()
   useEffectsAfterLoad()
   const l = lang === 'ar' ? 'ar' : 'en'
   const dir = l === 'ar' ? 'rtl' : 'ltr'
@@ -62,7 +66,7 @@ export default function CampaignRail({ presentation, lang = 'en', bleed = false 
   const t = STR[l]
   const hot = presentation === 'hot_deals'
   const href = CAMPAIGN_PATH[presentation]
-  const title = t[presentation]
+  const title = season?.copy?.[presentation]?.title || t[presentation]
 
   const arrows = (
     <span className="pm-rail__arrows">
@@ -90,8 +94,18 @@ export default function CampaignRail({ presentation, lang = 'en', bleed = false 
       <section className={`pm-rail pm-rail--hot${bleed ? ' pm-rail--bleed' : ''}`} dir={dir} lang={l} aria-label={title}>
         <div className="pm-hot">
           <div className="pm-hot__head">
-            <FlameArt className="pm-hot__art" />
-            <Embers />
+            {season ? (
+              <>
+                {/* the wide panel's drawing and the phone's band (on Watchizer a file each, below the first screen) */}
+                <SeasonArt name="strip" set="below" loop />
+                <SeasonArt name="strip-m" set="below" loop />
+              </>
+            ) : (
+              <>
+                <FlameArt className="pm-hot__art" />
+                <Embers />
+              </>
+            )}
             <h2 className="pm-hot__title">
               <span className="pm-hot__mark" aria-hidden="true">
                 <FlameIcon size={16} />
@@ -121,7 +135,7 @@ export default function CampaignRail({ presentation, lang = 'en', bleed = false 
   return (
     <section className={`pm-rail pm-rail--flash${bleed ? ' pm-rail--bleed' : ''}`} dir={dir} lang={l} aria-label={title}>
       <div className="pm-flash">
-        <BoltArt className="pm-flash__art" />
+        {season ? <SeasonArt name="flash-acc" set="below" /> : <BoltArt className="pm-flash__art" />}
         <header className="pm-flash__head">
           <span className="pm-flash__mark" aria-hidden="true">
             <BoltIcon size={20} />

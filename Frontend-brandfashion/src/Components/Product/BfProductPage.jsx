@@ -26,6 +26,8 @@ import { warrantyText } from '@/src/lib/v2Product'
 import { imageAlt } from '@/src/lib/productWords'
 import { INSPECT_SHORT } from '@/src/content/inspection'
 import { pickupFrom, storeNames } from '@/src/lib/pickup'
+import { useSeason } from '@/src/Hooks/useSeason'
+import { GiftBadge, PerfectGift, GiftWrapNotice } from '@/src/Components/Season/SeasonProduct'
 import './BfProductPage.css'
 
 /*
@@ -186,6 +188,10 @@ export default function BfProductPage({ detail, related, pickup = null }) {
   const hasSale = Boolean(price.has_sale) && Number(price.sale_amount) > 0 && Number(price.sale_amount) < Number(price.amount)
   const now = money(hasSale ? price.sale_amount : price.amount, lang, price.currency)
   const was = hasSale ? money(price.amount, lang, price.currency) : null
+  // THE SEASON (2026-11-29): three added lines, each drawn by its own component and only while a season is on (the gift
+  // badge at the end of the brand row, the "perfect gift" line, the gift-wrapping notice under the delivery list). The
+  // price, the add-to-cart button, the photos and the delivery list do not move; with no season nothing here changes.
+  const season = useSeason()
   const pct = hasSale ? price.discount_pct ?? Math.round((1 - price.sale_amount / price.amount) * 100) : null
   const expressUnits = Number(stock.express || 0)
   const marketUnits = Number(stock.market || 0)
@@ -398,9 +404,20 @@ export default function BfProductPage({ detail, related, pickup = null }) {
           </div>
 
           <div className="bf-pdp__buy">
-            <div className="bf-buy__brand">{txt(p.brand?.name, lang)}</div>
+            <div className="bf-buy__brand">
+              {txt(p.brand?.name, lang)}
+              {season ? <GiftBadge productId={p.id} /> : null}
+            </div>
             <h1 className="bf-buy__title">{txt(p.title, lang)}</h1>
-            <ReviewStarLine reviews={reviews} lang={lang} onOpen={openReviews} />
+            {season ? (
+              // the season's line at the end of the review row (desktop): one row of the star line's own height
+              <div className="ssn-starrow">
+                <ReviewStarLine reviews={reviews} lang={lang} onOpen={openReviews} />
+                <PerfectGift className="ssn-only-wide" />
+              </div>
+            ) : (
+              <ReviewStarLine reviews={reviews} lang={lang} onOpen={openReviews} />
+            )}
             <OfferNote offer={liveOffer} lang={lang} />
             <div className="bf-buy__price">
               <span className="bf-buy__now">{now}</span>
@@ -479,12 +496,15 @@ export default function BfProductPage({ detail, related, pickup = null }) {
                 </button>
               )}
             </div>
+            {/* phones: the season's line sits BELOW the add-to-cart button, so the price and the button keep their places */}
+            {season ? <PerfectGift className="ssn-only-phone" /> : null}
 
             <ul className="bf-buy__promises">
               {promises.map((line) => <li key={line}>{line}</li>)}
               {/* pick up in store (click & collect, 2026-11-14): only while the shop offers it — the page's server read */}
               {pickupInfo.enabled ? <li>{t.pickup(storeNames(pickupInfo, isRTL))}</li> : null}
             </ul>
+            {season ? <GiftWrapNotice format={(amount) => money(amount, lang, price.currency)} /> : null}
           </div>
         </div>
 

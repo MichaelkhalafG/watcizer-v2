@@ -39,6 +39,8 @@ import { OfferNote, offerClass } from '../Promo/OfferStrip'
 import ProductTabs from './ProductTabs'
 import ReviewStarLine from '../Reviews/ReviewStarLine'
 import ReviewsPanel from '../Reviews/ReviewsPanel'
+import { useSeason } from '../../Hooks/useSeason'
+import { GiftBadge, PerfectGift, GiftWrapNotice } from '../Season/SeasonProduct'
 import './ProductDetail.css'
 
 // Lightweight star rating (no MUI). Read-only by default; pass onSelect to make
@@ -401,6 +403,11 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
     [isRTL],
   )
   const currency = isRTL ? 'ج.م' : 'EGP'
+  // THE SEASON (2026-11-29): three added lines, each drawn by its own component and only while a season is on (the gift
+  // badge on the gallery, the "perfect gift" line, the gift-wrapping notice). The price, the add-to-cart button, the
+  // photos and the trust list are not touched and do not move; with no season this page's markup is what it was.
+  const season = useSeason()
+  const seasonPrice = (amount) => `${fmt(amount)} ${currency}`
 
   const expressStock = Number(chosenVariant ? (chosenVariant.stock?.express ?? 0) : product?.stock || 0)
   const marketStock = Number(chosenVariant ? (chosenVariant.stock?.market ?? 0) : product?.market_stock || 0)
@@ -1251,6 +1258,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
         <div className="wz-pd-grid">
           {/* ── Gallery ── */}
           <div className="wz-pd-gallery">
+            {season && !isOffer ? <GiftBadge productId={product?.id} /> : null}
             {/* what a screen reader hears when the image changes — by key, thumbnail or swipe */}
             {images.length > 1 && (
               <p className="wz-pd-sr" aria-live="polite" aria-atomic="true">
@@ -1346,6 +1354,8 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 </div>
               )}
             </div>
+            {/* desktop: under the gallery card (the phone's copy follows the trust list) */}
+            {season && !isOffer ? <GiftWrapNotice format={seasonPrice} className="ssn-only-wide" /> : null}
           </div>
 
           {/* ── Info ── */}
@@ -1371,7 +1381,13 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 </span>
               ))}
             <h2 className="wz-pd-name wz-pd-hide-mobile">{name}</h2>
-            {v2Reviews ? (
+            {season ? (
+              // the season's line at the end of the review row: one row of the star line's own height, so nothing below moves
+              <div className="ssn-starrow wz-pd-hide-mobile">
+                {v2Reviews ? <ReviewStarLine reviews={v2Reviews} lang={isRTL ? 'ar' : 'en'} onOpen={openReviews} /> : <span />}
+                <PerfectGift />
+              </div>
+            ) : v2Reviews ? (
               <ReviewStarLine reviews={v2Reviews} lang={isRTL ? 'ar' : 'en'} onOpen={openReviews} className="wz-pd-hide-mobile" />
             ) : null}
 
@@ -1579,6 +1595,8 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 <FiShare2 />
               </button>
             </div>
+            {/* phones: the season's line sits BELOW the add-to-cart button, so the price and the button keep their places */}
+            {season ? <PerfectGift className="ssn-only-phone" /> : null}
 
             {/* Out of stock: the page still shows everything, and here the shopper can ask to be
                 e-mailed when it's back — one tap when signed in (2026-10-01). */}
@@ -1612,6 +1630,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
               // pick up in store (click & collect): the page's server read, so the row is in the first paint
               pickup={isOffer ? null : pickupFrom(pickup)}
             />
+            {season && !isOffer ? <GiftWrapNotice format={seasonPrice} className="ssn-only-phone" /> : null}
           </div>
         </div>
 

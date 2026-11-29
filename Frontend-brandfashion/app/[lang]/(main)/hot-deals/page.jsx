@@ -4,6 +4,8 @@ import { requestLang, alternatesFor } from '@/src/lib/requestLang'
 import { getServerV2Menu } from '@/src/lib/serverV2'
 import { idleMenu } from '@/src/lib/menuData'
 import { withDefaultOg } from '@/src/lib/defaultOg'
+import { getServerSeason } from '@/src/lib/serverSeason'
+import SeasonSprite from '@/src/Components/Season/SeasonSprite'
 
 // /hot-deals and /ar/hot-deals — the Hot Deals page (Part 2.2, 2026-11-05). A TWIN.
 //
@@ -39,5 +41,12 @@ export async function generateMetadata() {
 export default async function Page() {
   // never the page's failure: without the menu the idle state simply lists no categories
   const menu = await getServerV2Menu().then((body) => idleMenu(body?.data || null), () => null)
-  return <CampaignPage presentation="hot_deals" menu={menu} />
+  // the season's art for this page's hero (2026-11-29), in the HTML only while a season is on
+  const season = await getServerSeason()
+  return (
+    <>
+      {season ? <SeasonSprite season={season} set="hot" /> : null}
+      <CampaignPage presentation="hot_deals" menu={menu} />
+    </>
+  )
 }

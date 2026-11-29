@@ -1,0 +1,1710 @@
+/*
+ * BRAND FASHION: THE CHRISTMAS LAYER (the Christmas release, 2026-11-29/30). "Gift Wrap".
+ *
+ * The ONE stylesheet of the season on this shop. The root layout links it only while core says the season is on, and
+ * every rule below is scoped under [data-season="xmas"] (tests/seasonLayer.test.mjs holds it to that), so with the
+ * attribute gone nothing here applies and no existing stylesheet was edited.
+ *   normal state         [data-season="xmas"]
+ *   Hot Deals mode ON    [data-season="xmas"][data-hot-deals="on"]      (the shop's own switch, unchanged)
+ * Decorations are aria-hidden and take no pointer. Logical properties throughout, so one file serves Arabic; the
+ * illustration layers are mirrored there. Every animation and transition is inside the no-preference block at the end.
+ * AFTER ANY CHANGE: set SEASON_CSS_VERSION in src/season/stylesheet.js (the test prints the value).
+ */
+
+/* ── tokens (the spec's table) ───────────────────────────────────────────────────────────────────────────── */
+[data-season="xmas"] {
+  --ssn-cream: #f6eddc;
+  --ssn-cream-line: #e2d3b4;
+  --ssn-green: #1f4d3a;
+  --ssn-green-dark: #173d2e;
+  --ssn-red: #b3202a;
+  --ssn-red-text: #a51c26;
+  --ssn-amber: #e0a93c;
+  --ssn-kraft: #8a7a5c;
+  --ssn-navy: #101a6b;
+  --ssn-yellow: #ffd43b;
+  --ssn-gold: #f1dba4;
+  --ssn-stripe: repeating-linear-gradient(135deg, #b3202a 0, #b3202a 8px, #f6eddc 8px, #f6eddc 16px, #1f4d3a 16px, #1f4d3a 24px, #f6eddc 24px, #f6eddc 32px);
+  --ssn-stripe-gold: repeating-linear-gradient(135deg, #f1dba4 0, #f1dba4 8px, #f6eddc 8px, #f6eddc 16px, #1f4d3a 16px, #1f4d3a 24px, #f6eddc 24px, #f6eddc 32px);
+  --ssn-stripe-wide: repeating-linear-gradient(135deg, #b3202a 0, #b3202a 10px, #f6eddc 10px, #f6eddc 20px, #1f4d3a 20px, #1f4d3a 30px, #f6eddc 30px, #f6eddc 40px);
+  --ssn-fire-bar: linear-gradient(90deg, #8a0c16 0%, #b3202a 55%, #c8451a 100%);
+  /* the wrapping paper: one star and one dot on a 56 px tile (cream, red and navy versions) */
+  --ssn-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M14 6l1.8 6.2L22 14l-6.2 1.8L14 22l-1.8-6.2L6 14l6.2-1.8z' fill='%23e6d6b4'/%3E%3Ccircle cx='42' cy='42' r='2.5' fill='%23e6d6b4'/%3E%3C/svg%3E");
+  --ssn-paper-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M14 6l1.8 6.2L22 14l-6.2 1.8L14 22l-1.8-6.2L6 14l6.2-1.8z' fill='%23c2444b'/%3E%3Ccircle cx='42' cy='42' r='2.5' fill='%23c2444b'/%3E%3C/svg%3E");
+  --ssn-paper-navy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M14 6l1.8 6.2L22 14l-6.2 1.8L14 22l-1.8-6.2L6 14l6.2-1.8z' fill='%232a3aa3'/%3E%3Ccircle cx='42' cy='42' r='2.5' fill='%232a3aa3'/%3E%3C/svg%3E");
+  --ssn-bow-green: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20'%3E%3Cg fill='%231f4d3a' stroke='%2300000033'%3E%3Cpath d='M17 15C11.8 5.6 2 4.9 2 11.2c0 4.4 8.2 5 15 3.8z'/%3E%3Cpath d='M17 15C22.2 5.6 32 4.9 32 11.2c0 4.4-8.2 5-15 3.8z'/%3E%3Crect x='14.6' y='12' width='4.8' height='4.5' rx='3'/%3E%3C/g%3E%3C/svg%3E");
+  --ssn-bow-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20'%3E%3Cg fill='%23b3202a' stroke='%2300000033'%3E%3Cpath d='M17 15C11.8 5.6 2 4.9 2 11.2c0 4.4 8.2 5 15 3.8z'/%3E%3Cpath d='M17 15C22.2 5.6 32 4.9 32 11.2c0 4.4-8.2 5-15 3.8z'/%3E%3Crect x='14.6' y='12' width='4.8' height='4.5' rx='3'/%3E%3C/g%3E%3C/svg%3E");
+  --ssn-bow-yellow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20'%3E%3Cg fill='%23ffd43b' stroke='%23b58a00'%3E%3Cpath d='M17 15C11.8 5.6 2 4.9 2 11.2c0 4.4 8.2 5 15 3.8z'/%3E%3Cpath d='M17 15C22.2 5.6 32 4.9 32 11.2c0 4.4-8.2 5-15 3.8z'/%3E%3Crect x='14.6' y='12' width='4.8' height='4.5' rx='3'/%3E%3C/g%3E%3C/svg%3E");
+  --ssn-gift-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3202a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='9' width='18' height='12'/%3E%3Cpath d='M2 9h20M12 9v12M12 9C9 3 4 5 7 8M12 9c3-6 8-4 5-1'/%3E%3C/svg%3E");
+  --ssn-gift-cream: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6eddc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='9' width='18' height='12'/%3E%3Cpath d='M2 9h20M12 9v12M12 9C9 3 4 5 7 8M12 9c3-6 8-4 5-1'/%3E%3C/svg%3E");
+}
+
+/* ── the art: where a piece is drawn (SeasonArt.jsx) ─────────────────────────────────────────────────────── */
+[data-season="xmas"] .ssn-art {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+[data-season="xmas"] .ssn-ico {
+  flex: none;
+  vertical-align: -0.15em;
+}
+/* parts of a symbol that move (classes written by the art's build): a hanging star or tag turns about the top of its
+   string; a small star only changes opacity; the gift boxes enter once. Styled by their class ALONE: Chrome styles the
+   copy a <use> draws only by rules that match the copy itself, never through an ancestor (measured 30 Nov), and these
+   classes exist nowhere but in the season's sprite. Pausing off screen reaches them through --ssn-play. */
+.ssn-o {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.ssn-in {
+  transform-box: fill-box;
+}
+
+/* ── the header: a 4 px diagonal stripe inside its bottom edge (3 px on a phone), the hanging stars and tags ── */
+[data-season="xmas"] .wz-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  block-size: 3px;
+  background: var(--ssn-stripe);
+  pointer-events: none;
+}
+[data-season="xmas"][data-hot-deals="on"] .wz-header::after {
+  background: var(--ssn-stripe-gold);
+}
+[data-season="xmas"][data-hot-deals="on"] .wz-header {
+  background: var(--ssn-fire-bar);
+}
+/* phones: four small stars and tags between the logo and the icons */
+[data-season="xmas"] .wz-header > .ssn-art--nav {
+  display: none;
+}
+[data-season="xmas"] .wz-header > .ssn-art--nav-m {
+  inset-block-start: 0;
+  inset-inline-start: 122px;
+  inline-size: 120px;
+  block-size: 50px;
+}
+@media (min-width: 1024px) {
+  [data-season="xmas"] .wz-header::after {
+    block-size: 4px;
+  }
+  [data-season="xmas"] .wz-header > .ssn-art--nav-m {
+    display: none;
+  }
+}
+/* wide screens: the 250 px row of tags and stars in the free space after the search field */
+@media (min-width: 1280px) {
+  [data-season="xmas"] .wz-header > .ssn-art--nav {
+    display: block;
+    inset-block-start: 0;
+    inset-inline-start: calc(max(var(--bf-gutter, 20px), (100% - var(--bf-container, 1360px)) / 2) + 61px + 24px + 560px + 32px);
+    inline-size: 250px;
+    block-size: 52px;
+  }
+}
+/* the menu's "Gift guide": cream, with its gift */
+[data-season="xmas"] .ssn-nav-link,
+[data-season="xmas"] .ssn-nav-link:hover {
+  gap: 6px;
+  color: var(--ssn-cream);
+}
+
+/* the Hot deals pill: cream, a dashed red border, a red flame circle; lit: a gold border and a red switch */
+[data-season="xmas"] .pm-nav .pm-switch,
+[data-season="xmas"]:not([data-pm-fx]) .pm-nav .pm-switch {
+  border: 1px dashed var(--ssn-red) !important;
+  background: var(--ssn-cream) !important;
+  color: var(--ssn-green-dark);
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-nav .pm-switch__orb,
+[data-season="xmas"]:not([data-pm-fx]) .pm-nav .pm-switch__orb {
+  background: var(--ssn-red) !important;
+  color: #ffffff;
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-nav .pm-switch__label {
+  color: var(--ssn-green-dark);
+}
+[data-season="xmas"] .pm-nav .pm-switch .pm-clock {
+  color: #9c1620;
+}
+[data-season="xmas"] .pm-nav .pm-switch__track {
+  background: #8a8068;
+}
+[data-season="xmas"] .pm-nav .pm-switch[aria-checked='true'],
+[data-season="xmas"]:not([data-pm-fx]) .pm-nav .pm-switch[aria-checked='true'] {
+  border: 2px solid var(--ssn-gold) !important;
+  background: var(--ssn-cream) !important;
+  animation: none;
+}
+[data-season="xmas"] .pm-nav .pm-switch[aria-checked='true']::before,
+[data-season="xmas"] .pm-nav .pm-switch[aria-checked='true']::after {
+  display: none;
+}
+[data-season="xmas"] .pm-nav .pm-switch[aria-checked='true'] .pm-switch__track {
+  background: var(--ssn-red);
+}
+
+/* the phone menu: stars and tags in its head, the gift guide card under the search field */
+[data-season="xmas"] .wz-drawer-head {
+  position: relative;
+}
+[data-season="xmas"] .wz-drawer-head::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 3px;
+  background: var(--ssn-stripe);
+  pointer-events: none;
+}
+[data-season="xmas"] .wz-drawer-head > .ssn-art--drawer {
+  inset-block-start: 0;
+  inset-inline-start: 96px;
+  inline-size: 150px;
+  block-size: 50px;
+}
+[data-season="xmas"] .ssn-drawer-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  min-block-size: 58px;
+  margin: 6px 16px 4px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--ssn-cream);
+  box-shadow: inset 0 0 0 1px var(--ssn-red);
+  color: var(--ssn-green-dark);
+  text-decoration: none;
+}
+[data-season="xmas"] .ssn-drawer-card::after {
+  content: '';
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23173d2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-season="xmas"] .ssn-drawer-card:dir(rtl)::after {
+  transform: scaleX(-1);
+}
+[data-season="xmas"] .ssn-drawer-card .ssn-guide-row__ico {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 50%;
+  background: var(--ssn-red);
+  color: #ffffff;
+}
+[data-season="xmas"] .ssn-drawer-card .ssn-guide-row__text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+}
+[data-season="xmas"] .ssn-drawer-card .ssn-guide-row__name {
+  font-size: 15px;
+  font-weight: 700;
+}
+[data-season="xmas"] .ssn-drawer-card .ssn-guide-row__sub {
+  color: var(--ssn-red-text);
+  font-size: 11px;
+}
+
+/* ── the mega menu: a 4 px stripe along its top, stars and tags in its head, the Sale cards on their papers ── */
+[data-season="xmas"] .mm__panel::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: 3;
+  block-size: 4px;
+  background: var(--ssn-stripe);
+  pointer-events: none;
+}
+[data-season="xmas"] .mm__pane-head {
+  position: relative;
+}
+[data-season="xmas"] .mm__pane-title .ssn-ico--star {
+  margin-inline-start: 8px;
+  color: var(--ssn-amber);
+}
+[data-season="xmas"] .ssn-art--mega {
+  inset-block-start: -14px;
+  inset-inline-end: 200px;
+  inline-size: 240px;
+  block-size: 64px;
+}
+[data-season="xmas"] .ssn-guide-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ssn-red-text);
+  text-decoration: none;
+}
+[data-season="xmas"] .ssn-guide-row .ssn-guide-row__ico {
+  display: inline-flex;
+}
+[data-season="xmas"] .mm__feature {
+  position: relative;
+}
+[data-season="xmas"] .mm__feature::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 50%;
+  z-index: 2;
+  inline-size: 54px;
+  block-size: 30px;
+  margin-inline-start: -27px;
+  background: var(--ssn-bow-red) center / contain no-repeat;
+  pointer-events: none;
+}
+[data-season="xmas"] .mm__deal {
+  position: relative;
+  overflow: hidden;
+}
+[data-season="xmas"] .mm__deal > .ssn-art {
+  inset-block-start: 0;
+  inset-inline-end: 124px;
+  inline-size: 120px;
+  block-size: 84px;
+}
+[data-season="xmas"] .mm__deal > :not(.ssn-art) {
+  position: relative;
+}
+[data-season="xmas"] .mm__deal--hot {
+  background: var(--ssn-paper) 0 0 / 56px 56px, var(--ssn-cream);
+  box-shadow: inset 0 0 0 1px var(--ssn-cream-line);
+  color: var(--ssn-green-dark);
+}
+[data-season="xmas"] .mm__deal--hot .mm__deal-mark {
+  background: var(--ssn-red);
+  color: #ffffff;
+  box-shadow: none;
+}
+[data-season="xmas"] .mm__deal--hot .mm__deal-time .pm-clock {
+  color: var(--ssn-red-text);
+}
+[data-season="xmas"] .mm__deal--flash {
+  background: var(--ssn-paper-navy) 0 0 / 56px 56px, var(--ssn-navy);
+  color: #ffffff;
+}
+[data-season="xmas"] .mm__deal--flash .mm__deal-mark {
+  background: var(--ssn-yellow);
+  color: #1a1a1a;
+  box-shadow: none;
+}
+[data-season="xmas"] .mm__deal--flash .mm__deal-time .pm-clock {
+  color: var(--ssn-yellow);
+}
+
+/* ── a campaign card (the Hot Deals card and the flash card): a 3 px top edge, a bow, the badge as a gift tag ─ */
+[data-season="xmas"] .pm-card {
+  position: relative;
+  border-block-start: 3px solid var(--ssn-red);
+  overflow: visible;
+}
+[data-season="xmas"] .pm-card__link {
+  border-radius: inherit;
+  overflow: hidden;
+}
+[data-season="xmas"] .pm-card::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -13px;
+  inset-inline-end: 12px;
+  z-index: 2;
+  inline-size: 34px;
+  block-size: 20px;
+  background: var(--ssn-bow-green) center / contain no-repeat;
+  pointer-events: none;
+}
+[data-season="xmas"] .pm-rail__track {
+  padding-block-start: 14px;
+}
+[data-season="xmas"] .pm-grid {
+  row-gap: 22px;
+}
+[data-season="xmas"] .pm-card__off {
+  padding-inline-start: 18px;
+  background: var(--ssn-red);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+}
+[data-season="xmas"] .pm-card__off::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 6px;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-block-start: -3.5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1.5px var(--ssn-cream);
+}
+[data-season="xmas"] .pm-card__off::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 9px;
+  inline-size: 1px;
+  block-size: 9px;
+  background: var(--ssn-kraft);
+}
+[data-season="xmas"] .pm-rail--flash .pm-card,
+[data-season="xmas"] .pm-page--flash .pm-card {
+  border-block-start-color: var(--ssn-yellow);
+}
+[data-season="xmas"] .pm-rail--flash .pm-card::before,
+[data-season="xmas"] .pm-page--flash .pm-card::before {
+  background-image: var(--ssn-bow-yellow);
+}
+[data-season="xmas"] .pm-rail--flash .pm-card__off,
+[data-season="xmas"] .pm-page--flash .pm-card__off {
+  background: var(--ssn-yellow);
+  color: #1a1a1a;
+}
+/* the foot: the "New deal" pill and the stock line on one row */
+[data-season="xmas"] .pm-bar__text {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+[data-season="xmas"] .pm-bar__new {
+  display: inline-flex;
+  align-items: center;
+  block-size: 16px;
+  padding-inline: 7px;
+  border-radius: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+[data-season="xmas"] .pm-rail--hot .pm-bar__new,
+[data-season="xmas"] .pm-page--hot .pm-bar__new {
+  background: var(--ssn-red);
+  color: #ffffff;
+}
+[data-season="xmas"] .pm-rail--flash .pm-bar__new,
+[data-season="xmas"] .pm-page--flash .pm-bar__new {
+  background: var(--ssn-yellow);
+  color: #1a1a1a;
+}
+[data-season="xmas"] .pm-bar__left {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+[data-season="xmas"] .pm-rail--hot .pm-bar__left--low,
+[data-season="xmas"] .pm-page--hot .pm-bar__left--low {
+  color: var(--ssn-red);
+}
+[data-season="xmas"] .pm-rail--flash .pm-bar__left--low,
+[data-season="xmas"] .pm-page--flash .pm-bar__left--low {
+  color: #1d36b8;
+}
+/* "Gift pick", on a product the team flagged: white, red words, a dashed red frame */
+[data-season="xmas"] .ssn-pick {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 22px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border: 1px dashed var(--ssn-red);
+  border-radius: 11px;
+  background: #ffffff;
+  color: var(--ssn-red-text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-season="xmas"] .ssn-pick::before {
+  content: '';
+  inline-size: 11px;
+  block-size: 11px;
+  background: var(--ssn-gift-red) center / contain no-repeat;
+}
+[data-season="xmas"] .pm-card .ssn-pick {
+  inset-block-start: auto;
+  inset-block-end: 8px;
+}
+
+/* ── the Hot Deals page: cream wrapping paper; in Hot Deals mode red paper ─────────────────────────────────── */
+[data-season="xmas"] .pm-page--hot,
+[data-season="xmas"] .pm-rail--hot {
+  --pm-accent: var(--ssn-green);
+  --pm-accent-grad: var(--ssn-green);
+  --pm-on-accent: #ffffff;
+  --pm-count-bg: var(--ssn-red-text);
+  --pm-count-fg: #ffffff;
+}
+[data-season="xmas"] .pm-page--hot .pm-hero {
+  background: var(--ssn-paper) 0 0 / 56px 56px, var(--ssn-cream);
+  box-shadow: inset 0 0 0 1px var(--ssn-cream-line);
+  color: var(--ssn-green-dark);
+  --pm-colon: var(--ssn-green-dark);
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot {
+  --pm-accent: var(--ssn-red);
+  --pm-accent-grad: linear-gradient(90deg, #b3202a, #c8451a);
+  --pm-count-bg: var(--ssn-cream);
+  --pm-count-fg: var(--ssn-red-text);
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .pm-hero {
+  background: var(--ssn-paper-red) 0 0 / 56px 56px, var(--ssn-red-text);
+  box-shadow: none;
+  color: #ffffff;
+}
+/* the hero at the design's sizes: 285 px high, the words in a 520 px column, the countdown at the bottom end */
+[data-season="xmas"] .pm-hero {
+  box-sizing: border-box;
+  min-block-size: 285px;
+  padding: 28px 36px 32px;
+  border-radius: 10px;
+}
+[data-season="xmas"] .pm-hero::before {
+  content: none;
+}
+[data-season="xmas"] .pm-hero__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-inline-size: 520px;
+  align-self: start;
+}
+[data-season="xmas"] .pm-hero__back {
+  min-block-size: 28px;
+  margin: 0;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--ssn-green-dark);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ssn-green-dark);
+  font-size: 11px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-season="xmas"] [dir='rtl'] .pm-hero__back {
+  padding: 0 8px 0 12px;
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .pm-hero__back {
+  border-color: rgba(246, 237, 220, 0.8);
+  background: rgba(125, 10, 20, 0.45);
+  color: #ffffff;
+}
+[data-season="xmas"] .pm-hero .ssn-eyebrow {
+  margin: 0;
+}
+[data-season="xmas"] .pm-hero__title {
+  gap: 12px;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  text-transform: none;
+  white-space: nowrap;
+  text-shadow: none;
+}
+[data-season="xmas"] .pm-hero__mark {
+  inline-size: 44px;
+  block-size: 44px;
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-hero__mark svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+[data-season="xmas"] .pm-page--hot .pm-hero__mark {
+  background: var(--ssn-red);
+  color: #ffffff;
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .pm-hero__mark {
+  background: #ffffff;
+  color: var(--ssn-red);
+}
+[data-season="xmas"] .pm-hero__sub {
+  max-inline-size: 430px;
+  margin: 0;
+  color: #2b3a33;
+  font-size: 13px;
+  line-height: 1.5;
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .pm-hero__sub {
+  color: #fdeeee;
+}
+[data-season="xmas"] .pm-hero__stats {
+  gap: 8px;
+  margin: 0;
+}
+[data-season="xmas"] .pm-hero__stats > div {
+  min-inline-size: 0;
+  padding: 7px 14px;
+  border: 1px solid var(--ssn-green);
+  border-radius: 8px;
+  background: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-season="xmas"] .pm-hero__stats dt {
+  color: #2b3a33;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 1;
+}
+[data-season="xmas"] .pm-hero__stats dd {
+  color: var(--ssn-red-text);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .pm-hero__stats > div {
+  border-color: rgba(246, 237, 220, 0.7);
+  background: rgba(125, 10, 20, 0.45);
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .pm-hero__stats dt {
+  color: #fdeeee;
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .pm-hero__stats dd {
+  color: var(--ssn-cream);
+}
+[data-season="xmas"] .pm-hero__time {
+  gap: 8px;
+}
+[data-season="xmas"] .pm-hero__ends {
+  font-size: 11px;
+}
+[data-season="xmas"] .pm-hero .pm-count {
+  gap: 12px;
+}
+[data-season="xmas"] .pm-hero .pm-count__box {
+  justify-content: center;
+  min-inline-size: 68px;
+  block-size: 56px;
+  padding: 0;
+  border-radius: 8px;
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-count__box + .pm-count__box::before {
+  content: none;
+}
+[data-season="xmas"] .pm-hero .pm-count__num {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+[data-season="xmas"] .pm-hero .pm-count__unit {
+  margin-block-start: 3px;
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 1;
+}
+/* the eyebrow above a campaign page's title and above the banner's headline */
+[data-season="xmas"] .ssn-eyebrow {
+  margin: 0 0 10px;
+  color: var(--ssn-red-text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+[data-season="xmas"] .ssn-eyebrow::before {
+  content: '✦';
+  margin-inline-end: 8px;
+}
+[data-season="xmas"] .pm-hero .ssn-eyebrow::after {
+  content: '✦';
+  margin-inline-start: 8px;
+}
+[data-season="xmas"][data-hot-deals="on"] .pm-page--hot .ssn-eyebrow {
+  color: var(--ssn-gold);
+}
+[data-season="xmas"] [dir='rtl'] .ssn-eyebrow,
+[data-season="xmas"] .ssn-eyebrow:lang(ar) {
+  letter-spacing: 0;
+}
+/* the hero's illustration, in the place of the flame or the bolt: the wide drawing, or the phone's */
+[data-season="xmas"] .ssn-art--hero-hot,
+[data-season="xmas"] .ssn-art--hero-flash {
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: -1;
+  block-size: 100%;
+  aspect-ratio: 1324 / 285;
+}
+[data-season="xmas"] .ssn-art--hero-hot-m,
+[data-season="xmas"] .ssn-art--hero-flash-m {
+  display: none;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: -1;
+  inline-size: 100%;
+  max-inline-size: 420px;
+  aspect-ratio: 358 / 420;
+}
+[data-season="xmas"] [dir='rtl'] > .pm-hero .ssn-art,
+[data-season="xmas"] [dir='rtl'].pm-rail .ssn-art,
+[data-season="xmas"] [dir='rtl'].ssn-bn > .ssn-art {
+  transform: scaleX(-1);
+}
+/* the hero's colours that change in Hot Deals mode (the art's own variables) */
+[data-season="xmas"][data-hot-deals="on"] .ssn-art--hero-hot {
+  --ssn-a1: url(#ssn-pstarr);
+  --ssn-a2: #173d2e;
+  --ssn-a3: #f6eddc;
+  --ssn-a4: url(#ssn-pdotg);
+  --ssn-a5: #e6d6b4;
+  --ssn-a6: #1f4d3a;
+  --ssn-a7: #173d2e;
+  --ssn-a8: #f6eddc;
+}
+[data-season="xmas"][data-hot-deals="on"] .ssn-art--hero-hot-m {
+  --ssn-a1: url(#ssn-pstarr);
+  --ssn-a2: #f6eddc;
+  --ssn-a3: #f6eddc;
+  --ssn-a4: #e6d6b4;
+  --ssn-a5: #1f4d3a;
+}
+/* the filter chips: only the active one changes */
+[data-season="xmas"] .pm-page--hot .pm-chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--pm-accent-grad);
+  color: #ffffff;
+}
+
+/* ── the Flash Sale page and the home's flash band: navy paper, yellow ─────────────────────────────────────── */
+[data-season="xmas"] .pm-page--flash,
+[data-season="xmas"] .pm-rail--flash {
+  --pm-accent: var(--ssn-navy);
+  --pm-accent-grad: var(--ssn-yellow);
+  --pm-on-accent: #1a1a1a;
+  --pm-count-bg: var(--ssn-yellow);
+  --pm-count-fg: #1a1a1a;
+}
+[data-season="xmas"] .pm-page--flash .pm-hero {
+  background: var(--ssn-paper-navy) 0 0 / 56px 56px, var(--ssn-navy);
+  box-shadow: none;
+  color: #ffffff;
+}
+[data-season="xmas"] .pm-page--flash .pm-hero__back {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+[data-season="xmas"] .pm-page--flash .ssn-eyebrow {
+  color: var(--ssn-yellow);
+}
+[data-season="xmas"] .pm-page--flash .pm-hero__sub,
+[data-season="xmas"] .pm-page--flash .pm-hero__stats dt {
+  color: #e6e9f5;
+}
+[data-season="xmas"] .pm-page--flash .pm-hero__stats > div {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+[data-season="xmas"] .pm-page--flash .pm-hero__stats dd {
+  color: var(--ssn-yellow);
+}
+[data-season="xmas"] .pm-page--flash .pm-hero__mark,
+[data-season="xmas"] .pm-flash__mark {
+  border-radius: 8px;
+  background: var(--ssn-yellow);
+  color: #1a1a1a;
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-page--flash .pm-chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--ssn-navy);
+  color: var(--ssn-yellow);
+}
+[data-season="xmas"] .pm-flash,
+[data-season="xmas"] .pm-rail[dir='rtl'] .pm-flash {
+  background: var(--ssn-paper-navy) 0 0 / 56px 56px, var(--ssn-navy);
+  color: #ffffff;
+  box-shadow: none;
+}
+[data-season="xmas"] .ssn-art--flash-acc {
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  inline-size: 1440px;
+  block-size: 80px;
+  margin-inline-start: -720px;
+}
+[data-season="xmas"] .pm-flash > :not(.ssn-art) {
+  position: relative;
+}
+[data-season="xmas"] .pm-flash__head {
+  padding-block-end: 12px;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.35);
+}
+[data-season="xmas"] .pm-flash__title {
+  font-size: 24px;
+  letter-spacing: 0.5px;
+  text-transform: none;
+}
+
+/* ── the home's Hot Deals band: a 330 px cream panel with stars, the cards on a pale cream ground ───────────── */
+[data-season="xmas"] .pm-rail--hot .pm-hot {
+  grid-template-columns: 330px minmax(0, 1fr);
+  border-radius: 0;
+  background: #fbf6ea;
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-rail--hot .pm-hot__head {
+  gap: 10px;
+  padding: 56px 36px 100px;
+  background: var(--ssn-paper) 0 0 / 56px 56px, var(--ssn-cream);
+  color: var(--ssn-green-dark);
+  --pm-colon: var(--ssn-green-dark);
+}
+[data-season="xmas"] .pm-rail--hot .pm-hot__head::before {
+  content: none;
+}
+[data-season="xmas"] .pm-rail--hot .pm-hot__cards {
+  padding-block: 10px 6px;
+}
+[data-season="xmas"] .ssn-art--strip {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 330px;
+  aspect-ratio: 330 / 400;
+}
+[data-season="xmas"] .ssn-art--strip-m {
+  display: none;
+}
+[data-season="xmas"] .pm-hot__head > :not(.ssn-art) {
+  position: relative;
+}
+[data-season="xmas"] .pm-rail--hot .pm-hot__title {
+  gap: 8px;
+  color: var(--ssn-red-text);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-season="xmas"] .pm-hot__mark {
+  inline-size: 26px;
+  block-size: 26px;
+  background: var(--ssn-red);
+  color: #ffffff;
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-rail--hot .pm-hot__big {
+  max-inline-size: none;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+[data-season="xmas"] .pm-rail--hot .pm-hot__sub {
+  font-size: 12px;
+  opacity: 1;
+}
+[data-season="xmas"] .pm-rail--hot .pm-hot__ends {
+  font-size: 11px;
+  font-weight: 700;
+}
+[data-season="xmas"] .pm-rail .pm-count {
+  gap: 8px;
+}
+[data-season="xmas"] .pm-rail .pm-count__box {
+  justify-content: center;
+  min-inline-size: 46px;
+  block-size: 40px;
+  padding: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+[data-season="xmas"] .pm-rail .pm-count__num {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 700;
+}
+[data-season="xmas"] .pm-rail .pm-count__unit {
+  margin-block-start: 2px;
+  font-size: 8.5px;
+  font-weight: 400;
+  opacity: 1;
+}
+[data-season="xmas"] .pm-hot__foot .pm-btn--on-hot,
+[data-season="xmas"] .pm-btn--on-hot {
+  block-size: 38px;
+  padding-inline: 18px;
+  border-radius: 19px;
+  background: var(--ssn-green);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* ── the home's campaign banner, in the hero's slot (src/season/xmas/Banner.jsx) ───────────────────────────── */
+[data-season="xmas"] .ssn-bn {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 483px;
+  border-radius: 6px;
+  background: var(--ssn-paper) 0 0 / 56px 56px, var(--ssn-cream);
+  box-shadow: inset 0 0 0 1px var(--ssn-cream-line);
+  color: var(--ssn-green-dark);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* its striped bottom edge */
+[data-season="xmas"] .ssn-bn::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  block-size: 12px;
+  background: var(--ssn-stripe-wide);
+  pointer-events: none;
+}
+[data-season="xmas"] .ssn-bn > .ssn-art--banner {
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+}
+[data-season="xmas"] .ssn-bn > .ssn-art--banner-m {
+  display: none;
+}
+[data-season="xmas"] .ssn-bn__copy {
+  position: absolute;
+  inset-inline-start: 72px;
+  inset-block-start: 52px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 490px;
+}
+[data-season="xmas"] .ssn-bn__shop {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  direction: ltr;
+  text-align: start;
+}
+[data-season="xmas"] .ssn-bn .ssn-bn__eyebrow {
+  margin: 0;
+  color: var(--ssn-red-text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+[data-season="xmas"] .ssn-bn__eyebrow::before {
+  content: '✦';
+  margin-inline-end: 8px;
+}
+[data-season="xmas"] .ssn-bn__eyebrow::after {
+  content: '✦';
+  margin-inline-start: 8px;
+}
+[data-season="xmas"] .ssn-bn__title {
+  margin: 0;
+  font-size: 78px;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -1px;
+}
+[data-season="xmas"] .ssn-bn__title > span {
+  display: block;
+}
+[data-season="xmas"] .ssn-bn__title > em {
+  display: block;
+  color: var(--ssn-red-text);
+  font-style: italic;
+  font-weight: 400;
+}
+[data-season="xmas"] .ssn-bn__sub {
+  margin: 0;
+  color: #2b3a33;
+  font-size: 17px;
+  line-height: 1.5;
+}
+[data-season="xmas"] .ssn-bn__actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-block-start: 4px;
+}
+[data-season="xmas"] .ssn-bn__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 48px;
+  padding: 0 28px;
+  border-radius: 24px;
+  background: var(--ssn-green);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+/* the discount stamp: a dashed red circle, tilted */
+[data-season="xmas"] .ssn-bn__stamp {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: 96px;
+  block-size: 96px;
+  box-sizing: border-box;
+  border: 2px dashed var(--ssn-red-text);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ssn-red-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  transform: rotate(-8deg);
+}
+[data-season="xmas"] .ssn-bn__stamp strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 30px;
+}
+/* the four gift picks hanging as tags, each on its string */
+[data-season="xmas"] .ssn-bn__tags {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-season="xmas"] .ssn-bn__tag {
+  position: absolute;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 170px;
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+}
+[data-season="xmas"] .ssn-bn__string {
+  display: block;
+  inline-size: 1px;
+  block-size: var(--ssn-string, 78px);
+  background: var(--ssn-kraft);
+}
+[data-season="xmas"] .ssn-bn__tag picture {
+  position: relative;
+  display: block;
+  inline-size: 170px;
+  padding-block-start: 24px;
+  border: 1px solid var(--ssn-cream-line);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 22px rgba(60, 40, 10, 0.18);
+  transform: rotate(var(--ssn-tilt, -3deg));
+  overflow: hidden;
+}
+[data-season="xmas"] .ssn-bn__tag img {
+  display: block;
+  inline-size: 170px;
+  block-size: 180px;
+  object-fit: cover;
+}
+[data-season="xmas"] .ssn-bn__bow {
+  position: absolute;
+  inset-block-start: calc(var(--ssn-string, 78px) - 12px);
+  inset-inline-start: 50%;
+  z-index: 2;
+  inline-size: 44px;
+  block-size: 26px;
+  margin-inline-start: -22px;
+  background: var(--ssn-bow-red) center / contain no-repeat;
+}
+[data-season="xmas"] .ssn-bn__tag--2 .ssn-bn__bow,
+[data-season="xmas"] .ssn-bn__tag--4 .ssn-bn__bow {
+  background-image: var(--ssn-bow-green);
+}
+[data-season="xmas"] .ssn-bn__tag--1 {
+  inset-inline-start: 612px;
+  --ssn-string: 78px;
+  --ssn-tilt: -3deg;
+}
+[data-season="xmas"] .ssn-bn__tag--2 {
+  inset-inline-start: 800px;
+  --ssn-string: 150px;
+  --ssn-tilt: 2deg;
+}
+[data-season="xmas"] .ssn-bn__tag--3 {
+  inset-inline-start: 988px;
+  --ssn-string: 88px;
+  --ssn-tilt: -2deg;
+}
+[data-season="xmas"] .ssn-bn__tag--4 {
+  inset-inline-start: 1176px;
+  --ssn-string: 168px;
+  --ssn-tilt: 3deg;
+}
+/* the four gift chips under the tags */
+[data-season="xmas"] .ssn-bn__chips {
+  position: absolute;
+  inset-inline-start: 640px;
+  inset-block-end: 34px;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-season="xmas"] .ssn-bn__chip {
+  display: inline-flex;
+  align-items: center;
+  block-size: 36px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--ssn-green);
+  border-radius: 18px;
+  background: #ffffff;
+  color: var(--ssn-green-dark);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+[data-season="xmas"] .ssn-bn:lang(ar) .ssn-bn__eyebrow,
+[data-season="xmas"] .ssn-bn:lang(ar) .ssn-bn__title {
+  letter-spacing: 0;
+}
+[data-season="xmas"] .ssn-bn:lang(ar) .ssn-bn__title > em {
+  font-style: normal;
+}
+/* narrower screens: the tags move in with the width (the banner's height never changes) */
+@media (max-width: 1400px) {
+  [data-season="xmas"] .ssn-bn__tag--1 { inset-inline-start: 44%; }
+  [data-season="xmas"] .ssn-bn__tag--2 { inset-inline-start: 57.5%; }
+  [data-season="xmas"] .ssn-bn__tag--3 { inset-inline-start: 71%; }
+  [data-season="xmas"] .ssn-bn__tag--4 { inset-inline-start: 84.5%; }
+  [data-season="xmas"] .ssn-bn__chips { inset-inline-start: 46%; }
+}
+@media (max-width: 1180px) {
+  [data-season="xmas"] .ssn-bn__copy { inset-inline-start: 40px; inline-size: 420px; }
+  [data-season="xmas"] .ssn-bn__title { font-size: 64px; }
+  [data-season="xmas"] .ssn-bn__tag--4 { display: none; }
+  [data-season="xmas"] .ssn-bn__chips { display: none; }
+}
+/* phones: the design's 358 x 190 card, reserved from the first paint: two tags, the headline, the button */
+@media (max-width: 768px) {
+  [data-season="xmas"] .ssn-bn {
+    block-size: 190px;
+    border-radius: 10px;
+  }
+  [data-season="xmas"] .ssn-bn::after {
+    block-size: 6px;
+    background: var(--ssn-stripe);
+  }
+  [data-season="xmas"] .ssn-bn > .ssn-art--banner {
+    display: none;
+  }
+  [data-season="xmas"] .ssn-bn > .ssn-art--banner-m {
+    display: block;
+    inset: 0;
+    z-index: -1;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  [data-season="xmas"] .ssn-bn__copy {
+    inset-inline-start: 16px;
+    inset-block-start: 18px;
+    gap: 7px;
+    inline-size: 176px;
+  }
+  [data-season="xmas"] .ssn-bn__shop,
+  [data-season="xmas"] .ssn-bn__sub,
+  [data-season="xmas"] .ssn-bn__chips,
+  [data-season="xmas"] .ssn-bn__tag--3,
+  [data-season="xmas"] .ssn-bn__tag--4 {
+    display: none;
+  }
+  [data-season="xmas"] .ssn-bn .ssn-bn__eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+  }
+  [data-season="xmas"] .ssn-bn__eyebrow::after {
+    content: none;
+  }
+  [data-season="xmas"] .ssn-bn__title {
+    font-size: 27px;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+  /* the stamp reads as one red line under the headline ("Up to 75% off") */
+  [data-season="xmas"] .ssn-bn__actions {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0;
+  }
+  [data-season="xmas"] .ssn-bn__stamp {
+    flex-direction: row;
+    gap: 4px;
+    inline-size: auto;
+    block-size: auto;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 12px;
+    transform: none;
+  }
+  [data-season="xmas"] .ssn-bn__stamp strong {
+    font-family: inherit;
+    font-size: 12px;
+  }
+  [data-season="xmas"] .ssn-bn__cta {
+    block-size: auto;
+    min-block-size: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  [data-season="xmas"] .ssn-bn__tag {
+    inline-size: 70px;
+  }
+  [data-season="xmas"] .ssn-bn__tag picture {
+    inline-size: 70px;
+    padding-block-start: 10px;
+    border-radius: 8px;
+    box-shadow: 0 6px 12px rgba(60, 40, 10, 0.18);
+  }
+  [data-season="xmas"] .ssn-bn__tag img {
+    inline-size: 70px;
+    block-size: 74px;
+  }
+  [data-season="xmas"] .ssn-bn__bow {
+    inset-block-start: calc(var(--ssn-string) - 8px);
+    inline-size: 30px;
+    block-size: 18px;
+    margin-inline-start: -15px;
+  }
+  [data-season="xmas"] .ssn-bn__tag--1 {
+    inset-inline-start: 196px;
+    --ssn-string: 34px;
+  }
+  [data-season="xmas"] .ssn-bn__tag--2 {
+    inset-inline-start: 274px;
+    --ssn-string: 58px;
+    --ssn-tilt: 3deg;
+  }
+}
+
+/* ── the gift guide: a heading with a gift and a line beside it; cream tiles with a double frame and a bow ─── */
+[data-season="xmas"] .ssn-guide {
+  padding-block: 34px 30px;
+  background: #ffffff;
+}
+[data-season="xmas"] .ssn-guide__inner {
+  max-inline-size: var(--bf-container, 1384px);
+  margin-inline: auto;
+  padding-inline: var(--bf-gutter, 28px);
+}
+[data-season="xmas"] .ssn-guide__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 22px;
+}
+[data-season="xmas"] .ssn-guide__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #1a1a1a;
+  font-size: 18px;
+  font-weight: 700;
+}
+[data-season="xmas"] .ssn-guide__title::before {
+  content: '';
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  background: var(--ssn-gift-red) center / contain no-repeat;
+}
+[data-season="xmas"] .ssn-guide__eyebrow {
+  order: 2;
+  margin: 0;
+  color: #4a4a4a;
+  font-size: 13px;
+}
+[data-season="xmas"] .ssn-guide__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-season="xmas"] .ssn-tile {
+  --ssn-frame: var(--ssn-red);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-block-size: 164px;
+  padding: 18px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--ssn-cream);
+  box-shadow: inset 0 0 0 1px var(--ssn-cream-line), inset 0 0 0 5px var(--ssn-cream), inset 0 0 0 6px var(--ssn-frame);
+  color: var(--ssn-green-dark);
+  text-decoration: none;
+}
+[data-season="xmas"] .ssn-guide__tiles > li:nth-child(even) .ssn-tile {
+  --ssn-frame: var(--ssn-green);
+}
+[data-season="xmas"] .ssn-tile__bow {
+  position: absolute;
+  inset-block-start: -12px;
+  inset-inline-end: 30px;
+  inline-size: 44px;
+  block-size: 26px;
+  background: var(--ssn-bow-red) center / contain no-repeat;
+}
+[data-season="xmas"] .ssn-guide__tiles > li:nth-child(even) .ssn-tile__bow {
+  background-image: var(--ssn-bow-green);
+}
+[data-season="xmas"] .ssn-tile__pic {
+  flex: none;
+  inline-size: 120px;
+  block-size: 128px;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+}
+[data-season="xmas"] .ssn-tile__pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+[data-season="xmas"] .ssn-tile__text {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+[data-season="xmas"] .ssn-tile__name {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+[data-season="xmas"] .ssn-tile__go {
+  color: var(--ssn-red-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 1100px) {
+  [data-season="xmas"] .ssn-guide__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 26px;
+  }
+}
+@media (max-width: 768px) {
+  /* phones, the design's own: two by two small tiles (a 58 x 62 photo beside the words), the frame thinner, no bow,
+     no line beside the heading */
+  [data-season="xmas"] .ssn-guide {
+    padding-block: 24px 22px;
+  }
+  [data-season="xmas"] .ssn-guide__inner {
+    padding-inline: 16px;
+  }
+  [data-season="xmas"] .ssn-guide__head {
+    margin-block-end: 14px;
+  }
+  [data-season="xmas"] .ssn-guide__eyebrow {
+    display: none;
+  }
+  [data-season="xmas"] .ssn-guide__title {
+    gap: 8px;
+  }
+  [data-season="xmas"] .ssn-guide__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  [data-season="xmas"] .ssn-tile {
+    gap: 10px;
+    min-block-size: 86px;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--ssn-cream-line), inset 0 0 0 4px var(--ssn-cream), inset 0 0 0 5px var(--ssn-frame);
+  }
+  [data-season="xmas"] .ssn-tile__bow {
+    display: none;
+  }
+  [data-season="xmas"] .ssn-tile__pic {
+    inline-size: 58px;
+    block-size: 62px;
+    border-radius: 6px;
+  }
+  [data-season="xmas"] .ssn-tile__text {
+    gap: 4px;
+  }
+  [data-season="xmas"] .ssn-tile__name {
+    font-size: 14px;
+  }
+  [data-season="xmas"] .ssn-tile__go {
+    font-size: 11px;
+  }
+}
+
+/* product rows: a small gift before the heading, the red top edge on a card */
+[data-season="xmas"] .bf-rail__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-season="xmas"] .bf-rail__title::before {
+  content: '';
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  background: var(--ssn-gift-red) center / contain no-repeat;
+}
+[data-season="xmas"] .bf-card,
+[data-season="xmas"] .bf-band .hl .bf-card {
+  border-block-start: 3px solid var(--ssn-red);
+}
+
+/* ── the product page (its price, add-to-cart, photos and delivery list are not touched) ───────────────────── */
+/* "Christmas gift pick": a red pill at the end of the brand row */
+[data-season="xmas"] .bf-buy__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+[data-season="xmas"] .ssn-badge {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 22px;
+  padding: 0 10px;
+  border-radius: 11px;
+  background: var(--ssn-red);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+/* "A perfect gift this Christmas": at the end of the review row on wide screens; on phones below the add-to-cart
+   button, so the price and the button keep their places */
+[data-season="xmas"] .ssn-starrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+[data-season="xmas"] .ssn-perfect {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ssn-red-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+[data-season="xmas"] .ssn-only-phone {
+  display: none;
+}
+/* "Gift wrapping available", with the add-on's real price, under the delivery list */
+[data-season="xmas"] .ssn-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block-start: 14px;
+  padding: 12px 14px;
+  border: 1px dashed var(--ssn-red);
+  border-radius: 10px;
+  background: var(--ssn-cream);
+  color: #3a3a3a;
+}
+[data-season="xmas"] .ssn-notice__ico {
+  display: inline-flex;
+  flex: none;
+  color: var(--ssn-red);
+}
+[data-season="xmas"] .ssn-notice__text {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+[data-season="xmas"] .ssn-notice__title {
+  color: var(--ssn-green-dark);
+  font-size: 13px;
+}
+[data-season="xmas"] .ssn-notice__price {
+  display: inline-block;
+  font-weight: 700;
+  unicode-bidi: isolate;
+}
+
+/* ── the cart: the add-on row and its summary line take the season's red (they are there all year) ────────── */
+[data-season="xmas"] .wz-addon {
+  gap: 12px;
+  min-block-size: 44px;
+  padding: 12px 14px;
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  background: #ffffff;
+}
+[data-season="xmas"] .wz-addon.is-on {
+  padding: 11px 13px;
+  border: 2px solid var(--ssn-red);
+  background: #fbf4e6;
+}
+[data-season="xmas"] .wz-addon__box {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+  border: 2px solid #6b6b6b;
+  border-radius: 5px;
+  background: #ffffff center / 14px 14px no-repeat;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+[data-season="xmas"] .wz-addon__box:checked {
+  border-color: var(--ssn-red);
+  background-color: var(--ssn-red);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+[data-season="xmas"] .wz-addon__box:focus-visible {
+  outline: 2px solid var(--ssn-green);
+  outline-offset: 2px;
+}
+[data-season="xmas"] .wz-addon__icon rect {
+  fill: var(--ssn-red);
+  stroke: var(--ssn-red);
+}
+[data-season="xmas"] .wz-addon__icon path {
+  stroke: var(--ssn-gold);
+}
+[data-season="xmas"] .wz-addon__name {
+  font-size: 14px;
+  font-weight: 700;
+}
+[data-season="xmas"] .wz-addon__line {
+  color: #4a4a4a;
+  font-size: 11.5px;
+}
+[data-season="xmas"] .wz-addon__price {
+  color: var(--ssn-red);
+  font-size: 14px;
+  font-weight: 700;
+}
+[data-season="xmas"] .wz-addon-line,
+[data-season="xmas"] .wz-addon-line > span {
+  color: var(--ssn-red-text);
+  font-weight: 700;
+}
+[data-season="xmas"] .wz-addon-line > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-season="xmas"] .wz-addon-line > span:first-child::before {
+  content: '';
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  background: var(--ssn-gift-red) center / contain no-repeat;
+}
+
+/* ── phones: the campaign heroes and the home's bands ──────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  [data-season="xmas"] .ssn-art--hero-hot,
+  [data-season="xmas"] .ssn-art--hero-flash {
+    display: none;
+  }
+  [data-season="xmas"] .ssn-art--hero-hot-m,
+  [data-season="xmas"] .ssn-art--hero-flash-m {
+    display: block;
+  }
+  [data-season="xmas"] .pm-hero {
+    min-block-size: 0;
+    gap: 12px;
+    padding: 18px 16px 16px;
+  }
+  [data-season="xmas"] .pm-hero__text {
+    gap: 12px;
+    max-inline-size: none;
+  }
+  [data-season="xmas"] .pm-hero__back {
+    min-block-size: 32px;
+    border-radius: 16px;
+    font-size: 12px;
+  }
+  [data-season="xmas"] .pm-hero .ssn-eyebrow {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+  }
+  [data-season="xmas"] .pm-hero .ssn-eyebrow::after {
+    content: none;
+  }
+  [data-season="xmas"] .pm-hero__title {
+    max-inline-size: 240px;
+    gap: 10px;
+    font-size: 28px;
+    white-space: normal;
+  }
+  [data-season="xmas"] .pm-hero__mark {
+    inline-size: 36px;
+    block-size: 36px;
+  }
+  [data-season="xmas"] .pm-hero__mark svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+  [data-season="xmas"] .pm-hero__sub {
+    max-inline-size: 226px;
+    font-size: 13.5px;
+  }
+  [data-season="xmas"] .pm-hero__stats {
+    gap: 10px;
+    inline-size: 100%;
+  }
+  [data-season="xmas"] .pm-hero__stats > div {
+    padding: 10px 14px;
+    border-radius: 10px;
+  }
+  [data-season="xmas"] .pm-hero__stats dt {
+    font-size: 11px;
+  }
+  [data-season="xmas"] .pm-hero__ends {
+    font-size: 12px;
+  }
+  [data-season="xmas"] .pm-hero .pm-count {
+    gap: 10px;
+  }
+  [data-season="xmas"] .pm-hero .pm-count__box {
+    min-inline-size: 0;
+    block-size: 58px;
+    border-radius: 10px;
+  }
+  [data-season="xmas"] .pm-rail--hot .pm-hot {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--ssn-paper) 0 0 / 56px 56px, var(--ssn-cream);
+  }
+  [data-season="xmas"] .pm-rail--hot .pm-hot__head {
+    gap: 10px 12px;
+    padding: 18px 16px 6px;
+    background: none;
+  }
+  [data-season="xmas"] .pm-rail--hot .pm-hot__title {
+    font-size: 15px;
+  }
+  [data-season="xmas"] .pm-hot__mark {
+    inline-size: 30px;
+    block-size: 30px;
+  }
+  [data-season="xmas"] .pm-rail--hot .pm-hot__big {
+    font-size: 24px;
+  }
+  [data-season="xmas"] .pm-rail .pm-count {
+    gap: 10px;
+  }
+  [data-season="xmas"] .pm-rail .pm-count__box {
+    min-inline-size: 50px;
+    block-size: 42px;
+    border-radius: 8px;
+  }
+  [data-season="xmas"] .pm-rail .pm-count__num {
+    font-size: 17px;
+  }
+  [data-season="xmas"] .pm-rail .pm-count__unit {
+    font-size: 9px;
+  }
+  [data-season="xmas"] .pm-flash__title {
+    font-size: 20px;
+  }
+  [data-season="xmas"] .ssn-only-wide {
+    display: none;
+  }
+  [data-season="xmas"] .ssn-only-phone {
+    display: flex;
+  }
+  [data-season="xmas"] .ssn-perfect.ssn-only-phone {
+    justify-content: center;
+    margin-block-start: 10px;
+  }
+}
+
+/* ── the four animations: transform and opacity only, and only when the shopper allows motion ────────────── */
+@keyframes ssn-sway {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+@keyframes ssn-twinkle {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
+@keyframes ssn-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* looping ones pause while their piece is off screen (--ssn-play, set by the page's one IntersectionObserver) */
+  .ssn-o {
+    animation: ssn-sway 6s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i, 0) * 0.4s);
+    animation-play-state: var(--ssn-play, running);
+  }
+  .ssn-s {
+    animation: ssn-twinkle 3s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i, 0) * 0.7s);
+    animation-play-state: var(--ssn-play, running);
+  }
+  .ssn-in {
+    animation: ssn-in 400ms ease-out both;
+  }
+  [data-season="xmas"] .pm-card::before {
+    transition: transform 150ms ease-out;
+  }
+  [data-season="xmas"] .pm-card:hover::before {
+    transform: scale(1.08);
+  }
+}

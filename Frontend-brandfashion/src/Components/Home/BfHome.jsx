@@ -97,7 +97,10 @@ function StripPhoto({ image, alt, eager }) {
   )
 }
 
-export default function BfHome({ home, meta }) {
+// `seasonHero` and `afterHero` (2026-11-29): what the page's server render hands in while a season is on - its campaign
+// banner, which takes the hero's slot, and the gift guide section under the opening band. Null with no season: the
+// hero and the page are what they were.
+export default function BfHome({ home, meta, seasonHero = null, afterHero = null }) {
   const language = useUIStore((s) => s.language)
   const lang = language === 'ar' ? 'ar' : 'en'
   const t = STR[lang]
@@ -336,7 +339,9 @@ export default function BfHome({ home, meta }) {
       <h1 className="wz-sr-only">{lang === 'ar' ? 'ساعات وحقائب وعطور وإكسسوارات في مصر — براند فاشون' : 'Watches, Bags, Perfumes and Accessories in Egypt — Brand Fashion'}</h1>
       {/* band 1: hero + the category row */}
       <section className="bf-open" aria-label={t.home}>
-        {threeD ? (
+        {seasonHero ? (
+          seasonHero
+        ) : threeD ? (
           <WatchHero />
         ) : banners.length ? (
           <HeroZone banners={banners} side={sideBanners} lang={lang} dir={dir} />
@@ -358,6 +363,8 @@ export default function BfHome({ home, meta }) {
         )}
         {managed.has('categories') ? null : catsNav}
       </section>
+
+      {afterHero}
 
       {/*
        * THE LIVE CAMPAIGNS (Part 2.2, 2026-11-05): a Flash Sale and a Hot Deals slider, each in its own design,

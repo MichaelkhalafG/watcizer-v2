@@ -7,6 +7,7 @@ import './Header.css'
 import SearchBox from './SearchBox/SearchBox'
 import Nav from './Nav/Nav'
 import CampaignNav from '../Promo/CampaignNav'
+import { ChromeArt, GiftGuideRow } from '../Season/SeasonChrome'
 import WheelFloat from '../Wheel/WheelFloat'
 import InviteFromLink from '../Wheel/InviteFromLink'
 import NavProgress from '../NavProgress/NavProgress'
@@ -212,6 +213,11 @@ function Header() {
         <SearchBox />
       </div>
 
+      {/* the season's hanging stars and tags, in the free space of the bar (desktop) or between the logo and the icons
+          (phone); nothing with no season */}
+      <ChromeArt name="nav" />
+      <ChromeArt name="nav-m" />
+
       {/* row 2 (desktop): the menu — the twin Nav, restyled in Header.css */}
       <div className="wz-row2">
         <Nav />
@@ -297,6 +303,7 @@ function Header() {
           <button type="button" className="wz-drawer-close" onClick={closeDrawer} aria-label={t.close}>
             <FiX aria-hidden="true" />
           </button>
+          <ChromeArt name="drawer" />
         </div>
 
         <form className="wz-drawer-search" onSubmit={submitSearch} role="search">
@@ -305,6 +312,9 @@ function Header() {
             <FiSearch aria-hidden="true" />
           </button>
         </form>
+
+        {/* the season's card to the gift guide; nothing with no season */}
+        <GiftGuideRow card onNavigate={closeDrawer} />
 
         <nav className="wz-drawer-nav">
           <button type="button" className="wz-drawer-link" onClick={() => goTo('/')}>

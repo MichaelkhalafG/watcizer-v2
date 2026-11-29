@@ -11,6 +11,7 @@ import { useToastStore } from '@/src/Store/toastStore'
 import { useLivePrices, useProductOffer } from '@/src/Hooks/queries/usePromo'
 import { livePrice } from '@/src/lib/campaign'
 import OfferStrip, { offerClass } from '@/src/Components/Promo/OfferStrip'
+import { GiftPickTag } from '@/src/Components/Season/SeasonProduct'
 import './BfProductCard.css'
 
 /*
@@ -224,6 +225,8 @@ export default function BfProductCard({
         <div className={`bf-card__tile${product.cut_mask && isPhoto ? ' hl-cut' : ''}`} style={product.cut_mask && isPhoto ? { '--cut': `url("${product.cut_mask}")` } : undefined} aria-hidden="true">
           {/* in a live Hot Deals / Flash Sale campaign: the offer's strip over the foot of the photo box (item 41) */}
           <OfferStrip offer={offer} lang={lang} />
+          {/* the season's "Gift pick" tag on a product the team flagged; nothing with no season */}
+          <GiftPickTag productId={product.id} />
           <picture className="bf-card__picture">
             {coverSources.avif ? <source type="image/avif" srcSet={coverSources.avif} sizes={SIZES.cardDense} /> : null}
             {coverSources.webp ? <source type="image/webp" srcSet={coverSources.webp} sizes={SIZES.cardDense} /> : null}

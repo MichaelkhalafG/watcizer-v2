@@ -13,6 +13,8 @@ import './Header.css'
 import SearchBox from './SearchBox/SearchBox'
 import Nav from './Nav/Nav'
 import CampaignNav from '../Promo/CampaignNav'
+import { ChromeArt, GiftGuideRow } from '../Season/SeasonChrome'
+import { useSeasonLayer } from '../../Hooks/useSeason'
 import WheelFloat from '../Wheel/WheelFloat'
 import InviteFromLink from '../Wheel/InviteFromLink'
 import NavProgress from '../NavProgress/NavProgress'
@@ -237,7 +239,12 @@ function Header() {
     'موثوق من عشاق الساعات منذ 2020',
     'دفع آمن · إرجاع سهل · دعم متخصص',
   ]
-  const marqueeItems = language === 'ar' ? arabicItems : englishItems
+  // THE SEASON (2026-11-29): while one is on the strip carries its four messages and its own separator; the strip's
+  // height, its loop and everything else are what they were. With no season: the lines above.
+  const seasonLayer = useSeasonLayer()
+  const seasonTicker = seasonLayer?.copy?.ticker?.length ? seasonLayer.copy.ticker : null
+  const marqueeItems = seasonTicker || (language === 'ar' ? arabicItems : englishItems)
+  const marqueeSep = seasonTicker ? '✦' : '◆'
 
   return (
     <>
@@ -255,14 +262,14 @@ function Header() {
               {marqueeItems.map((item, i) => (
                 <span key={i} className="wz-marquee-item">
                   {item}
-                  <span className="wz-marquee-sep">◆</span>
+                  <span className="wz-marquee-sep">{marqueeSep}</span>
                 </span>
               ))}
               {/* Duplicate for a seamless loop */}
               {marqueeItems.map((item, i) => (
                 <span key={`dup-${i}`} className="wz-marquee-item">
                   {item}
-                  <span className="wz-marquee-sep">◆</span>
+                  <span className="wz-marquee-sep">{marqueeSep}</span>
                 </span>
               ))}
             </div>
@@ -301,6 +308,10 @@ function Header() {
             <Image src={logo} alt="Watchizer-logo" width={68} height={46} priority quality={90} />
           </Link>
         </div>
+
+        {/* the season's ornaments beside the logo (desktop) or between the logo and the icons (phone); nothing with no season */}
+        <ChromeArt name="nav" />
+        <ChromeArt name="nav-m" />
 
         <div className="wz-search-box">
           <SearchBox />
@@ -493,6 +504,7 @@ function Header() {
           >
             <FiX />
           </button>
+          <ChromeArt name="nav" className="ssn-art--in-drawer" />
         </div>
 
         <form className="wz-drawer-search" onSubmit={submitSearch}>
@@ -507,6 +519,9 @@ function Header() {
             <FiSearch />
           </button>
         </form>
+
+        {/* the season's card to the gift guide; nothing with no season */}
+        <GiftGuideRow card onNavigate={closeDrawer} />
 
         <nav className="wz-drawer-nav">
           <button type="button" className="wz-drawer-link" onClick={() => goTo('/')}>

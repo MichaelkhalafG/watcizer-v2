@@ -5,6 +5,8 @@ import Link from '../LocaleLink'
 import { useUIStore } from '../../Store/uiStore'
 import { COPY, ASSETS, PATH, BANNER_LAYOUT } from '../../content/grandPrix1513477'
 import { STORE_LINE } from '../../content/homeHeadline'
+import { useSeasonLayer } from '../../Hooks/useSeason'
+import SeasonArt from '../Season/SeasonArt'
 import './GrandPrixBanner.css'
 
 /*
@@ -84,6 +86,8 @@ export default function GrandPrixBanner({ data = null }) {
   const language = useUIStore((s) => s.language)
   const lang = language === 'ar' ? 'ar' : 'en'
   const isRTL = lang === 'ar'
+  // the season's layer, or null with none (2026-11-29): the scene behind the watch and two added lines of words
+  const season = useSeasonLayer()
   const t = COPY[lang].home
   const L = COPY[lang].labels
   const calm = useSyncExternalStore(subscribeMotion, readMotion, serverMotion)
@@ -198,7 +202,19 @@ export default function GrandPrixBanner({ data = null }) {
         ))}
       </div>
 
+      {/* THE SEASON'S SCENE (2026-11-29): the fir fringe, the ornaments and the stars across the banner, each screen its
+          own drawing (scene wide, scene-m on a phone), and the wreath inside the watch's box, so it stays round the
+          watch at any banner height. <use>s of the home's sprite, in its HTML; the season stylesheet gives the banner its
+          ground and hides the bokeh. Null with no season. */}
+      {season ? (
+        <>
+          <SeasonArt name="scene" loop />
+          <SeasonArt name="scene-m" loop />
+        </>
+      ) : null}
+
       <div ref={art} className="wz-gp__art">
+        {season ? <SeasonArt name="wreath" /> : null}
         <picture className="wz-gp__poster">
           <source media="(max-width: 768px)" type="image/avif" srcSet={`${ph.base}.avif 1x, ${ph.base}@2x.avif 2x`} />
           <source media="(max-width: 768px)" type="image/webp" srcSet={`${ph.base}.webp 1x, ${ph.base}@2x.webp 2x`} />
@@ -216,6 +232,7 @@ export default function GrandPrixBanner({ data = null }) {
       </div>
 
       <div className="wz-gp__copy">
+        {season?.copy?.bannerEyebrow ? <p className="ssn-eyebrow ssn-eyebrow--gp">{season.copy.bannerEyebrow}</p> : null}
         <h1 id="wz-gp-store" className="wz-gp__store">
           {STORE_LINE[lang]}
         </h1>
@@ -253,6 +270,7 @@ export default function GrandPrixBanner({ data = null }) {
               {t.productLink}
             </Link>
           ) : null}
+          {season?.copy?.bannerLine ? <span className="ssn-gp-line">{season.copy.bannerLine}</span> : null}
         </div>
       </div>
     </section>

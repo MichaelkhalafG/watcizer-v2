@@ -24,7 +24,8 @@ const TIMEOUT_MS = 1500
 // tests replace `now` and `ask`
 export const seasonState = {
   now: () => Date.now(),
-  ask: async () => (await serverHttp.get(`v2/${STOREFRONT_CODE}/cache-stamp`, { timeout: TIMEOUT_MS })).data?.data?.season,
+  // the season, or { season, stamp }: the stamp of the same answer is kept with it (serverSeasonLayer.js reads it)
+  ask: async () => (await serverHttp.get(`v2/${STOREFRONT_CODE}/cache-stamp`, { timeout: TIMEOUT_MS })).data?.data,
   inflight: null,
 }
 
@@ -37,8 +38,10 @@ function refresh() {
   if (!seasonState.inflight) {
     seasonState.inflight = Promise.resolve()
       .then(() => seasonState.ask())
-      .then((season) => {
-        if (typeof season === 'string') globalThis[SEASON_GLOBAL] = { season, at: seasonState.now() }
+      .then((answer) => {
+        const season = typeof answer === 'string' ? answer : answer?.season
+        const stamp = typeof answer?.stamp === 'string' && answer.stamp !== '' ? answer.stamp : undefined
+        if (typeof season === 'string') globalThis[SEASON_GLOBAL] = { season, at: seasonState.now(), stamp }
       })
       .catch(() => {})
       .finally(() => {

@@ -38,8 +38,9 @@ function HtmlDirSync() {
 }
 
 // `season` (2026-11-29): the season that is on for the shop, as the root layout read it for this render, or null.
-// Client components ask useSeason(); with no season nothing below draws anything seasonal.
-export default function Providers({ language = 'en', season = null, children }) {
+// Client components ask useSeason(); with no season nothing below draws anything seasonal. `layer`: what the season's
+// layer draws (its words in this language, the gift picks, the cart add-on), null with no season.
+export default function Providers({ language = 'en', season = null, layer = null, children }) {
   // One QueryClient, created lazily and held in state so it is stable across
   // re-renders (and, on the server, unique per request). Defaults mirror the Vite
   // app's main.jsx: 5-min staleTime, 10-min gcTime.
@@ -65,7 +66,7 @@ export default function Providers({ language = 'en', season = null, children }) 
       <QueryClientProvider client={queryClient}>
         <AuthHydrator />
         <HtmlDirSync />
-        <SeasonProvider season={season}>{children}</SeasonProvider>
+        <SeasonProvider season={season} layer={layer}>{children}</SeasonProvider>
       </QueryClientProvider>
     </UIStoreProvider>
   )
