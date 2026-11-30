@@ -15,7 +15,7 @@ const { SEASON_GLOBAL } = await import('../src/lib/season.js')
 const { getServerSeasonLayer, layerState } = await import('../src/lib/serverSeasonLayer.js')
 const { seasonCopy, seasonEndDay } = await import('../src/season/copy.js')
 const { SEASON_CSS_VERSION, seasonStylesheet } = await import('../src/season/stylesheet.js')
-const { SEASON_SET_FILES } = await import('../src/season/files.js')
+const { SEASON_SET_FILES, SEASON_MOVERS } = await import('../src/season/files.js')
 const { DEFS, SYMBOLS, SETS, FILES, ACTIVE } = await import('../src/season/xmas/sprite.generated.js')
 const { spriteMarkup } = await import('../src/Components/Season/SeasonSprite.jsx')
 
@@ -25,7 +25,15 @@ const css = readFileSync(new URL('../public/season/season-xmas.css', import.meta
 describe("the season's art", () => {
   it('keeps every page under 15 KB of SVG: the base set plus the page own set, with the tags that draw them', () => {
     const wrap = (markup) => `<svg class="ssn-sprite" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute"><defs>${markup}</defs></svg>`
-    const host = (name) => `<svg class="ssn-art ssn-art--${name}" aria-hidden="true" focusable="false"><use href="#ssn-${name}"></use></svg>`
+    // the tags that draw a piece, as SeasonArt.jsx writes them: a piece with moving parts is its still drawing and one
+    // small <svg> per part (a part's own name, name--K, is drawn inside its piece's tags, not on its own)
+    const host = (name) => {
+      if (/--\d+$/.test(name)) return ''
+      const parts = SEASON_MOVERS.xmas[name] || ''
+      if (!parts) return `<svg class="ssn-art ssn-art--${name}" aria-hidden="true" focusable="false"><use href="#ssn-${name}"></use></svg>`
+      const movers = [...parts].map((kind, k) => `<svg class="ssn-mv ssn-mv--${kind}"><use href="#ssn-${name}--${k}"></use></svg>`)
+      return `<span class="ssn-art ssn-mov ssn-art--${name}" aria-hidden="true"><svg class="ssn-st"><use href="#ssn-${name}"></use></svg><span class="ssn-fr">${movers.join('')}</span></span>`
+    }
     const base = wrap(spriteMarkup('xmas', 'base')) + SETS.base.map(host).join('')
     expect(Buffer.byteLength(base)).toBeLessThan(BUDGET)
     for (const set of Object.keys(SETS).filter((s) => s !== 'base')) {
@@ -46,7 +54,23 @@ describe("the season's art", () => {
       for (const name of SETS[set]) for (const value of Object.values(ACTIVE[name] || {})) for (const ref of refs(value)) expect(have.has(ref), `${name} ACTIVE: #${ref}`).toBe(true)
     }
     expect(Object.keys(DEFS).sort()).toEqual([...new Set([...Object.keys(SETS), ...Object.keys(FILES)])].sort())
-    for (const names of Object.values(SETS)) for (const name of names) expect(SYMBOLS[name]?.viewBox).toMatch(/^0 0 \d+ \d+$/)
+    for (const names of Object.values(SETS)) for (const name of names) expect(SYMBOLS[name]?.viewBox, name).toMatch(/--\d+$/.test(name) ? /^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/ : /^0 0 \d+ \d+$/)
+  })
+
+  it('draws each moving part as its own layer: its symbol right after its piece, its box in the stylesheet', () => {
+    const lists = [...Object.values(SETS), ...Object.values(FILES).flatMap((screens) => Object.values(screens))]
+    for (const [name, parts] of Object.entries(SEASON_MOVERS.xmas)) {
+      expect(parts, name).toMatch(/^i?o*s*$/)
+      expect(css, `${name}: the size of its drawing`).toContain(`.ssn-art--${name} {`)
+      for (let k = 0; k < parts.length; k++) {
+        expect(SYMBOLS[`${name}--${k}`]?.body, `${name}--${k}`).toBeTruthy()
+        expect(css, `${name}--${k}: its box`).toContain(`.ssn-art--${name} .ssn-mv:nth-child(${k + 1}) {`)
+      }
+      // wherever the piece goes, its parts go with it, right after it
+      for (const list of lists) if (list.includes(name)) expect(list.slice(list.indexOf(name) + 1, list.indexOf(name) + 1 + parts.length)).toEqual([...parts].map((_, k) => `${name}--${k}`))
+    }
+    // a part that would move inside the still drawing is gone from it: no symbol carries the old in-drawing classes
+    for (const { body } of Object.values(SYMBOLS)) expect(body).not.toMatch(/class="ssn-(o|s|in)"/)
   })
 
   it('names no piece like a symbol the art shares (the wreath once drew the small ring ornament)', () => {
@@ -127,6 +151,12 @@ describe("the season's stylesheet", () => {
     }
     rest += noFrames.slice(i)
     expect(rest).not.toMatch(/(^|[;{\s])(animation|transition)(-[a-z-]+)?\s*:(?!\s*none)/)
+  })
+
+  it('starts the looping parts only once the page is idle: every infinite animation waits for data-ssn-live', () => {
+    const rules = [...noFrames.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /animation:[^;]*infinite/.test(m[2]))
+    expect(rules.length).toBeGreaterThan(0)
+    for (const [, selector] of rules) for (const one of selector.split(',')) expect(one.trim(), one.trim()).toContain('[data-ssn-live]')
   })
 
   it('animates transform and opacity only, and loads nothing from another host', () => {

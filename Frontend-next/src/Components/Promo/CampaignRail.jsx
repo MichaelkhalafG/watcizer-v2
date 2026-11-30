@@ -66,7 +66,9 @@ export default function CampaignRail({ presentation, lang = 'en', bleed = false 
   const t = STR[l]
   const hot = presentation === 'hot_deals'
   const href = CAMPAIGN_PATH[presentation]
-  const title = season?.copy?.[presentation]?.title || t[presentation]
+  // the band's own wording when the shop's season copy has one (Brand Fashion writes the home bands in sentence case,
+  // the campaign page's hero in title case, 30 Nov); otherwise the campaign's season title
+  const title = season?.copy?.[presentation]?.band || season?.copy?.[presentation]?.title || t[presentation]
 
   const arrows = (
     <span className="pm-rail__arrows">
@@ -135,7 +137,15 @@ export default function CampaignRail({ presentation, lang = 'en', bleed = false 
   return (
     <section className={`pm-rail pm-rail--flash${bleed ? ' pm-rail--bleed' : ''}`} dir={dir} lang={l} aria-label={title}>
       <div className="pm-flash">
-        {season ? <SeasonArt name="flash-acc" set="below" /> : <BoltArt className="pm-flash__art" />}
+        {season ? (
+          <>
+            {/* the wide accent, and the phone's own (each shop's stylesheet shows one per screen) */}
+            <SeasonArt name="flash-acc" set="below" />
+            <SeasonArt name="flash-acc-m" set="below" />
+          </>
+        ) : (
+          <BoltArt className="pm-flash__art" />
+        )}
         <header className="pm-flash__head">
           <span className="pm-flash__mark" aria-hidden="true">
             <BoltIcon size={20} />

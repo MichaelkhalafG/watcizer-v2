@@ -2,4 +2,8 @@
 // The sets of the season's art that a page may need without carrying them in its HTML, one file per screen
 // (wide: over 768 px; phone: 768 px and under), each with its content's version in the address (public/season/
 // is kept by the browser for a year, next.config.js). A screen fetches only its own file.
-export const SEASON_SET_FILES = { xmas: {"hot": {"wide": {"url": "/season/xmas-hot-d.svg?v=7dc1cb97d7", "names": ["hero-hot"]}, "phone": {"url": "/season/xmas-hot-m.svg?v=3cb1ceb134", "names": ["hero-hot-m"]}}} }
+export const SEASON_SET_FILES = { xmas: {"hot": {"wide": {"url": "/season/xmas-hot-d.svg?v=6c82221205", "names": ["hero-hot", "hero-hot--0", "hero-hot--1", "hero-hot--2"]}, "phone": {"url": "/season/xmas-hot-m.svg?v=94f94e41d8", "names": ["hero-hot-m", "hero-hot-m--0", "hero-hot-m--1"]}}} }
+
+// The moving parts of each animated piece, one letter each in the order of their symbols (name--0, name--1, ...):
+// i the entrance, o an ornament that sways, s a star that twinkles. Their boxes are in the season stylesheet.
+export const SEASON_MOVERS = { xmas: {"hero-hot": "iss", "hero-hot-m": "is", "hero-flash": "ss", "hero-flash-m": "s", "banner": "s", "banner-m": "s", "strip": "s"} }

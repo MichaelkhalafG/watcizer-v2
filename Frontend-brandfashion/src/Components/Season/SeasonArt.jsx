@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useSeason } from '../../Hooks/useSeason'
-import { SEASON_SET_FILES } from '../../season/files'
+import { SEASON_MOVERS, SEASON_SET_FILES } from '../../season/files'
 
 // ONE PIECE OF THE SEASON'S ART, WHERE IT IS SHOWN (the Christmas release, 2026-11-29). A TWIN.
 //
@@ -10,9 +10,17 @@ import { SEASON_SET_FILES } from '../../season/files'
 // decoration: aria-hidden, and the season stylesheet gives every .ssn-art pointer-events: none, its size and its
 // place. A component renders it only while the season is on.
 //
-// `loop`: the piece has parts that sway or twinkle (the spec's two looping animations). They run only while the piece
-// is on screen: ONE IntersectionObserver for the whole page marks each piece, and the stylesheet pauses a piece that
-// is marked off screen (--ssn-play, read by the animated parts inside the symbol). No JavaScript drives a frame.
+// THE MOVING PARTS (30 Nov, after Lighthouse measured the sway inside one big drawing repainting it on every frame): a
+// piece with parts that move (SEASON_MOVERS, written with the art) is its still drawing (ssn-st) plus one small <svg> per
+// moving part, each drawing its own symbol (`name--K`) in a frame the size of the drawn area (ssn-fr; the Kth part's box
+// is the stylesheet's, by its place in the frame). The stylesheet moves those small
+// layers with transform and opacity only, which the browser does on the compositor: the drawing is painted once.
+// A few parts per piece move; the rest are in the still drawing. The loops start when the browser is first idle after
+// the page's own work (data-ssn-live on <html>); the gift box's entrance runs at once.
+//
+// `loop`: the piece's parts loop (sway, twinkle). They run only while the piece is on screen: ONE IntersectionObserver
+// for the whole page marks each piece, and the stylesheet pauses a piece that is marked off screen (--ssn-play, which
+// its parts inherit). No JavaScript drives a frame.
 //
 // `set`: the piece belongs to a set the page's HTML does not carry (src/season/files.js, written with the art): the
 // home's pieces below its first screen, and the Hot Deals hero the home draws in Hot Deals mode. Each set is one file
@@ -39,6 +47,14 @@ function watch(el) {
 function idle(fn) {
   if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 3000 })
   else window.setTimeout(fn, 200)
+}
+
+// the loops start once, for the whole page, when the browser is first idle
+let live = false
+function goLive() {
+  if (live) return
+  live = true
+  idle(() => document.documentElement.setAttribute('data-ssn-live', ''))
 }
 
 /** the file of `set` for the screen this page is on now: { url, names } or null */
@@ -79,7 +95,12 @@ export function prefetchSeasonSet(season, set) {
 export default function SeasonArt({ name, loop = false, set = null, eager = false, className = '' }) {
   const ref = useRef(null)
   const season = useSeason()
-  useEffect(() => (loop && ref.current ? watch(ref.current) : undefined), [loop])
+  const parts = SEASON_MOVERS[season]?.[name] || ''
+  useEffect(() => {
+    if (!loop || !ref.current) return undefined
+    goLive()
+    return watch(ref.current)
+  }, [loop])
   useEffect(() => {
     if (!set || !season || typeof window.matchMedia !== 'function') return undefined
     // only the screen this piece is drawn on fetches it; a window that crosses 768 px fetches the other one then
@@ -96,9 +117,25 @@ export default function SeasonArt({ name, loop = false, set = null, eager = fals
     mq.addEventListener?.('change', go)
     return () => mq.removeEventListener?.('change', go)
   }, [set, season, name, eager])
+  if (!parts) {
+    return (
+      <svg ref={ref} className={`ssn-art ssn-art--${name}${className ? ` ${className}` : ''}`} aria-hidden="true" focusable="false">
+        <use href={`#ssn-${name}`} />
+      </svg>
+    )
+  }
   return (
-    <svg ref={ref} className={`ssn-art ssn-art--${name}${className ? ` ${className}` : ''}`} aria-hidden="true" focusable="false">
-      <use href={`#ssn-${name}`} />
-    </svg>
+    <span ref={ref} className={`ssn-art ssn-mov ssn-art--${name}${className ? ` ${className}` : ''}`} aria-hidden="true">
+      <svg className="ssn-st">
+        <use href={`#ssn-${name}`} />
+      </svg>
+      <span className="ssn-fr">
+        {[...parts].map((kind, k) => (
+          <svg key={k} className={`ssn-mv ssn-mv--${kind}`}>
+            <use href={`#ssn-${name}--${k}`} />
+          </svg>
+        ))}
+      </span>
+    </span>
   )
 }

@@ -2,4 +2,8 @@
 // The sets of the season's art that a page may need without carrying them in its HTML, one file per screen
 // (wide: over 768 px; phone: 768 px and under), each with its content's version in the address (public/season/
 // is kept by the browser for a year, next.config.js). A screen fetches only its own file.
-export const SEASON_SET_FILES = { xmas: {"hot": {"wide": {"url": "/season/xmas-hot-d.svg?v=bd8eb6bdc7", "names": ["hero-hot"]}, "phone": {"url": "/season/xmas-hot-m.svg?v=9ac204a02c", "names": ["hero-hot-m"]}}, "below": {"wide": {"url": "/season/xmas-below-d.svg?v=9644e78a44", "names": ["strip", "flash-acc"]}, "phone": {"url": "/season/xmas-below-m.svg?v=981c950780", "names": ["strip-m"]}}} }
+export const SEASON_SET_FILES = { xmas: {"hot": {"wide": {"url": "/season/xmas-hot-d.svg?v=cab29b17a5", "names": ["hero-hot", "hero-hot--0", "hero-hot--1", "hero-hot--2", "hero-hot--3", "hero-hot--4", "hero-hot--5"]}, "phone": {"url": "/season/xmas-hot-m.svg?v=6b77429d61", "names": ["hero-hot-m", "hero-hot-m--0", "hero-hot-m--1", "hero-hot-m--2", "hero-hot-m--3"]}}, "below": {"wide": {"url": "/season/xmas-below-d.svg?v=7d86ffa4ce", "names": ["strip", "strip--0", "strip--1", "strip--2", "strip--3", "strip--4", "flash-acc"]}, "phone": {"url": "/season/xmas-below-m.svg?v=c4c456d168", "names": ["strip-m", "strip-m--0", "strip-m--1", "flash-acc-m"]}}} }
+
+// The moving parts of each animated piece, one letter each in the order of their symbols (name--0, name--1, ...):
+// i the entrance, o an ornament that sways, s a star that twinkles. Their boxes are in the season stylesheet.
+export const SEASON_MOVERS = { xmas: {"hero-hot": "ioooss", "hero-hot-m": "ioos", "hero-flash": "oooss", "hero-flash-m": "s", "scene": "os", "scene-m": "o", "strip": "oooss", "strip-m": "oo"} }

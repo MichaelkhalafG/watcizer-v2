@@ -22,8 +22,13 @@ const XMAS = {
     // Brand Fashion has no ticker bar (the spec adds none)
     ticker: () => [],
     eyebrow: 'Merry Christmas',
-    hot_deals: { title: 'Christmas Hot Deals', sub: 'A gift for everyone on your list, at their deal prices, until the timer runs out.' },
-    flash_sale: { title: 'Christmas Flash Sale', sub: 'A short sale on a chosen set of gifts. It ends when the timer does.' },
+    // `title` on the campaign page's hero (title case, as the design); `band` on the home's band (sentence case, as the design)
+    hot_deals: {
+      title: 'Christmas Hot Deals',
+      band: 'Christmas hot deals',
+      sub: 'A gift for everyone on your list, at their deal prices, until the timer runs out.',
+    },
+    flash_sale: { title: 'Christmas Flash Sale', band: 'Christmas flash sale', sub: 'A short sale on a chosen set of gifts. It ends when the timer does.' },
     bannerHead: ['The Gift Shop', 'is open'],
     bannerSub: 'Watches, bags, perfumes and accessories, picked for everyone on your list.',
     bannerButton: 'Shop the gifts',

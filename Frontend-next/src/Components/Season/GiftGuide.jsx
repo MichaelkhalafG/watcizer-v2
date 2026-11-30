@@ -1,6 +1,11 @@
+'use client'
+
 import Link from '../LocaleLink'
 
-// THE GIFT GUIDE SECTION OF THE HOME (the Christmas release, 2026-11-29). A TWIN. A SERVER component.
+// THE GIFT GUIDE SECTION OF THE HOME (the Christmas release, 2026-11-29). A TWIN. A CLIENT component (30 Nov): as a server
+// component it made the home page's script the place of LocaleLink's reference, and every page that renders a link
+// from the server (the not-found boundary is in every page) then loaded the home's whole script, season or not
+// (Lighthouse: the product page's LCP +280 ms with the season off). Its props are plain data.
 //
 // A heading and the team's tiles (the dashboard's Gift guide page: a title in both languages, a photo, a link, an
 // order; core's GET /api/v2/{shop}/season sends the active ones). The home page renders it under its banner ONLY while
