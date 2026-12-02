@@ -578,3 +578,5 @@ src/Components/Season/SeasonProduct.jsx
 src/Components/Season/GiftGuide.jsx
 tests/seasonLayer.test.mjs
 # 2026-11-30 (the Christmas release, after Lighthouse): changed on both sides identically, still twins: SeasonArt.jsx (a piece with moving parts is its still drawing plus one small layer per part, moved on the compositor; the loops start when the page is idle), GiftGuide.jsx (now a client component: as a server component it put LocaleLink's reference in the home page's script, which every page then loaded), CampaignRail.jsx (the band's own season title when the shop's copy has one; the phone's flash accent), tests/seasonLayer.test.mjs (the moving parts). Each shop's own, rewritten by build_art.py: src/season/files.js (SEASON_MOVERS), xmas/sprite.generated.js, public/season/; Brand Fashion's copy.js has the home bands' sentence-case titles.
+# 2026-12-02 (the policy pages' date, Michael: one constant): tests/policyDate.test.mjs is NEW and a twin. Each shop keeps TRUST_UPDATED once in its own src/content/trustPages.js (still split); the test reads both shops' lines and fails while they differ.
+tests/policyDate.test.mjs

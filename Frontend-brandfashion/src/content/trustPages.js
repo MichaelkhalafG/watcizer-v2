@@ -12,9 +12,10 @@
 // Inline text supports **bold**, *italic* and [label](href), rendered as React elements by TrustPage, never as
 // HTML. Every href here is one of the constants below.
 
-// The date shown as "Last updated" on the privacy policy and the terms. Set it to the day the
-// pages are first published (deploy day), and again whenever their text changes.
-export const TRUST_UPDATED = '2026-11-30'
+// The date shown as "Last updated" on the privacy policy and the terms, both languages: THE ONE PLACE to change it
+// in this shop. Set it to the deploy day, and again whenever their text changes. The other shop has the same line
+// (src/content/trustPages.js stays split); tests/policyDate.test.mjs fails while the two differ (2 Dec).
+export const TRUST_UPDATED = '2026-12-02'
 
 // the number and the accounts are typed once, in ./contact.js (2026-11-14: 01014179820 replaced the old number)
 import { EMAIL, MAILTO, PHONE, PHONE_INTL, TEL, WHATSAPP, INSTAGRAM, INSTAGRAM_WEB, TIKTOK, FACEBOOK } from './contact'

@@ -15,9 +15,10 @@
 // branch, 90 El-Thawra Street (٩٠ شارع الثورة، مصر الجديدة), in the developer's words ("Street" in English, never a transliteration of شارع). The opening hours stay on the
 // Arkadia branch only: the Heliopolis branch's hours have not been given.
 
-// The date shown as "Last updated" on the privacy policy and the terms. Set it to the day the
-// pages are first published (deploy day), and again whenever their text changes.
-export const TRUST_UPDATED = '2026-11-30'
+// The date shown as "Last updated" on the privacy policy and the terms, both languages: THE ONE PLACE to change it
+// in this shop. Set it to the deploy day, and again whenever their text changes. The other shop has the same line
+// (src/content/trustPages.js stays split); tests/policyDate.test.mjs fails while the two differ (2 Dec).
+export const TRUST_UPDATED = '2026-12-02'
 
 import { FACEBOOK, INSTAGRAM, TIKTOK } from './social'
 
