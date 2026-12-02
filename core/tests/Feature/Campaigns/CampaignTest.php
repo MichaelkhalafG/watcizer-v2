@@ -298,6 +298,55 @@ it('serves the live campaign with real numbers on each card, and CLOSES it at it
     expect(cmpLive()['flash_sale'])->toBeNull();
 });
 
+it('carries the campaign PAGE\'s first twelve in the page\'s own order (discount high to low, then id); the slider keeps the team\'s', function () {
+    // Option A (Michael, 30 Nov): the page first drew the slider's twelve and re-sorted when the whole list came, so
+    // other cards took the first places (Hot Deals CLS 0.248). Fifteen products, discounts with ties and two without
+    // a sale, put in the campaign in DESCENDING id order: the team's first twelve are not the page's first twelve.
+    $ids = array_column(cmpProducts(15), 'id');
+    $pcts = [10, 30, 30, 50, 0, 20, 50, 40, 10, 0, 30, 60, 25, 30, 15];
+    $want = [];
+    foreach ($ids as $i => $id) {
+        DB::table('storefront_product')->where('storefront_id', 1)->where('product_id', $id)->update([
+            'effective_price' => '1000.00',
+            'effective_sale_price' => $pcts[$i] === 0 ? null : number_format(1000 - 10 * $pcts[$i], 2, '.', ''),
+        ]);
+        $want[$id] = $pcts[$i];
+    }
+    $team = array_reverse($ids);
+    cmpCreate($team, 'hot_deals');
+    app(StorefrontCache::class)->flush(1);
+
+    $hot = T::arr(cmpLive()['hot_deals']);
+    $idsOf = fn (mixed $cards): array => array_map(fn (mixed $card): int => T::int(T::arr($card)['id']), T::arr($cards));
+
+    // what the page's arrangeDeals does with the whole list: discount desc, then id asc
+    $order = $ids;
+    usort($order, fn (int $a, int $b): int => ($want[$b] <=> $want[$a]) ?: ($a <=> $b));
+    $first = array_slice($order, 0, 12);
+    $slider = $idsOf($hot['cards']);
+
+    expect(T::int($hot['count']))->toBe(15)
+        ->and($slider)->toBe(array_slice($team, 0, 12))
+        ->and(T::arr($hot['page_ids']))->toBe($first)
+        // only the rows the slider does not already carry, in the page's order (here three: the slider holds the rest)
+        ->and($idsOf($hot['page_cards']))->toBe(array_values(array_diff($first, $slider)))
+        ->and(count(T::arr($hot['page_cards'])))->toBe(3);
+
+    // the twelve rebuilt as the page does, from both lists: every id found, each card the price the page sorts by
+    $rows = [];
+    foreach ([...T::arr($hot['cards']), ...T::arr($hot['page_cards'])] as $card) {
+        $rows[T::int(T::arr($card)['id'])] = T::arr($card);
+    }
+    $page = array_map(fn (int $id): array => T::arr($rows[$id] ?? null), $first);
+    expect(array_map(fn (array $card): int => T::int(T::arr($card['price'])['discount_pct']), $page))
+        ->toBe(array_map(fn (int $id): int => $want[$id], $first))
+        // the same card rows as the slider's (bar included)
+        ->and(array_keys(T::arr(T::arr($hot['page_cards'])[0])))->toBe(array_keys(T::arr(T::arr($hot['cards'])[0])));
+    // the two without a sale are not among the first twelve; a tie goes to the lower id
+    expect(array_intersect($first, [$ids[4], $ids[9]]))->toBe([])
+        ->and(T::int(array_search($ids[1], $first, true)))->toBeLessThan(T::int(array_search($ids[2], $first, true)));
+});
+
 it('shows a campaign only while it is ACTIVE and inside its window, one per presentation', function () {
     $ids = array_column(cmpProducts(3), 'id');
 

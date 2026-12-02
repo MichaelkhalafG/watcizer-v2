@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import Link from '../LocaleLink'
 import { useUIStore } from '../../Store/uiStore'
 import { useCampaignProducts, useLiveCampaign, useHotDealsMode, useMenu, useEffectsAfterLoad } from '../../Hooks/queries/usePromo'
-import { arrangeDeals, categoryChips, discountSteps, txt } from '../../lib/campaign'
+import { arrangeDeals, categoryChips, discountSteps, firstPageCards, txt } from '../../lib/campaign'
 import Countdown from './Countdown'
 import DealCard from './DealCard'
 import { BoltIcon, FlameIcon, Chevron, FlameArt, BoltArt, Embers } from './icons'
@@ -114,8 +114,9 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
   const [minDiscount, setMinDiscount] = useState(0)
   const [sort, setSort] = useState('discount')
 
-  // the whole campaign once it has arrived; until then its first twelve cards, which came with the campaign
-  const all = useMemo(() => cards || campaign?.cards || [], [cards, campaign])
+  // the whole campaign once it has arrived; until then the page's own first twelve, which came with the campaign in
+  // the page's default order (option A, 30 Nov), so the whole list draws them in the same places
+  const all = useMemo(() => cards || firstPageCards(campaign), [cards, campaign])
   const chips = useMemo(() => categoryChips(all), [all])
   const steps = useMemo(() => discountSteps(all), [all])
   const shown = useMemo(() => arrangeDeals(all, { category, minDiscount, sort }), [all, category, minDiscount, sort])

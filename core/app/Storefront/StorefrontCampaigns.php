@@ -31,6 +31,9 @@ use Illuminate\Support\Carbon;
  *   max_discount the largest discount among them, as the cards print it — a fact, not a slogan
  *   cards        the first {@see self::SLIDER} for the home slider, v2 card rows in the team's order,
  *                each with `campaign` (below) or `campaign: null`
+ *   page_ids     the campaign PAGE's first {@see self::SLIDER} product ids, in the page's own default order
+ *                (discount high to low, then id): {@see self::pageOrder()}
+ *   page_cards   the card rows of those that `cards` does not already carry (the same rows, never twice)
  *   progress     product id → {start, sold, left, pct} for EVERY product that has a stock addition —
  *                the campaign page joins it to the listing's own cards (`products?campaign=…`)
  *
@@ -173,11 +176,11 @@ final class StorefrontCampaigns
 
     /**
      * @param  array{id: int, ends_at: string}  $campaign
-     * @return array{count: int, max_discount: int, cards: list<array<string, mixed>>, progress: array<int, array{start: int, sold: int, left: int, pct: int|null, state: string}>, product_ids: list<int>}
+     * @return array{count: int, max_discount: int, cards: list<array<string, mixed>>, page_ids: list<int>, page_cards: list<array<string, mixed>>, progress: array<int, array{start: int, sold: int, left: int, pct: int|null, state: string}>, product_ids: list<int>}
      */
     private function heavy(array $campaign): array
     {
-        /** @var array{count: int, max_discount: int, cards: list<array<string, mixed>>, progress: array<int, array{start: int, sold: int, left: int, pct: int|null, state: string}>, product_ids: list<int>} $heavy */
+        /** @var array{count: int, max_discount: int, cards: list<array<string, mixed>>, page_ids: list<int>, page_cards: list<array<string, mixed>>, progress: array<int, array{start: int, sold: int, left: int, pct: int|null, state: string}>, product_ids: list<int>} $heavy */
         $heavy = $this->cache->remember(
             $this->ctx->id(),
             'campaign',
@@ -186,7 +189,7 @@ final class StorefrontCampaigns
             function () use ($campaign): array {
                 $ids = Campaigns::productIds($campaign['id']);
                 if ($ids === []) {
-                    return ['count' => 0, 'max_discount' => 0, 'cards' => [], 'progress' => [], 'product_ids' => []];
+                    return ['count' => 0, 'max_discount' => 0, 'cards' => [], 'page_ids' => [], 'page_cards' => [], 'progress' => [], 'product_ids' => []];
                 }
 
                 // Only what THIS storefront shows: `base()` is the listing's own rule (visible, active, not deleted).
@@ -221,10 +224,14 @@ final class StorefrontCampaigns
                     $cards[] = $card + ['campaign' => $bar];
                 }
 
+                $first = self::pageFirst($cards);
+
                 return [
                     'count' => count($cards),
                     'max_discount' => $maxDiscount,
                     'cards' => array_slice($cards, 0, self::SLIDER),
+                    'page_ids' => $first['page_ids'],
+                    'page_cards' => $first['page_cards'],
                     'progress' => $progress,
                     // EVERY product of the campaign this storefront shows (ids only; item 41, 2026-11-05): a listing
                     // card and a product page ask "is this product in the live offer?" of this list — the slider's
@@ -235,6 +242,55 @@ final class StorefrontCampaigns
         );
 
         return $heavy;
+    }
+
+    /**
+     * THE CAMPAIGN PAGE'S DEFAULT ORDER (option A, Michael 30 Nov): the discount the card prints, high to low, then the
+     * product id, low to high: the storefront's arrangeDeals with its default sort, mirrored here so the first twelve
+     * the page draws from this answer are the first twelve it draws when the whole list arrives. Before, the page drew
+     * the slider's twelve (the team's order) and re-sorted when the list came: other cards took the first places
+     * (Hot Deals CLS 0.248). Both sides read the same price (CampaignPrices::priceOf) and treat a missing discount as 0.
+     *
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array<string, mixed>>
+     */
+    public static function pageOrder(array $cards): array
+    {
+        $pct = static function (array $card): int {
+            $price = is_array($card['price'] ?? null) ? $card['price'] : [];
+
+            return is_int($price['discount_pct'] ?? null) ? $price['discount_pct'] : 0;
+        };
+        usort($cards, fn (array $a, array $b): int => ($pct($b) <=> $pct($a)) ?: (Val::int($a, 'id') <=> Val::int($b, 'id')));
+
+        return $cards;
+    }
+
+    /**
+     * The page's first twelve as the answer carries them: their ids in the page's order, and the rows of only those the
+     * slider's twelve do not already hold. Every page of a shop carries the live campaigns (2 Dec, measured on the
+     * Christmas copy: the twelve in full were +43 KB raw a page, the flash sale's a whole copy of its slider's).
+     *
+     * @param  list<array<string, mixed>>  $cards  every card of the campaign, in the team's order
+     * @return array{page_ids: list<int>, page_cards: list<array<string, mixed>>}
+     */
+    private static function pageFirst(array $cards): array
+    {
+        $slider = [];
+        foreach (array_slice($cards, 0, self::SLIDER) as $card) {
+            $slider[Val::int($card, 'id')] = true;
+        }
+        $ids = [];
+        $rows = [];
+        foreach (array_slice(self::pageOrder($cards), 0, self::SLIDER) as $card) {
+            $id = Val::int($card, 'id');
+            $ids[] = $id;
+            if (! isset($slider[$id])) {
+                $rows[] = $card;
+            }
+        }
+
+        return ['page_ids' => $ids, 'page_cards' => $rows];
     }
 
     /**

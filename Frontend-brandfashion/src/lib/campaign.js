@@ -174,6 +174,20 @@ export function arrangeDeals(cards, { category = null, minDiscount = 0, sort = '
   return out.sort(by[sort] || by.discount)
 }
 
+/**
+ * What the campaign page draws before its whole list arrives (option A, Michael 30 Nov). Core's `page_cards` are the
+ * first twelve under this file's default arrangement (discount high to low, then id), so when the list arrives its
+ * first twelve are the same cards in the same places: nothing swaps (Hot Deals CLS 0.248 came from drawing the
+ * slider's twelve, the team's order, and re-sorting). Core sends their ids and the rows the slider lacks; the rest
+ * are the slider's own rows. A core without them: the slider's twelve, as before.
+ */
+export function firstPageCards(campaign) {
+  const slider = campaign?.cards || []
+  if (!Array.isArray(campaign?.page_ids)) return slider
+  const rows = new Map([...slider, ...(campaign.page_cards || [])].map((card) => [card.id, card]))
+  return campaign.page_ids.map((id) => rows.get(id)).filter(Boolean)
+}
+
 // ── the campaigns as a page carries them (the performance pass, 2026-11-05) ──────────────────────────────
 // Every page carries the live campaigns (the header switch, the offer strips and the home sliders must not arrive
 // late and move the page). Core's answer is 23 KB for two campaigns, most of it each slider card's whole product
@@ -194,7 +208,18 @@ const slimCard = (c) => ({
   rating: c.rating,
   campaign: c.campaign,
 })
-const slimCampaign = (c) => (c ? { ...c, cards: (c.cards || []).map(slimCard) } : null)
+// `page_ids` + `page_cards` (option A, Michael 30 Nov): the campaign PAGE's first twelve, which core sorts as the page
+// does (the slider's `cards` keep the team's order): their ids, and the rows of only those the slider does not carry.
+// Null from a core that does not send them: the page then uses `cards`.
+const slimCampaign = (c) =>
+  c
+    ? {
+        ...c,
+        cards: (c.cards || []).map(slimCard),
+        page_ids: Array.isArray(c.page_ids) ? c.page_ids.map(Number).filter(Number.isFinite) : null,
+        page_cards: Array.isArray(c.page_cards) ? c.page_cards.map(slimCard) : null,
+      }
+    : null
 export const slimCampaigns = (body) => ({
   // the moment of core's answer (its clock): the FIRST render of every countdown and every "is it live" reads this,
   // on the server and in the browser's hydration render alike, so the two cannot disagree (usePromo, 2026-11-07)

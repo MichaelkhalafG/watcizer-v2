@@ -4,6 +4,7 @@ import {
   barOf,
   categoryChips,
   dealLineOf,
+  firstPageCards,
   LOW_STOCK,
   lowStockText,
   clockOffset,
@@ -15,6 +16,7 @@ import {
   money,
   msLeft,
   savedOn,
+  slimCampaigns,
   withProgress,
   clockText,
 } from '../src/lib/campaign.js'
@@ -136,6 +138,38 @@ describe('the page filters and sort', () => {
   it('filters by category and minimum discount together', () => {
     expect(arrangeDeals(cards, { category: 'watches', minDiscount: 30 }).map((c) => c.id)).toEqual([3, 4])
     expect(arrangeDeals(cards, { category: 'fashion', minDiscount: 60 })).toEqual([])
+  })
+})
+
+describe("the campaign page's first twelve (option A, 30 Nov)", () => {
+  // twenty cards, discounts with ties and two without a sale (no price at all, and 0 %); the team's order is NOT the
+  // page's: the slider gets ids 20..9, the page the top twelve by discount, ties to the lower id
+  const pcts = [10, 30, 30, 50, 0, 20, 50, 40, 10, null, 30, 60, 25, 30, 15, 45, 5, 35, 50, 20]
+  const full = pcts.map((pct, i) => (pct === null ? { ...card(i + 1, 0, 1000), price: null } : card(i + 1, pct, 1000 - 10 * pct)))
+  const team = [...full].reverse()
+  // core's pageOrder written out by hand: 60, 50 50 50, 45, 40, 35, 30 30 30 30, 25
+  const pageIds = [12, 4, 7, 19, 16, 8, 18, 2, 3, 11, 14, 13]
+  // core sends the ids, and the rows of only those the slider (ids 20..9) does not carry: 4, 7, 8, 2, 3
+  const extra = [4, 7, 8, 2, 3]
+  const answer = { hot_deals: { id: 1, count: 20, cards: team.slice(0, 12), page_ids: pageIds, page_cards: extra.map((id) => full[id - 1]) } }
+
+  it('draws first exactly the twelve the whole list puts first, in the same places', () => {
+    const first = firstPageCards(slimCampaigns(answer).hot_deals).map((c) => c.id)
+    expect(first).toEqual(pageIds)
+    // the whole list arrives in any order (the listing's): arranged, its first twelve are the same cards
+    expect(arrangeDeals([...full.slice(7), ...full.slice(0, 7)]).slice(0, 12).map((c) => c.id)).toEqual(first)
+    // the slider keeps the team's order
+    expect(slimCampaigns(answer).hot_deals.cards.map((c) => c.id)).toEqual(team.slice(0, 12).map((c) => c.id))
+  })
+
+  it("keeps the page's cards in the slim card shape, and falls back to the slider's from a core without them", () => {
+    const slim = slimCampaigns(answer).hot_deals
+    expect(Object.keys(slim.page_cards[0]).sort()).toEqual(Object.keys(slim.cards[0]).sort())
+    const old = slimCampaigns({ hot_deals: { id: 1, count: 20, cards: team.slice(0, 12) } }).hot_deals
+    expect(old.page_ids).toBeNull()
+    expect(old.page_cards).toBeNull()
+    expect(firstPageCards(old).map((c) => c.id)).toEqual(team.slice(0, 12).map((c) => c.id))
+    expect(firstPageCards(null)).toEqual([])
   })
 })
 
