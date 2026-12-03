@@ -142,6 +142,16 @@ return [
         'intention_expiration_seconds' => is_numeric(env('PAYMOB_INTENTION_EXPIRATION_SECONDS')) ? (int) env('PAYMOB_INTENTION_EXPIRATION_SECONDS') : null,
     ],
 
+    /*
+     * How much MORE than the order's total a provider may report and still settle the order
+     * (2026-12-03, CallbackPolicy::amountSettles): its own fee on its own page - an instalment
+     * plan (18% seen in production), a card fee. Above this, or below the total, is a finding.
+     * 0 restores the exact-total rule.
+     */
+    'payments' => [
+        'max_surcharge_percent' => is_numeric(env('PAYMENT_MAX_SURCHARGE_PERCENT')) ? (int) env('PAYMENT_MAX_SURCHARGE_PERCENT') : 60,
+    ],
+
     // Where callback_payment sends the shopper back to, hard-coded in the legacy controller.
     'payment_return_url' => env('COMPAT_PAYMENT_RETURN_URL', 'https://watchizereg.com/'),
 

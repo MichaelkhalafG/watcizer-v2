@@ -120,8 +120,15 @@ final class UnpaidOrders
         $done = DB::transaction(function () use ($orderId, $why, &$mailIds): bool {
             // The claim: only a still-pending card order moves. A callback that marked it paid, a
             // dashboard cancel or a parallel run all leave zero rows here, and this call stops.
+            // ...and never one the provider has reported a success on (2026-12-03): the lists
+            // above leave such an order out, but a success can land between the list and this
+            // claim, and one recorded as a finding (an amount that disagrees) leaves the order
+            // pending. That order is a person's to settle, not the expiry's to cancel.
             $claimed = DB::table('orders')
                 ->where('id', $orderId)->where('status', 'pending')->where('payment_method', 'paymob')
+                ->whereNotExists(fn (Builder $q) => $q->selectRaw('1')->from('payment_statuses as ps')
+                    ->whereColumn('ps.order_id', 'orders.id')
+                    ->where(fn (Builder $w) => $w->where('ps.outcome', CallbackPolicy::OUTCOME_SUCCESS)->orWhere('ps.success', 'true')))
                 ->update(['status' => 'cancelled', 'updated_at' => now()]);
             if ($claimed === 0) {
                 return false;

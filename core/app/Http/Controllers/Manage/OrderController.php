@@ -1315,6 +1315,9 @@ final class OrderController
     private static function attempts(int $orderId): array
     {
         $out = [];
+        // What the order costs, to show what a provider took OVER it (its own fee, 2026-12-03).
+        $total = DB::table('orders')->where('id', $orderId)->value('total_price_for_order');
+        $totalMinor = is_numeric($total) ? (int) round((float) $total * 100) : null;
         foreach (
             DB::table('payment_statuses as ps')
                 ->leftJoin('storefront_payment_methods as m', 'm.id', '=', 'ps.storefront_payment_method_id')
@@ -1335,6 +1338,10 @@ final class OrderController
                 'provider_order_id' => Row::nstr($row, 'pay_order_id'),
                 'amount' => $minor === null ? null : number_format($minor / 100, 2, '.', ''),
                 'success' => Row::nstr($row, 'success') === 'true',
+                // the provider's own fee on a paid attempt: charged minus the order's total, or null
+                'over_total' => Row::nstr($row, 'success') === 'true' && $minor !== null && $totalMinor !== null && $minor > $totalMinor
+                    ? number_format(($minor - $totalMinor) / 100, 2, '.', '')
+                    : null,
                 // NOT a credential: Paymob puts the integration id in the signed payload, and it is
                 // what the admin needs to match a row in the portal.
                 'integration_id' => Row::nstr($row, 'integration_id'),

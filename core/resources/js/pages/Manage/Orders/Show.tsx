@@ -114,6 +114,7 @@ interface Attempt {
     provider_order_id: string | null;
     amount: string | null;
     success: boolean;
+    over_total: string | null;
     integration_id: string | null;
     created_at: string | null;
 }
@@ -1487,6 +1488,17 @@ export default function OrderShow({
                                             </TableCell>
                                             <TableCell>
                                                 <Num>{attempt.amount ?? "—"}</Num>
+                                                {attempt.over_total !== null ? (
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {t(
+                                                            "orders.over_total",
+                                                            ":amount زيادة على إجمالي الطلب (رسوم مزود الدفع)",
+                                                            {
+                                                                amount: attempt.over_total,
+                                                            },
+                                                        )}
+                                                    </div>
+                                                ) : null}
                                             </TableCell>
                                             <TableCell>
                                                 <Badge

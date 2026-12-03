@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Payment;
 
 use App\Compat\CompatCheckout;
+use App\Domain\Activity\ActivityLog;
 use App\Domain\Analytics\MetaConversions;
 use App\Domain\Analytics\TikTokEvents;
 use App\Domain\Inventory\Actor;
@@ -253,7 +254,9 @@ final class PaymentCallbackController
 
             // ── 4. amount ───────────────────────────────────────────────────────────────────
             $expectedMinor = (int) round(Coerce::float(Row::str($order, 'total_price_for_order')) * 100);
-            $amountMatches = $verdict->amountMinor !== null && $verdict->amountMinor === $expectedMinor;
+            // the exact total, or the total plus the provider's own fee (CallbackPolicy::amountSettles)
+            $amountMatches = CallbackPolicy::amountSettles($verdict->amountMinor, $expectedMinor);
+            $surchargeMinor = CallbackPolicy::surchargeMinor($verdict->amountMinor, $expectedMinor);
 
             $methodId = $this->resolveMethodId($contract, $verdict, $orderId);
 
@@ -506,6 +509,26 @@ final class PaymentCallbackController
             $this->mailer->flush($mailIds);
             // Never fails the callback: a send Meta did not accept stays pending for `meta:drain`.
             $this->meta->flush($metaIds);
+
+            if ($amountMatches && $surchargeMinor > 0 && $decision['paid']) {
+                // The provider took more than the order's total (its own fee). The order is paid;
+                // the difference is written where the team reads the order's history.
+                Log::channel('payments')->info('payment callback: paid with a provider surcharge.', $context + [
+                    'order_id' => $orderId,
+                    'expected_minor' => $expectedMinor,
+                    'reported_minor' => $verdict->amountMinor,
+                    'transaction' => $verdict->providerTransactionId,
+                ]);
+                ActivityLog::record(
+                    'orders',
+                    $orderId,
+                    ActivityLog::UPDATED,
+                    ['provider_surcharge' => null],
+                    ['provider_surcharge' => number_format($surchargeMinor / 100, 2, '.', ''), 'charged' => number_format(($verdict->amountMinor ?? 0) / 100, 2, '.', '')],
+                    trim($orderNumber) === '' ? '#'.$orderId : $orderNumber,
+                    $storefrontId,
+                );
+            }
 
             if (! $amountMatches) {
                 Log::error('payment callback: amount does not match the order total; order left untouched.', $context + [

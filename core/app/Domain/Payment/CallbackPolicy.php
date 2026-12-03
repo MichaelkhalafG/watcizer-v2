@@ -162,6 +162,41 @@ final class CallbackPolicy
     }
 
     /**
+     * Does the amount the provider reports settle this order? (2026-12-03)
+     *
+     * Until now only the EXACT total did. But a provider may add its own charge on its own page -
+     * an instalment plan's fee, a card fee passed to the shopper - and then reports the amount it
+     * took, not the amount it was asked for. Production, November: orders 000128, 000156 and 000241
+     * were charged 20, 55 and 85 EGP over their totals and 000149 exactly 18% over (an instalment
+     * plan), each on an intention core had created for the exact total. Every one was refused as
+     * "amount mismatch": the shopper had paid, and the order sat unpaid.
+     *
+     * So: the exact total, or MORE than it up to the ceiling in `compat.payments`, settles the
+     * order - the shop has received at least what the order costs, on a callback the provider
+     * signed for this order. LESS than the total never does, and neither does an amount above the
+     * ceiling (that is not a fee, it is a different payment): both stay a finding for a person.
+     */
+    public static function amountSettles(?int $reportedMinor, int $expectedMinor): bool
+    {
+        if ($reportedMinor === null || $reportedMinor < $expectedMinor) {
+            return false;
+        }
+        if ($reportedMinor === $expectedMinor) {
+            return true;
+        }
+        $percent = config()->integer('compat.payments.max_surcharge_percent');
+
+        return $percent > 0 && $expectedMinor > 0
+            && ($reportedMinor - $expectedMinor) * 100 <= $expectedMinor * $percent;
+    }
+
+    /** What the provider took over the order's total, in minor units; 0 when nothing or unknown. */
+    public static function surchargeMinor(?int $reportedMinor, int $expectedMinor): int
+    {
+        return $reportedMinor === null ? 0 : max(0, $reportedMinor - $expectedMinor);
+    }
+
+    /**
      * The decision: what to do with the order, and what finding to raise.
      *
      * @return array{action: string, finding: string|null, paid: bool}

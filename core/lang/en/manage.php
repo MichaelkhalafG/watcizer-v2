@@ -1602,6 +1602,7 @@ return [
         'amount' => 'Amount',
         'attempts' => 'Attempts',
         'attempts_count' => 'Payment attempts (:count)',
+        'over_total' => ':amount over the order total (the fee the payment provider added)',
         'balance_after' => 'Balance after',
         'bucket' => 'Warehouse',
         'advance_confirm' => 'Change the status and notify the customer',
