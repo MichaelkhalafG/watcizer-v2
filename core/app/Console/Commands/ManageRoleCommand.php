@@ -22,7 +22,7 @@ use Illuminate\Console\Command;
  *   php artisan manage:role grant  admin@example.com admin
  *   php artisan manage:role grant  entry@example.com data_entry --storefront=2
  *   php artisan manage:role revoke entry@example.com data_entry --all-scopes
- *   php artisan manage:role grant  dev@example.com   developer          (the ONLY way that role is granted or removed)
+ *   THE DEVELOPER ROLE is not granted or revoked here since 2026-12-03: developer:grant / developer:revoke / developer:list
  *
  * It never creates or edits a user, never touches a password, and never writes to any legacy table
  * apart from reading `users` to find the account.
@@ -32,11 +32,11 @@ final class ManageRoleCommand extends Command
     protected $signature = 'manage:role
         {action : list|grant|revoke}
         {email? : the EXISTING account to grant to or revoke from}
-        {role? : admin|data_entry|developer|media_pruner}
+        {role? : admin|data_entry|media_pruner (the developer role: developer:grant)}
         {--storefront= : scope the grant to one storefront id (default: all storefronts)}
         {--all-scopes : revoke the role on every storefront, not just the named scope}';
 
-    protected $description = 'Grant, revoke or list dashboard roles (admin | data_entry | developer | media_pruner) for existing accounts';
+    protected $description = 'Grant, revoke or list dashboard roles (admin | data_entry | media_pruner) for existing accounts; the developer role has developer:grant';
 
     public function handle(Roles $roles): int
     {
@@ -77,10 +77,10 @@ final class ManageRoleCommand extends Command
             return self::INVALID;
         }
 
-        $storefrontId = $this->storefrontOption();
-        if ($role === Role::Developer && $storefrontId !== null) {
-            return $this->refuse('the developer role covers every storefront: grant it without --storefront.');
+        if ($role === Role::Developer) {
+            return $this->refuse('the developer role is not granted here (2026-12-03): php artisan developer:grant <email>');
         }
+        $storefrontId = $this->storefrontOption();
         $grant = $roles->assign($user, $role, $storefrontId);
 
         $this->info(sprintf(
@@ -101,6 +101,9 @@ final class ManageRoleCommand extends Command
             return self::INVALID;
         }
 
+        if ($role === Role::Developer) {
+            return $this->refuse('the developer role is not revoked here (2026-12-03): php artisan developer:revoke <email>');
+        }
         $removed = $roles->revoke($user, $role, $this->storefrontOption(), (bool) $this->option('all-scopes'));
         $removed > 0
             ? $this->info("revoked {$role->value} from {$user->email} ({$removed} grant(s)).")

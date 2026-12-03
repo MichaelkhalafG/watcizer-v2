@@ -46,7 +46,7 @@ enum Role: string
      * NEVER granted or removed from the dashboard: the users screen offers and accepts only admin and data-entry
      * (UserRoleController), and refuses to remove a developer grant. The one door is the server's shell,
      *
-     *     php artisan manage:role grant <email> developer
+     *     php artisan developer:grant <email>      (the only way since 2026-12-03; developer:revoke, developer:list)
      *
      * which needs no developer to exist first, so nobody can be locked out. Always on every storefront: a scoped
      * developer grant is refused (Roles::assign).

@@ -174,6 +174,32 @@ final class Roles
         if ($role === Role::Developer && $storefrontId !== null) {
             throw new InvalidArgumentException('The developer role is never scoped to one storefront.');
         }
+        // FROM THE SERVER ONLY (2026-12-03): no caller of this method - the dashboard, an API, `manage:role` -
+        // may hand out the developer role. `DeveloperRole` (developer:grant) is its one writer.
+        if ($role === Role::Developer) {
+            throw new InvalidArgumentException('The developer role is granted only on the server: php artisan developer:grant <email>.');
+        }
+
+        return $this->write($user, $role, $storefrontId, $grantedBy);
+    }
+
+    /**
+     * The developer grant itself. FOR {@see DeveloperRole} ONLY (tests/Feature/Manage/DeveloperRoleServerOnlyTest
+     * reads the source: nothing else in app/ may call this).
+     */
+    public function writeDeveloperGrant(User $user): UserRole
+    {
+        return $this->write($user, Role::Developer, null, null);
+    }
+
+    /** Remove the developer grant. FOR {@see DeveloperRole} ONLY, like the method above. */
+    public function removeDeveloperGrant(User $user): int
+    {
+        return $this->remove($user, Role::Developer, null, true);
+    }
+
+    private function write(User $user, Role $role, ?int $storefrontId, ?User $grantedBy): UserRole
+    {
         if ($storefrontId !== null && ! Storefront::query()->whereKey($storefrontId)->exists()) {
             throw new InvalidArgumentException("Storefront {$storefrontId} does not exist.");
         }
@@ -206,6 +232,16 @@ final class Roles
 
     /** Revoke one role (all scopes, or one). Returns how many grants were removed. */
     public function revoke(User $user, Role $role, ?int $storefrontId = null, bool $allScopes = false): int
+    {
+        // FROM THE SERVER ONLY (2026-12-03), like the grant: `DeveloperRole` (developer:revoke) removes it.
+        if ($role === Role::Developer) {
+            throw new InvalidArgumentException('The developer role is revoked only on the server: php artisan developer:revoke <email>.');
+        }
+
+        return $this->remove($user, $role, $storefrontId, $allScopes);
+    }
+
+    private function remove(User $user, Role $role, ?int $storefrontId, bool $allScopes): int
     {
         $query = UserRole::query()->where('user_id', $user->id)->where('role', $role->value);
         if (! $allScopes) {

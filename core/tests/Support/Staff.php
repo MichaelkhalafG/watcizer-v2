@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Domain\Access\DeveloperRole;
 use App\Domain\Access\Preferences;
 use App\Domain\Access\Role;
 use App\Domain\Access\Roles;
@@ -90,7 +91,10 @@ final class Staff
     {
         $user = self::nth($nth);
         self::clear($user);
-        app(Roles::class)->assign($user, $role);
+        // the developer role has one writer (2026-12-03); no notice e-mail for a test's own account
+        $role === Role::Developer
+            ? app(DeveloperRole::class)->grant($user, notify: false)
+            : app(Roles::class)->assign($user, $role);
 
         return $user;
     }
@@ -144,7 +148,9 @@ final class Staff
     private static function clear(User $user): void
     {
         foreach (Role::cases() as $role) {
-            app(Roles::class)->revoke($user, $role, allScopes: true);
+            $role === Role::Developer
+                ? app(DeveloperRole::class)->revoke($user, notify: false)
+                : app(Roles::class)->revoke($user, $role, allScopes: true);
         }
         app(Roles::class)->forget($user);
     }

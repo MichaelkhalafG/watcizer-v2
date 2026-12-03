@@ -7,7 +7,6 @@ use App\Domain\Shipping\FreeShipping;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
@@ -216,35 +215,5 @@ it('never grants or removes the developer role from the dashboard', function () 
     actingAs($dev)->get('/manage/users')->assertInertia(fn (AssertableInertia $page) => $page->has('roles', 2)->where('roles.0.value', 'data_entry')->where('roles.1.value', 'admin'));
 });
 
-it('grants and removes the developer role from the shell, with no developer existing, never scoped', function () {
-    $user = Staff::customer();
-    $email = T::str($user->getAttribute('email'));
-    DB::table('core_user_roles')->where('role', Role::Developer->value)->delete();
-    app(Roles::class)->forget();
-    expect(DB::table('core_user_roles')->where('role', Role::Developer->value)->count())->toBe(0);
-
-    expect(Artisan::call('manage:role', ['action' => 'grant', 'email' => 'nobody@example.invalid', 'role' => 'developer']))->toBe(2);
-    expect(Artisan::call('manage:role', ['action' => 'grant', 'email' => $email, 'role' => 'developer', '--storefront' => '1']))->toBe(2);
-    expect(DB::table('core_user_roles')->where('role', Role::Developer->value)->count())->toBe(0);
-
-    expect(Artisan::call('manage:role', ['action' => 'grant', 'email' => $email, 'role' => 'developer']))->toBe(0);
-    $out = Artisan::output();
-    expect(str_contains($out, 'granted developer to '.$email))->toBeTrue()->and(str_contains($out, 'on ALL storefronts'))->toBeTrue()
-        ->and(str_contains($out, Role::MANAGE_SEASONS))->toBeTrue();
-    $row = DB::table('core_user_roles')->where('user_id', $user->id)->where('role', Role::Developer->value)->first();
-    expect($row)->not->toBeNull()->and(($row->storefront_id ?? null) === null)->toBeTrue();
-    app(Roles::class)->forget();
-    expect(actingAs($user)->get('/manage/storefronts')->getStatusCode())->toBe(200);
-    // twice is one row
-    expect(Artisan::call('manage:role', ['action' => 'grant', 'email' => $email, 'role' => 'developer']))->toBe(0);
-    expect(DB::table('core_user_roles')->where('user_id', $user->id)->where('role', Role::Developer->value)->count())->toBe(1);
-    expect(Artisan::call('manage:role', ['action' => 'list']))->toBe(0);
-    expect(str_contains(Artisan::output(), 'developer'))->toBeTrue();
-
-    expect(Artisan::call('manage:role', ['action' => 'revoke', 'email' => $email, 'role' => 'developer']))->toBe(0);
-    expect(DB::table('core_user_roles')->where('user_id', $user->id)->where('role', Role::Developer->value)->count())->toBe(0);
-    app(Roles::class)->forget();
-    expect(actingAs($user)->get('/manage/storefronts')->getStatusCode())->toBe(403);
-
-    expect(fn () => app(Roles::class)->assign($user, Role::Developer, 1))->toThrow(InvalidArgumentException::class);
-});
+// Granting and removing it from the shell: developer:grant / developer:revoke / developer:list, in
+// DeveloperRoleServerOnlyTest (2026-12-03; manage:role no longer writes this role).
