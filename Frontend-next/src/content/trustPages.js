@@ -18,7 +18,7 @@
 // The date shown as "Last updated" on the privacy policy and the terms, both languages: THE ONE PLACE to change it
 // in this shop. Set it to the deploy day, and again whenever their text changes. The other shop has the same line
 // (src/content/trustPages.js stays split); tests/policyDate.test.mjs fails while the two differ (2 Dec).
-export const TRUST_UPDATED = '2026-12-02'
+export const TRUST_UPDATED = '2026-12-03'
 
 import { FACEBOOK, INSTAGRAM, TIKTOK } from './social'
 
