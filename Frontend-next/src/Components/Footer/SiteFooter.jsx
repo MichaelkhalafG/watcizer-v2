@@ -86,7 +86,9 @@ export default async function SiteFooter() {
     <footer className="wz-sf" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} aria-label={w.footer}>
       <div className="wz-sf__top">
         <div className="wz-sf__brand">
-          <Link href={href('/')} className="wz-sf__logo" aria-label={FOOTER.name}>
+          {/* the home is a page the shop keeps: no prefetch in view (src/lib/cachedPages.js; a server component has no
+              hover to prefetch on, and the footer's logo is rarely the way home) */}
+          <Link href={href('/')} prefetch={false} className="wz-sf__logo" aria-label={FOOTER.name}>
             {logo.next ? (
               <Image src={logo.src} alt={FOOTER.name} width={logo.width} height={logo.height} quality={90} />
             ) : (

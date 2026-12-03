@@ -11,6 +11,8 @@
 //   hit), never one that carries a Set-Cookie, and never a fetch (no server fetch here asks for one).
 // HOW LONG: a page at most MAX_AGE_MS (five minutes) after it was rendered - never served older: the bound on a stale
 //   price. From its revalidate (four minutes) Next serves it while it renders a fresh one in the background.
+// HOW MUCH (2026-12-03): at most MAX_ENTRIES pages AND MAX_BYTES (150 MB) a process; every store first drops what is
+//   past its age, then the oldest until both hold. Links to these pages prefetch on intent only (src/lib/cachedPages.js).
 // PURGED when core's stamp changes (GET /api/v2/{shop}/cache-stamp: a flush after any dashboard write, an order, a stock
 //   change, a product forgotten, a priced campaign starting or ending). Asked at most every STAMP_EVERY_MS by each server
 //   process (the cluster's two instances each ask for themselves), on a page lookup, ONE request at a time; a new answer
@@ -36,6 +38,10 @@ const debug = (...a) => {
 const STAMP_EVERY_MS = 10 * 1000
 const STAMP_TIMEOUT_MS = 1500
 const MAX_ENTRIES = 2000
+// AND a byte cap (2026-12-03): a page is about 0.6 MB (its HTML and its RSC data), so 2000 of them came to ~1.2 GB a process,
+// the size of production's shop processes before the account's memory limit killed them. 150 MB a process holds ~250
+// pages. WZ_CACHE_MAX_MB can only LOWER it (the local proofs); unset in production.
+const MAX_BYTES = Math.min(150, Number(process.env.WZ_CACHE_MAX_MB) > 0 ? Number(process.env.WZ_CACHE_MAX_MB) : 150) * 1024 * 1024
 
 /**
  * The address a key names. Next 15.5 keys a page as /route-cache/<kind>/<build>/$<address> (e.g.
@@ -127,10 +133,39 @@ async function currentStamp() {
   return state.stamp
 }
 
-const entries = new Map() // key -> { value, lastModified, maxAgeMs, stamp, tags }
+const entries = new Map() // key -> { value, lastModified, maxAgeMs, stamp, tags, bytes }
 
+/** what an entry holds, in bytes: its HTML (UTF-8), its RSC data and segments, a route's body; plus 1 KB for the rest */
+function sizeOf(data) {
+  let n = 1024
+  const add = (v) => {
+    if (typeof v === 'string') n += Buffer.byteLength(v)
+    else if (v && typeof v.byteLength === 'number') n += v.byteLength
+  }
+  add(data.html)
+  add(data.rscData)
+  add(data.body)
+  add(data.postponed)
+  if (data.segmentData instanceof Map) for (const v of data.segmentData.values()) add(v)
+  return n
+}
+
+/**
+ * After a store (2026-12-03): every entry past its age goes now - pages used to leave only when asked for again, so a
+ * page nobody re-opened stayed until the count pushed it out - then the oldest go until both caps hold.
+ */
 function evict() {
-  while (entries.size > MAX_ENTRIES) entries.delete(entries.keys().next().value)
+  const now = state.now()
+  let bytes = 0
+  for (const [k, e] of entries) {
+    if (now - e.lastModified >= e.maxAgeMs) entries.delete(k)
+    else bytes += e.bytes
+  }
+  for (const [k, e] of entries) {
+    if (entries.size <= MAX_ENTRIES && bytes <= MAX_BYTES) break
+    entries.delete(k)
+    bytes -= e.bytes
+  }
 }
 
 class CacheHandler {
@@ -176,7 +211,7 @@ class CacheHandler {
     const maxAgeMs = page ? MAX_AGE_MS : typeof revalidate === 'number' && revalidate > 0 ? revalidate * 1000 : 365 * 86400 * 1000
     const stamp = page ? await currentStamp() : undefined
     entries.delete(key)
-    entries.set(key, { value: data, lastModified: state.now(), maxAgeMs, stamp, tags: Array.isArray(ctx?.tags) ? ctx.tags : [] })
+    entries.set(key, { value: data, lastModified: state.now(), maxAgeMs, stamp, tags: Array.isArray(ctx?.tags) ? ctx.tags : [], bytes: sizeOf(data) })
     evict()
     debug('stored', key, data.kind, stamp)
   }
@@ -191,4 +226,4 @@ class CacheHandler {
 
 module.exports = CacheHandler
 // for the tests (tests/cacheHandler.test.mjs)
-module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES, recordSeason }
+module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES, recordSeason, MAX_ENTRIES, MAX_BYTES, sizeOf }

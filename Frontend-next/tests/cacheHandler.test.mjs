@@ -142,3 +142,42 @@ describe('what drops it', () => {
     expect(await h.get(key('/en/product/a'))).toBeNull()
   })
 })
+
+describe('how much it holds (2026-12-03)', () => {
+  it('drops what is past its age on every store, not only when it is asked for again', async () => {
+    const h = new Handler({})
+    await h.set(key('/en/product/old'), page(), ctx)
+    clock += MAX_AGE_MS
+    await h.set(key('/en/product/new'), page(), ctx)
+    expect([...entries.keys()]).toEqual([key('/en/product/new')])
+  })
+
+  it('holds at most MAX_BYTES (150 MB): the oldest pages go first', async () => {
+    const { MAX_BYTES, sizeOf } = Handler.__test
+    expect(MAX_BYTES).toBe(150 * 1024 * 1024)
+    const h = new Handler({})
+    const html = 'x'.repeat(20 * 1024 * 1024) // one string, counted for every page that names it
+    for (let i = 1; i <= 8; i++) await h.set(key(`/en/product/p${i}`), page({ html }), ctx)
+    expect(sizeOf(page({ html }))).toBeGreaterThan(20 * 1024 * 1024)
+    // 8 x 20 MB is over 150 MB: the first one stored went, the last seven stay
+    expect([...entries.keys()]).toEqual([2, 3, 4, 5, 6, 7, 8].map((i) => key(`/en/product/p${i}`)))
+    expect(await h.get(key('/en/product/p1'))).toBeNull()
+    expect((await h.get(key('/en/product/p8')))?.value?.html.length).toBe(html.length)
+  })
+
+  it('counts the HTML in UTF-8 and the RSC data and segments in bytes', () => {
+    const { sizeOf } = Handler.__test
+    const base = sizeOf({ kind: 'APP_PAGE' })
+    expect(sizeOf({ kind: 'APP_PAGE', html: 'ساعة' }) - base).toBe(8)
+    expect(sizeOf({ kind: 'APP_PAGE', rscData: Buffer.alloc(100), segmentData: new Map([['/a', Buffer.alloc(50)]]) }) - base).toBe(150)
+    expect(sizeOf({ kind: 'APP_ROUTE', body: Buffer.alloc(10) }) - base).toBe(10)
+  })
+
+  it('still holds at most MAX_ENTRIES pages', async () => {
+    const { MAX_ENTRIES } = Handler.__test
+    const h = new Handler({})
+    for (let i = 0; i < MAX_ENTRIES + 5; i++) await h.set(key(`/en/product/c${i}`), page(), ctx)
+    expect(entries.size).toBe(MAX_ENTRIES)
+    expect(entries.has(key('/en/product/c0'))).toBe(false)
+  })
+})

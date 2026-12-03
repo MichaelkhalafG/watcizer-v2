@@ -35,7 +35,9 @@ function linkSources(): array
 it('sends every link and every router navigation through the language-keeping wrappers', function () {
     $direct = [];
     foreach (linkSources() as $rel => $src) {
-        if ($rel !== 'src/Components/LocaleLink.jsx' && preg_match("/from 'next\\/link'/", $src)) {
+        // SiteFooter.jsx (2026-11-19) is a SERVER component: it cannot use LocaleLink's store, and moves every link into
+        // the page's language itself (localizeHref with the request's language) - allowed by name (2026-12-03).
+        if (! in_array($rel, ['src/Components/LocaleLink.jsx', 'src/Components/Footer/SiteFooter.jsx'], true) && preg_match("/from 'next\\/link'/", $src)) {
             $direct[] = "{$rel}: imports next/link (use @/src/Components/LocaleLink)";
         }
         // The language switch is the one place allowed to cross languages; the wrapper wraps the original.
