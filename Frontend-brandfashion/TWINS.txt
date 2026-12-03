@@ -583,3 +583,5 @@ tests/policyDate.test.mjs
 # 2026-12-03 (the DB refusals and the memory, Michael's item 1): NEW twins src/lib/cachedPages.js (the pages cache-handler.js keeps, in the shopper's address) and tests/cachedPages.test.mjs. Changed on both sides identically, still twins: LocaleLink.jsx (a link to a kept page prefetches on intent only: hover, touch, focus), SiteFooter.jsx (the logo's prefetch off), cache-handler.js (150 MB as well as 2000 pages; what is past its age goes on every store), tests/cacheHandler.test.mjs.
 src/lib/cachedPages.js
 tests/cachedPages.test.mjs
+# 2026-12-03 (the shops' memory, the cause): tests/serverQueryClient.test.mjs is NEW and a twin; app/providers.jsx changed on both sides identically (gcTime Infinity on the server: a finite one set a ten-minute timer per query that kept each render in memory).
+tests/serverQueryClient.test.mjs

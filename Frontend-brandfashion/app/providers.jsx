@@ -43,14 +43,18 @@ function HtmlDirSync() {
 export default function Providers({ language = 'en', season = null, layer = null, children }) {
   // One QueryClient, created lazily and held in state so it is stable across
   // re-renders (and, on the server, unique per request). Defaults mirror the Vite
-  // app's main.jsx: 5-min staleTime, 10-min gcTime.
+  // app's main.jsx: 5-min staleTime, 10-min gcTime - IN THE BROWSER.
+  // ON THE SERVER gcTime is Infinity, React Query's own server default (2026-12-03): a finite gcTime makes every query
+  // set a timer, and on the server that timer kept the whole render (its data and, on a kept page, its RSC buffers:
+  // about 1.3 MB a page view) alive for the ten minutes - the shops' memory growth, found in a heap snapshot
+  // (checkpoints/2026-12-03_extend/mem). With Infinity no timer is set and a render is freed when it ends.
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
             staleTime: 5 * 60 * 1000,
-            gcTime: 10 * 60 * 1000,
+            gcTime: typeof window === 'undefined' ? Infinity : 10 * 60 * 1000,
           },
         },
       }),
