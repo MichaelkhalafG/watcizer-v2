@@ -312,8 +312,10 @@ function Nav() {
             onError={(e) => {
               e.target.onerror = null
               e.target.style.display = 'none'
-              e.target.parentElement.innerHTML =
-                '<span class="wz-brand-logo-initials">' + initials + '</span>'
+              const fallback = document.createElement('span')
+              fallback.className = 'wz-brand-logo-initials'
+              fallback.textContent = initials
+              e.target.parentElement.appendChild(fallback)
             }}
           />
         ) : (
