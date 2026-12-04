@@ -33,6 +33,12 @@ use Illuminate\Support\Facades\DB;
  *   --apply    again: nothing to change.
  *   --undo     every backed-up row back to its text - only where it still holds what this step wrote (a text the team
  *              changed since is left as the team set it, and listed). The backup is dropped once all are back.
+ *
+ * A SECOND LIST, ITS OWN RUN (2026-12-04): `--run=<name> --data=<file>` applies another reviewed list with the same
+ * engine and its OWN two backup tables (bk_product_names_<name>, bk_product_search_<name>), so its undo puts back
+ * that list's rows and nothing of the 28 Nov one. First use: Brand Fashion's Arabic titles that are only a number
+ * (run `artitles20261204`), which ships NO data file: the file is the rows Michael approved, given at apply time.
+ * Without --run everything is as it was (the 28 Nov list and tables).
  */
 final class CatalogFixNamesCommand extends Command
 {
@@ -43,33 +49,39 @@ final class CatalogFixNamesCommand extends Command
     public const DATA = 'seeders/content/catalog/product_names_20261128.json';
 
     protected $signature = 'catalog:fix-names {--apply : write (default: a dry run)} {--undo : put every backed-up row back}'
-        .' {--data= : another data file (a test), instead of the release one}';
+        .' {--data= : another data file (a test, or a named run\'s approved rows), instead of the release one}'
+        .' {--run= : a named run with its own backup tables (letters and digits); needs --data unless --undo}';
+
+    /** the two backup tables of THIS run (the 28 Nov ones unless --run names another) */
+    private string $backup = self::BACKUP;
+
+    private string $backupSearch = self::BACKUP_SEARCH;
 
     protected $description = 'M6: supplier junk out of the listed product names (keyed by wa_code and the exact text); dry run unless --apply';
 
     /** The backup table's CREATE, public so a test can make it on another connection first (Tests\Support\SideDdl). */
-    public static function backupDdl(): string
+    public static function backupDdl(string $table = self::BACKUP): string
     {
-        return 'CREATE TABLE IF NOT EXISTS '.self::BACKUP.' (row_key VARCHAR(160) NOT NULL PRIMARY KEY, product_id BIGINT UNSIGNED NOT NULL,'
+        return 'CREATE TABLE IF NOT EXISTS '.$table.' (row_key VARCHAR(160) NOT NULL PRIMARY KEY, product_id BIGINT UNSIGNED NOT NULL,'
             .' field VARCHAR(16) NOT NULL, locale CHAR(2) NULL, before_value VARCHAR(255) NULL, written_value VARCHAR(255) NULL,'
             .' backed_up_at TIMESTAMP NULL) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin';
     }
 
     /** The search rows' backup table (catalog_product_search as it was, per product touched). */
-    public static function searchBackupDdl(): string
+    public static function searchBackupDdl(string $table = self::BACKUP_SEARCH): string
     {
-        return 'CREATE TABLE IF NOT EXISTS '.self::BACKUP_SEARCH.' (product_id BIGINT UNSIGNED NOT NULL, locale CHAR(2) NOT NULL, body TEXT NOT NULL,'
+        return 'CREATE TABLE IF NOT EXISTS '.$table.' (product_id BIGINT UNSIGNED NOT NULL, locale CHAR(2) NOT NULL, body TEXT NOT NULL,'
             .' PRIMARY KEY (product_id, locale)) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin';
     }
 
     /** a product's search rows into the backup, once (the first apply's copy is the one kept) */
-    private static function backupSearch(int $productId): void
+    private function keepSearch(int $productId): void
     {
-        if (DB::table(self::BACKUP_SEARCH)->where('product_id', $productId)->exists()) {
+        if (DB::table($this->backupSearch)->where('product_id', $productId)->exists()) {
             return;
         }
         foreach (DB::table('catalog_product_search')->where('product_id', $productId)->get(['locale', 'body']) as $r) {
-            DB::table(self::BACKUP_SEARCH)->insertOrIgnore(['product_id' => $productId, 'locale' => Row::str(Row::cast($r), 'locale'), 'body' => Row::str(Row::cast($r), 'body')]);
+            DB::table($this->backupSearch)->insertOrIgnore(['product_id' => $productId, 'locale' => Row::str(Row::cast($r), 'locale'), 'body' => Row::str(Row::cast($r), 'body')]);
         }
     }
 
@@ -130,11 +142,29 @@ final class CatalogFixNamesCommand extends Command
 
     public function handle(ProductIndexer $indexer, ProductWriter $writer): int
     {
+        $run = $this->option('run');
+        $data = $this->option('data');
+        // one command object can serve two calls of one process: every call starts from the 28 Nov tables
+        $this->backup = self::BACKUP;
+        $this->backupSearch = self::BACKUP_SEARCH;
+        if (is_string($run) && $run !== '') {
+            if (preg_match('/^[a-z0-9]{1,24}$/', $run) !== 1) {
+                $this->error('--run takes lower-case letters and digits only (at most 24).');
+
+                return self::INVALID;
+            }
+            if (! (bool) $this->option('undo') && (! is_string($data) || $data === '' || ! is_file($data))) {
+                $this->error('--run needs --data=<the approved rows file>, and the file must exist.');
+
+                return self::INVALID;
+            }
+            $this->backup = 'bk_product_names_'.$run;
+            $this->backupSearch = 'bk_product_search_'.$run;
+        }
         if ((bool) $this->option('undo')) {
             return $this->undo($indexer, $writer);
         }
         $apply = (bool) $this->option('apply');
-        $data = $this->option('data');
         $rows = self::rows(is_string($data) && $data !== '' ? $data : null);
         $ids = DB::table('catalog_products')->whereIn('wa_code', array_values(array_unique(array_column($rows, 'wa_code'))))->pluck('id', 'wa_code');
         $todo = [];
@@ -174,19 +204,19 @@ final class CatalogFixNamesCommand extends Command
 
             return self::SUCCESS;
         }
-        if (! DB::getSchemaBuilder()->hasTable(self::BACKUP)) {
-            DB::statement(self::backupDdl());
+        if (! DB::getSchemaBuilder()->hasTable($this->backup)) {
+            DB::statement(self::backupDdl($this->backup));
         }
-        if (! DB::getSchemaBuilder()->hasTable(self::BACKUP_SEARCH)) {
-            DB::statement(self::searchBackupDdl());
+        if (! DB::getSchemaBuilder()->hasTable($this->backupSearch)) {
+            DB::statement(self::searchBackupDdl($this->backupSearch));
         }
         $written = 0;
         $moved = 0;
         $products = [];
         foreach ($todo as $t) {
             $ok = DB::transaction(function () use ($t): bool {
-                self::backupSearch($t['product_id']);
-                DB::table(self::BACKUP)->insertOrIgnore([
+                $this->keepSearch($t['product_id']);
+                DB::table($this->backup)->insertOrIgnore([
                     'row_key' => self::rowKey($t['wa_code'], $t['field'], $t['locale']), 'product_id' => $t['product_id'], 'field' => $t['field'],
                     'locale' => $t['locale'], 'before_value' => $t['from'], 'written_value' => $t['to'], 'backed_up_at' => now(),
                 ]);
@@ -214,7 +244,7 @@ final class CatalogFixNamesCommand extends Command
 
     private function undo(ProductIndexer $indexer, ProductWriter $writer): int
     {
-        if (! DB::getSchemaBuilder()->hasTable(self::BACKUP)) {
+        if (! DB::getSchemaBuilder()->hasTable($this->backup)) {
             $this->line('NOTHING TO UNDO: no backup table.');
 
             return self::SUCCESS;
@@ -222,7 +252,7 @@ final class CatalogFixNamesCommand extends Command
         $restored = 0;
         $kept = [];
         $products = [];
-        foreach (DB::table(self::BACKUP)->orderBy('row_key')->get() as $raw) {
+        foreach (DB::table($this->backup)->orderBy('row_key')->get() as $raw) {
             $b = Row::cast($raw);
             $pid = Row::int($b, 'product_id');
             $field = Row::str($b, 'field');
@@ -244,17 +274,17 @@ final class CatalogFixNamesCommand extends Command
         }
         // the search rows: as they were, for a product whose names are all back; a product with a name the team changed
         // since is re-indexed from its names as they are now
-        $hasSearch = DB::getSchemaBuilder()->hasTable(self::BACKUP_SEARCH);
+        $hasSearch = DB::getSchemaBuilder()->hasTable($this->backupSearch);
         $keptProducts = [];
         foreach ($kept as $k) {
-            $keptProducts[Coerce::int(DB::table(self::BACKUP)->where('row_key', $k)->value('product_id'))] = true;
+            $keptProducts[Coerce::int(DB::table($this->backup)->where('row_key', $k)->value('product_id'))] = true;
         }
-        $backedUp = $hasSearch ? array_map(fn (mixed $v): int => Coerce::int($v), DB::table(self::BACKUP_SEARCH)->distinct()->pluck('product_id')->all()) : [];
+        $backedUp = $hasSearch ? array_map(fn (mixed $v): int => Coerce::int($v), DB::table($this->backupSearch)->distinct()->pluck('product_id')->all()) : [];
         foreach (array_unique([...array_keys($products), ...$backedUp]) as $pid) {
             if ($hasSearch && ! isset($keptProducts[$pid]) && in_array($pid, $backedUp, true)) {
                 DB::transaction(function () use ($pid): void {
                     DB::table('catalog_product_search')->where('product_id', $pid)->delete();
-                    foreach (DB::table(self::BACKUP_SEARCH)->where('product_id', $pid)->get(['locale', 'body']) as $r) {
+                    foreach (DB::table($this->backupSearch)->where('product_id', $pid)->get(['locale', 'body']) as $r) {
                         DB::table('catalog_product_search')->insert(['product_id' => $pid, 'locale' => Row::str(Row::cast($r), 'locale'), 'body' => Row::str(Row::cast($r), 'body')]);
                     }
                 });
@@ -264,14 +294,14 @@ final class CatalogFixNamesCommand extends Command
             $writer->flush($pid);
         }
         if ($kept === []) {
-            DB::table(self::BACKUP)->delete();
+            DB::table($this->backup)->delete();
             if ($hasSearch) {
-                DB::table(self::BACKUP_SEARCH)->delete();
+                DB::table($this->backupSearch)->delete();
             }
             // a DROP commits an open transaction (MariaDB): inside one (a test) the emptied tables stay
             if (DB::transactionLevel() === 0) {
-                DB::statement('DROP TABLE IF EXISTS '.self::BACKUP);
-                DB::statement('DROP TABLE IF EXISTS '.self::BACKUP_SEARCH);
+                DB::statement('DROP TABLE IF EXISTS '.$this->backup);
+                DB::statement('DROP TABLE IF EXISTS '.$this->backupSearch);
             }
             $this->line("UNDONE: {$restored} name(s) back to the text they had; the backup is dropped.");
 

@@ -170,3 +170,39 @@ it('imports a batch: what passes is scheduled one a day from the start date, nev
     array_map('unlink', glob($dir.'/*') ?: []);
     rmdir($dir);
 });
+
+it('blog:import --new-only refuses a batch with an article the shop has, and --undo takes out only what is not published', function () {
+    $dir = sys_get_temp_dir().'/blog-import-'.bin2hex(random_bytes(3));
+    mkdir($dir);
+    foreach (['one' => 'undo-batch-one', 'two' => 'undo-batch-two'] as $key => $slug) {
+        file_put_contents($dir.'/'.$key.'.en.md', "---\nslug: {$slug}\ntitle: {$slug}\nmeta_description: x\ncluster: {$key}\n---\n## Too short\nA few words.\n");
+        file_put_contents($dir.'/'.$key.'.ar.md', "---\nslug: {$slug} ar\ntitle: {$slug} ar\n---\n## x\ny.\n");
+    }
+    $count = fn (): int => DB::table('core_blogs')->whereIn('slug', ['undo-batch-one', 'undo-batch-two'])->count();
+
+    // the undo of a batch that was never applied: nothing to do
+    Artisan::call('blog:import', ['shop' => 'watchizer', 'folder' => $dir, '--undo' => true, '--apply' => true]);
+    expect(Artisan::output())->toContain('UNDONE: 0 article(s) deleted, 2 not in core');
+
+    expect(Artisan::call('blog:import', ['shop' => 'watchizer', 'folder' => $dir, '--start' => '2027-01-10', '--new-only' => true, '--apply' => true]))->toBe(0)
+        ->and($count())->toBe(2);
+    // again with --new-only: both are there now, so nothing is checked or written
+    expect(Artisan::call('blog:import', ['shop' => 'watchizer', 'folder' => $dir, '--start' => '2027-01-10', '--new-only' => true, '--apply' => true]))->toBe(1);
+    expect(Artisan::output())->toContain('--new-only: already in core')->toContain('undo-batch-one');
+
+    // one of them gets published meanwhile
+    DB::table('core_blogs')->where('slug', 'undo-batch-two')->update(['status' => 'published', 'published_at' => now()]);
+    $translations = fn (): int => DB::table('core_blog_translations')->whereIn('blog_id', DB::table('core_blogs')->whereIn('slug', ['undo-batch-one', 'undo-batch-two'])->pluck('id'))->count();
+
+    Artisan::call('blog:import', ['shop' => 'watchizer', 'folder' => $dir, '--undo' => true]);
+    expect(Artisan::output())->toContain('DRY RUN: 1 article(s) would be deleted, 0 not in core, 1 published and left alone');
+    expect($count())->toBe(2)->and($translations())->toBe(4);
+
+    Artisan::call('blog:import', ['shop' => 'watchizer', 'folder' => $dir, '--undo' => true, '--apply' => true]);
+    expect(Artisan::output())->toContain('UNDONE: 1 article(s) deleted, 0 not in core, 1 published and left alone');
+    expect(DB::table('core_blogs')->where('slug', 'undo-batch-one')->exists())->toBeFalse()
+        ->and(DB::table('core_blogs')->where('slug', 'undo-batch-two')->exists())->toBeTrue()
+        ->and($translations())->toBe(2);
+    array_map('unlink', glob($dir.'/*') ?: []);
+    rmdir($dir);
+});

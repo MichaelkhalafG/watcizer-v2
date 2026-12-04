@@ -40,10 +40,16 @@ use Illuminate\Support\Facades\DB;
  *
  * Safe to re-run: an article already in core by its slug is updated and re-checked while it is not published yet, and
  * left alone once published. DRY RUN by default: `--apply` writes.
+ *
+ * FOR A REVIEWED BATCH (2026-12-04, the Christmas articles: applied only after Michael approves each pair):
+ *   --new-only   stop before anything is checked or written when the shop already has an article under one of the
+ *                folder's addresses: the batch is then made of NEW articles only, which is what makes its undo exact.
+ *   --undo       take the folder's articles OUT again: each one that is not published yet is deleted with its two
+ *                texts (a dry run without --apply). A published one is left alone and listed. Needs no --start.
  */
 final class BlogImportCommand extends Command
 {
-    protected $signature = 'blog:import {shop : the storefront code} {folder : the batch folder} {--start= : the first publication day, Cairo date YYYY-MM-DD (the go-live date)} {--time=10:00 : the publication time, Cairo} {--apply}';
+    protected $signature = 'blog:import {shop : the storefront code} {folder : the batch folder} {--start= : the first publication day, Cairo date YYYY-MM-DD (the go-live date)} {--time=10:00 : the publication time, Cairo} {--apply} {--new-only : stop if the shop already has one of these articles} {--undo : delete the articles of this folder that are not published yet}';
 
     protected $description = 'Load a batch of EN + AR articles, run the quality gate, and schedule what passes (one per day)';
 
@@ -56,6 +62,23 @@ final class BlogImportCommand extends Command
             $this->error('No such shop, or no such folder: '.$folder);
 
             return self::FAILURE;
+        }
+        if ((bool) $this->option('undo')) {
+            return $this->undo($sf, self::pairs($folder), (bool) $this->option('apply'));
+        }
+        if ((bool) $this->option('new-only')) {
+            $there = [];
+            foreach (self::pairs($folder) as $key => $pair) {
+                $slug = (($pair['en']['meta']['slug'] ?? '') ?: $key);
+                if (DB::table('core_blogs')->where('slug', $slug)->exists()) {      // the address is unique across shops
+                    $there[] = $slug;
+                }
+            }
+            if ($there !== []) {
+                $this->error('--new-only: already in core, nothing was checked or written: '.implode(', ', $there));
+
+                return self::FAILURE;
+            }
         }
         $start = Coerce::str($this->option('start'));
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) !== 1) {
@@ -185,6 +208,49 @@ final class BlogImportCommand extends Command
             $this->warn('More than the allowed share of this batch was held: publishing is PAUSED for this shop (BlogSafety).');
         }
         $this->info('written.');
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * The folder's articles out again: the ones not published yet, each with its two texts.
+     *
+     * @param  array<string, array<string, array{meta: array<string, string>, body: string}>>  $pairs
+     */
+    private function undo(int $sf, array $pairs, bool $apply): int
+    {
+        $gone = 0;
+        $absent = 0;
+        $left = [];
+        foreach ($pairs as $key => $pair) {
+            $slug = (($pair['en']['meta']['slug'] ?? '') ?: $key);
+            $found = DB::table('core_blogs')->where('storefront_id', $sf)->where('slug', $slug)->first(['id', 'status', 'published_at']);
+            if ($found === null) {
+                $absent++;
+
+                continue;
+            }
+            $row = Row::cast($found);
+            if (Row::nstr($row, 'published_at') !== null || Row::str($row, 'status') === 'published') {
+                $left[] = $slug;
+
+                continue;
+            }
+            $this->line(($apply ? '  deleted  ' : '  would delete  ').$slug.' ('.Row::str($row, 'status').')');
+            $gone++;
+            if ($apply) {
+                $id = Row::int($row, 'id');
+                DB::transaction(function () use ($id): void {
+                    DB::table('core_blog_translations')->where('blog_id', $id)->delete();
+                    DB::table('core_blogs')->where('id', $id)->whereNull('published_at')->delete();
+                });
+            }
+        }
+        foreach ($left as $slug) {
+            $this->warn("  {$slug}: PUBLISHED - left alone (unpublish it on the dashboard if it must go)");
+        }
+        $this->info(sprintf('%s: %d article(s) %s, %d not in core, %d published and left alone.', $apply ? 'UNDONE' : 'DRY RUN', $gone,
+            $apply ? 'deleted' : 'would be deleted', $absent, count($left)));
 
         return self::SUCCESS;
     }

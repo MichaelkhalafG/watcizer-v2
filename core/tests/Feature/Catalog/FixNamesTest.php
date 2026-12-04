@@ -135,3 +135,48 @@ it('keeps a name the team changed after the apply, on the undo, and keeps the ba
         ->and(T::str(DB::table('catalog_product_translations')->where('product_id', $b)->where('locale', 'en')->value('title')))->toBe('The team wrote this')
         ->and(DB::table(CatalogFixNamesCommand::BACKUP)->count())->toBe(2);
 });
+
+it('a NAMED RUN keeps its own backup: four passes, and its undo puts back its rows and nothing of the 28 Nov list', function () {
+    SideDdl::run(CatalogFixNamesCommand::backupDdl('bk_product_names_testrun1'));
+    SideDdl::run(CatalogFixNamesCommand::searchBackupDdl('bk_product_search_testrun1'));
+    DB::table('bk_product_names_testrun1')->delete();
+    DB::table('bk_product_search_testrun1')->delete();
+    [$a, $wa, $b, $wb] = fnProducts();
+    DB::table('catalog_product_translations')->updateOrInsert(['product_id' => $a, 'locale' => 'ar'], ['title' => '10']);
+    DB::table('catalog_products')->where('id', $b)->update(['sku' => 'Y3H168 YFH1E [4.1]']);
+
+    // the 28 Nov list, applied the old way: its backup holds one row
+    $old = fnData([['wa_code' => $wb, 'field' => 'sku', 'locale' => null, 'from' => 'Y3H168 YFH1E [4.1]', 'to' => 'Y3H168 YFH1E']]);
+    Artisan::call('catalog:fix-names', ['--apply' => true, '--data' => $old]);
+    expect(DB::table(CatalogFixNamesCommand::BACKUP)->count())->toBe(1);
+    $before = fnState($a, $b);
+
+    // a run needs its file, and a plain name
+    expect(Artisan::call('catalog:fix-names', ['--run' => 'testrun1']))->toBe(2)
+        ->and(Artisan::call('catalog:fix-names', ['--run' => 'Bad-Name', '--data' => $old]))->toBe(2);
+
+    $file = storage_path('framework/testing-fix-names-run-'.getmypid().'.json');
+    file_put_contents($file, (string) json_encode(['rows' => [
+        ['wa_code' => $wa, 'field' => 'title', 'locale' => 'ar', 'from' => '10', 'to' => 'ساعة هوغو بوس للرجال 1513852'],
+    ]], JSON_UNESCAPED_UNICODE));
+
+    Artisan::call('catalog:fix-names', ['--run' => 'testrun1', '--data' => $file]);
+    expect(Artisan::output())->toContain('DRY RUN: 1 listed: 1 to fix');
+    expect(fnState($a, $b))->toBe($before);
+
+    Artisan::call('catalog:fix-names', ['--run' => 'testrun1', '--data' => $file, '--apply' => true]);
+    expect(Artisan::output())->toContain('APPLIED: 1 name(s) fixed on 1 product(s)');
+    expect(T::str(DB::table('catalog_product_translations')->where('product_id', $a)->where('locale', 'ar')->value('title')))->toBe('ساعة هوغو بوس للرجال 1513852')
+        ->and(DB::table('bk_product_names_testrun1')->count())->toBe(1)
+        ->and(DB::table(CatalogFixNamesCommand::BACKUP)->count())->toBe(1);   // the other list's backup is not touched
+
+    Artisan::call('catalog:fix-names', ['--run' => 'testrun1', '--data' => $file, '--apply' => true]);
+    expect(Artisan::output())->toContain('NOTHING TO DO: 1 listed: 0 to fix, 1 already fixed');
+
+    Artisan::call('catalog:fix-names', ['--run' => 'testrun1', '--undo' => true]);
+    expect(Artisan::output())->toContain('UNDONE: 1 name(s) back to the text they had');
+    expect(fnState($a, $b))->toBe($before)                                     // the Arabic title is "10" again
+        ->and(T::str(DB::table('catalog_products')->where('id', $b)->value('sku')))->toBe('Y3H168 YFH1E')   // the 28 Nov fix stands
+        ->and(DB::table(CatalogFixNamesCommand::BACKUP)->count())->toBe(1);
+    unlink($file);
+});
