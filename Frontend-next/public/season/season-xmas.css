@@ -1065,6 +1065,29 @@
 [data-season="xmas"] [dir='rtl'].wz-gp .wz-gp__art > .ssn-art--wreath {
   transform: translate(-50%, -50%) scaleX(-1);
 }
+/* THE WATCH IS ABOUT 30 % SMALLER WHILE THE SEASON IS ON (2026-12-05, Michael), so the wreath shows whole around it.
+   The poster and the 3D canvas are scaled together about the box's centre, where the watch sits and the wreath is
+   centred: the swap from one to the other stays invisible, the pointer still turns the model. The shop's own banner
+   files are untouched; with the season off the watch is its full size. */
+[data-season="xmas"] .wz-gp__poster,
+[data-season="xmas"] .wz-gp__canvas {
+  transform: scale(0.7);
+}
+/* THE SCENE IS NEVER CUT (2026-12-05): it keeps the design's shape across the banner's whole top (1440 x 330), so on
+   a wide and short window (1920 x 800, 2560 x 1080) it used to be taller than the banner and its lowest ornaments were
+   clipped. Above the tablet's width the banner is now at least as tall as the scene, up to its own 600 px. */
+@media (min-width: 1025px) {
+  [data-season="xmas"] .wz-gp {
+    min-height: max(400px, min(22.917vw, 600px));
+  }
+}
+/* past 2618 px the scene would outgrow the banner's 600 px: it stops growing there and stays over the watch */
+@media (min-width: 2619px) {
+  [data-season="xmas"] .ssn-art--scene {
+    inset-inline-start: calc((100% - 2618px) * 0.64);
+    inline-size: 2618px;
+  }
+}
 [data-season="xmas"] .wz-gp .ssn-eyebrow--gp {
   margin-block-end: 6px;
 }
