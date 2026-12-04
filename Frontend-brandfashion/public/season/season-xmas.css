@@ -133,6 +133,17 @@
   gap: 6px;
   color: var(--ssn-cream);
 }
+/* the season adds one item to the menu row: on a small laptop (1024-1199) the row closes up so that the item fits
+   (2026-12-05: at 1024 it stuck out of the page by 19 px in English and 88 px in Arabic, and the page scrolled sideways) */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  [data-season="xmas"] .nav-ul {
+    gap: 0;
+  }
+  [data-season="xmas"] .nav-link-item {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
 
 /* the Hot deals pill: cream, a dashed red border, a red flame circle; lit: a gold border and a red switch */
 [data-season="xmas"] .pm-nav .pm-switch,
@@ -917,14 +928,19 @@
 [data-season="xmas"] .ssn-bn > .ssn-art--banner-m {
   display: none;
 }
+/* THE WORDS, THE BUTTON AND THE STAMP SIT FULLY INSIDE THE BANNER (2026-12-05, Michael: the approved render let the
+   striped edge cut the button and the stamp; not kept). The column is centred between the top and the striped edge,
+   with a slightly smaller headline (68, was 78) and stamp (88, was 96), so three headline lines and two lines of text
+   fit above the stripe in both languages. */
 [data-season="xmas"] .ssn-bn__copy {
   position: absolute;
   inset-inline-start: 72px;
-  inset-block-start: 52px;
+  inset-block: 30px 26px;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: center;
+  gap: 10px;
   inline-size: 490px;
 }
 [data-season="xmas"] .ssn-bn__shop {
@@ -955,7 +971,7 @@
 }
 [data-season="xmas"] .ssn-bn__title {
   margin: 0;
-  font-size: 78px;
+  font-size: 68px;
   font-weight: 700;
   line-height: 0.98;
   letter-spacing: -1px;
@@ -1001,8 +1017,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  inline-size: 96px;
-  block-size: 96px;
+  inline-size: 88px;
+  block-size: 88px;
   box-sizing: border-box;
   border: 2px dashed var(--ssn-red-text);
   border-radius: 50%;
@@ -1015,7 +1031,7 @@
 }
 [data-season="xmas"] .ssn-bn__stamp strong {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 30px;
+  font-size: 28px;
 }
 /* the four gift picks hanging as tags, each on its string */
 [data-season="xmas"] .ssn-bn__tags {
@@ -1135,11 +1151,125 @@
   [data-season="xmas"] .ssn-bn__tag--4 { inset-inline-start: 84.5%; }
   [data-season="xmas"] .ssn-bn__chips { inset-inline-start: 46%; }
 }
+/* 1181-1400: the copy ends before the first gift (44% of the banner), and the headline shrinks with the width so that
+   "The Gift Shop" stays on one line beside it (2026-12-05: at 1280 the headline and the text ran under the gift) */
+@media (min-width: 1181px) and (max-width: 1400px) {
+  [data-season="xmas"] .ssn-bn__copy { inline-size: min(490px, calc(44% - 96px)); }
+  [data-season="xmas"] .ssn-bn__title { font-size: clamp(54px, calc(6.2vw - 17px), 68px); }
+}
+/* 1001-1180: three gifts, spread over the art side; the headline on three lines, as the design draws it */
 @media (max-width: 1180px) {
-  [data-season="xmas"] .ssn-bn__copy { inset-inline-start: 40px; inline-size: 420px; }
-  [data-season="xmas"] .ssn-bn__title { font-size: 64px; }
+  [data-season="xmas"] .ssn-bn__copy { inset-inline-start: 40px; inline-size: calc(45% - 76px); }
+  [data-season="xmas"] .ssn-bn__title { font-size: 56px; }
+  [data-season="xmas"] .ssn-bn__sub { font-size: 16px; }
+  [data-season="xmas"] .ssn-bn__tag--1 { inset-inline-start: 45%; }
+  [data-season="xmas"] .ssn-bn__tag--2 { inset-inline-start: 62.5%; }
+  [data-season="xmas"] .ssn-bn__tag--3 { inset-inline-start: 80%; }
   [data-season="xmas"] .ssn-bn__tag--4 { display: none; }
   [data-season="xmas"] .ssn-bn__chips { display: none; }
+}
+/* 769-1000 (a tablet): two gifts, the copy on its half, no second paragraph */
+@media (max-width: 1000px) {
+  [data-season="xmas"] .ssn-bn__copy { inline-size: calc(50% - 76px); }
+  [data-season="xmas"] .ssn-bn__sub { display: none; }
+  [data-season="xmas"] .ssn-bn__tag--1 { inset-inline-start: 50%; }
+  [data-season="xmas"] .ssn-bn__tag--2 { inset-inline-start: 74%; }
+  [data-season="xmas"] .ssn-bn__tag--3 { display: none; }
+}
+/* WIDE SCREENS (2026-12-05): THE COMPOSITION SCALES WITH THE BANNER. Above 1400 px the tags and chips used to stay at
+   the design's pixels while the banner grew: an empty band of (width - 1440) px at 1680, 1920 and 2560, and a garland
+   that covered part of the top. Now the banner keeps the design's shape (1384 x 483) and everything in it is measured
+   in --u, the banner's width / 1384 (1 at the design's width, at most 1.85: a 2560 px screen), so the drawing spans the
+   whole top edge, the hanging gifts fill the art side and the chips stay with the button's row, at every width.
+   Past 2560 the sizes stop growing and the tags keep spreading with the width. A browser without container units keeps
+   the rules above (the design's pixels). */
+@supports (container-type: inline-size) {
+  @media (min-width: 1401px) {
+    [data-season="xmas"] .ssn-bn {
+      container-type: inline-size;
+      block-size: auto;
+      aspect-ratio: 1384 / 483;
+      max-block-size: 894px;
+      --u: clamp(1px, 0.072254cqi, 1.85px);
+    }
+    [data-season="xmas"] .ssn-bn__copy {
+      inset-inline-start: calc(72 * var(--u));
+      inset-block: calc(30 * var(--u)) calc(26 * var(--u));
+      gap: calc(10 * var(--u));
+      inline-size: calc(490 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__shop {
+      font-size: calc(13 * var(--u));
+      letter-spacing: calc(6 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn .ssn-bn__eyebrow {
+      font-size: calc(14 * var(--u));
+      letter-spacing: calc(3 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__title {
+      font-size: calc(68 * var(--u));
+      letter-spacing: calc(-1 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn:lang(ar) .ssn-bn__eyebrow,
+    [data-season="xmas"] .ssn-bn:lang(ar) .ssn-bn__title {
+      letter-spacing: 0;
+    }
+    [data-season="xmas"] .ssn-bn__sub {
+      font-size: calc(17 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__actions {
+      gap: calc(20 * var(--u));
+      margin-block-start: calc(4 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__cta {
+      gap: calc(10 * var(--u));
+      block-size: calc(48 * var(--u));
+      padding: 0 calc(28 * var(--u));
+      border-radius: calc(24 * var(--u));
+      font-size: calc(16 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__stamp {
+      inline-size: calc(88 * var(--u));
+      block-size: calc(88 * var(--u));
+      font-size: calc(11 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__stamp strong {
+      font-size: calc(28 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__tag,
+    [data-season="xmas"] .ssn-bn__tag picture {
+      inline-size: calc(170 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__tag picture {
+      padding-block-start: calc(24 * var(--u));
+      border-radius: calc(12 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__tag img {
+      inline-size: calc(170 * var(--u));
+      block-size: calc(180 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__bow {
+      inset-block-start: calc(var(--ssn-string) - calc(12 * var(--u)));
+      inline-size: calc(44 * var(--u));
+      block-size: calc(26 * var(--u));
+      margin-inline-start: calc(-22 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__tag--1 { inset-inline-start: 44.22cqi; --ssn-string: calc(78 * var(--u)); }
+    [data-season="xmas"] .ssn-bn__tag--2 { inset-inline-start: 57.8cqi; --ssn-string: calc(150 * var(--u)); }
+    [data-season="xmas"] .ssn-bn__tag--3 { inset-inline-start: 71.39cqi; --ssn-string: calc(88 * var(--u)); }
+    [data-season="xmas"] .ssn-bn__tag--4 { inset-inline-start: 84.97cqi; --ssn-string: calc(168 * var(--u)); }
+    [data-season="xmas"] .ssn-bn__chips {
+      inset-inline-start: 46.24cqi;
+      inset-block-end: calc(34 * var(--u));
+      gap: calc(10 * var(--u));
+    }
+    [data-season="xmas"] .ssn-bn__chip {
+      block-size: calc(36 * var(--u));
+      padding: 0 calc(16 * var(--u));
+      border-radius: calc(18 * var(--u));
+      font-size: calc(13 * var(--u));
+    }
+  }
 }
 /* phones: the design's 358 x 190 card, reserved from the first paint: two tags, the headline, the button */
 @media (max-width: 768px) {
@@ -1163,7 +1293,8 @@
   }
   [data-season="xmas"] .ssn-bn__copy {
     inset-inline-start: 16px;
-    inset-block-start: 18px;
+    inset-block: 18px auto;
+    justify-content: flex-start;
     gap: 7px;
     inline-size: 176px;
   }

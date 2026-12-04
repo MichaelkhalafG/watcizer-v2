@@ -82,7 +82,8 @@
 .wz-act-identity {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; min-width: 44px; padding-inline: 8px; border: 0; background: none; border-radius: var(--wz-r-input); cursor: pointer; color: var(--hdr-fg);
 }
-.wz-act-name { display: none; font-size: 14px; }
+/* one line always: the Arabic "sign in" is two words and broke onto two lines at 1280 (5 Dec) */
+.wz-act-name { display: none; font-size: 14px; white-space: nowrap; }
 .wz-act-ring { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: var(--wz-page); color: var(--wz-ink); }
 .wz-act-ring img { width: 100%; height: 100%; object-fit: cover; }
 .wz-act-monogram { font-size: 12px; font-weight: 600; }
