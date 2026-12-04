@@ -45,6 +45,12 @@ overrides:
   # eslint-config-next → eslint-plugin-react-hooks@7 (and its zod-validation-error), which declare ^3.25 || ^4; no
   # storefront code imports zod and `pnpm why zod --prod` is empty, so it never parsed a visitor's input. Same major.
   zod: "^4.6.6"
+  # cross-spawn: two advisories of 2026-12 (Critical: command injection on Windows; High: argument injection on
+  # Windows) in >=7.0.0 <7.1.0, fixed in 7.1.0. Transitive only: @react-three/drei -> cross-env@7.0.3 -> cross-spawn
+  # (`pnpm why cross-spawn --prod`), which no storefront code runs, and production is Linux. The floor is so a fresh
+  # install on a Windows machine cannot resolve the vulnerable line. Same major. (dompurify itself was raised in
+  # package.json the same day: ^3.5.1, the fix of its two SAFE_FOR_TEMPLATES advisories.)
+  cross-spawn: "^7.1.0"
 
 patchedDependencies:
   '@react-three/fiber@9.6.1': patches/@react-three__fiber@9.6.1.patch
