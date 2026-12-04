@@ -92,6 +92,30 @@ interface StorefrontRow {
     no_arabic: number;
 }
 
+interface QuickWinRow {
+    query: string;
+    page: string;
+    clicks: number;
+    impressions: number;
+    position: number;
+}
+
+interface QuickWins {
+    connected: boolean;
+    shops: Array<{ id: number; name: string; at: string | null; from: string | null; to: string | null; rows: QuickWinRow[] }>;
+}
+
+/** The page's address without its host: the shop is named in the card's heading. */
+function pathOf(url: string): string {
+    try {
+        const parsed = new URL(url);
+
+        return decodeURI(parsed.pathname + parsed.search);
+    } catch {
+        return url;
+    }
+}
+
 interface Props {
     scope: Scope;
     sales: Sales;
@@ -102,6 +126,7 @@ interface Props {
     unseen: number;
     inventory: { out_of_stock: number; low_stock: number };
     storefronts: StorefrontRow[];
+    quick_wins: QuickWins;
 }
 
 /** Latin digits in this dashboard, whatever the UI language — the team reads them that way. */
@@ -244,6 +269,7 @@ export default function Home({
     unseen,
     inventory,
     storefronts,
+    quick_wins,
 }: Props) {
     const t = useT();
     const { auth } = usePage<SharedProps>().props;
@@ -525,6 +551,75 @@ export default function Home({
                     </CardContent>
                 </Card>
             </div>
+
+            {/* ── 4b. where is the cheapest search traffic? (2026-12-04) ───────────────────────────────── */}
+            <Card>
+                <CardHeader className="gap-1">
+                    <CardTitle>{t('home.quick_wins', 'فرص سريعة في البحث')}</CardTitle>
+                    <p className="text-xs text-muted-foreground">
+                        {t(
+                            'home.quick_wins_hint',
+                            'كلمات بحث يظهر فيها المتجر في المراكز من 8 إلى 20 على Google خلال آخر 28 يومًا. عنوان أوضح أو رابط داخلي للصفحة قد ينقلها إلى الصفحة الأولى.',
+                        )}
+                    </p>
+                </CardHeader>
+                <CardContent className="space-y-6 px-0">
+                    {quick_wins.shops.map((shop) => (
+                        <div key={shop.id} className="space-y-2">
+                            {quick_wins.shops.length > 1 ? <p className="px-6 text-sm font-semibold">{shop.name}</p> : null}
+                            {shop.rows.length === 0 ? (
+                                <p className="px-6 text-sm text-muted-foreground">
+                                    {!quick_wins.connected
+                                        ? t('home.quick_wins_off', 'Search Console غير موصول بعد، فلا توجد بيانات.')
+                                        : shop.at === null
+                                          ? t('home.quick_wins_waiting', 'لا توجد بيانات بعد. تُحدَّث القائمة مرة كل يوم.')
+                                          : t('home.quick_wins_none', 'لا توجد كلمات في المراكز من 8 إلى 20 الآن.')}
+                                </p>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>{t('home.quick_wins_query', 'كلمة البحث')}</TableHead>
+                                            <TableHead>{t('home.quick_wins_page', 'الصفحة')}</TableHead>
+                                            <TableHead>{t('home.quick_wins_impressions', 'مرات الظهور')}</TableHead>
+                                            <TableHead>{t('home.quick_wins_clicks', 'النقرات')}</TableHead>
+                                            <TableHead>{t('home.quick_wins_position', 'المركز')}</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {shop.rows.map((row) => (
+                                            <TableRow key={`${row.query}|${row.page}`}>
+                                                <TableCell>
+                                                    <span dir="auto" className="line-clamp-1">{row.query}</span>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <a href={row.page} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                                                        <Ltr className="line-clamp-1 max-w-[22rem]">{pathOf(row.page)}</Ltr>
+                                                    </a>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Num>{nf.format(row.impressions)}</Num>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Num>{nf.format(row.clicks)}</Num>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Num>{row.position.toFixed(1)}</Num>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                            {shop.rows.length > 0 && shop.from !== null && shop.to !== null ? (
+                                <p className="px-6 text-xs text-muted-foreground">
+                                    <Ltr>{`${shop.from} → ${shop.to}`}</Ltr>
+                                </p>
+                            ) : null}
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
 
             {/* ── 5. what is wrong with the shop? ─────────────────────────────────────────── */}
             <div className="grid gap-4 sm:grid-cols-2">

@@ -191,5 +191,8 @@ Schedule::command('reviews:request')->dailyAt('09:00')->withoutOverlapping();
 // search fall pauses, once Search Console is connected) and the weekly report of every shop, Mondays.
 Schedule::command('blog:safety')->dailyAt('08:30')->withoutOverlapping();
 Schedule::command('seo:weekly-report')->weeklyOn(1, '07:00')->withoutOverlapping();
+// QUICK WINS (2026-12-04): the searches each shop is shown for at positions 8 to 20, kept for the dashboard's home (the
+// page itself never calls Google). Does nothing until Search Console is connected.
+Schedule::command('seo:quick-wins')->dailyAt('06:40')->withoutOverlapping();
 // ARTICLES WEEK BY WEEK (Michael, 2026-11-14): on day 6 of a publishing week, a reminder when next week is not written.
 Schedule::command('blog:week reminder')->timezone('Africa/Cairo')->dailyAt('09:00')->withoutOverlapping();

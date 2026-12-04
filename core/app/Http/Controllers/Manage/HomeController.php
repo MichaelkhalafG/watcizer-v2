@@ -6,6 +6,8 @@ use App\Domain\Access\Roles;
 use App\Domain\Analytics\DashboardMetrics;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Orders\NewOrders;
+use App\Domain\Seo\QuickWins;
+use App\Domain\Seo\SearchData;
 use App\Models\Storefront\Storefront;
 use App\Models\User;
 use App\Support\Coerce;
@@ -98,7 +100,36 @@ final class HomeController
             'unseen' => $this->newOrders->countFor($user),
             'inventory' => $this->inventory(),
             'storefronts' => $this->storefronts($shops),
+            'quick_wins' => $this->quickWins($options, $selected),
         ]);
+    }
+
+    /**
+     * QUICK WINS (2026-12-04): per shop in view, the searches it is shown for at positions 8 to 20. Read from the copy
+     * `seo:quick-wins` keeps (App\Domain\Seo\QuickWins) - the page never calls Google and runs no query for this.
+     *
+     * @param  list<array{id: int, code: string, name: string, currency: string}>  $options
+     * @return array{connected: bool, shops: list<array{id: int, name: string, at: string|null, from: string|null, to: string|null, rows: list<array{query: string, page: string, clicks: int, impressions: int, position: float}>}>}
+     */
+    private function quickWins(array $options, ?int $selected): array
+    {
+        $shops = [];
+        foreach ($options as $option) {
+            if ($selected !== null && $option['id'] !== $selected) {
+                continue;
+            }
+            $kept = QuickWins::read($option['id']);
+            $shops[] = [
+                'id' => $option['id'],
+                'name' => $option['name'],
+                'at' => $kept['at'] ?? null,
+                'from' => $kept['from'] ?? null,
+                'to' => $kept['to'] ?? null,
+                'rows' => $kept['rows'] ?? [],
+            ];
+        }
+
+        return ['connected' => SearchData::gscConnected(), 'shops' => $shops];
     }
 
     /**

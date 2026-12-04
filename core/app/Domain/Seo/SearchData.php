@@ -82,6 +82,55 @@ final class SearchData
     }
 
     /**
+     * Search Console rows by QUERY and PAGE for a site between two dates (Y-m-d): what people typed, the page Google
+     * showed for it, and how it did (the dashboard's Quick wins, 2026-12-04). Null when not connected or on a failure.
+     *
+     * @return list<array{query: string, page: string, clicks: int, impressions: int, position: float}>|null
+     */
+    public static function gscQueries(string $site, string $from, string $to, int $limit = 5000): ?array
+    {
+        $token = self::gscToken();
+        if ($token === null) {
+            return null;
+        }
+        $host = (string) parse_url($site, PHP_URL_HOST);
+        foreach (['sc-domain:'.preg_replace('/^www\./', '', $host), rtrim($site, '/').'/'] as $property) {
+            try {
+                $res = Http::withToken($token)->timeout(20)->post('https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode($property).'/searchAnalytics/query',
+                    ['startDate' => $from, 'endDate' => $to, 'dimensions' => ['query', 'page'], 'rowLimit' => max(1, min(25000, $limit))]);
+                if ($res->status() === 403 || $res->status() === 404) {
+                    continue;                                                     // not this property form: try the other
+                }
+                if (! $res->successful()) {
+                    Log::warning('gsc: query failed', ['property' => $property, 'status' => $res->status()]);
+
+                    return null;
+                }
+                $out = [];
+                foreach (Coerce::arr($res->json('rows')) as $row) {
+                    $r = Coerce::arr($row);
+                    $keys = array_values(Coerce::arr($r['keys'] ?? []));
+                    $out[] = [
+                        'query' => Coerce::str($keys[0] ?? ''),
+                        'page' => Coerce::str($keys[1] ?? ''),
+                        'clicks' => Coerce::int($r['clicks'] ?? 0),
+                        'impressions' => Coerce::int($r['impressions'] ?? 0),
+                        'position' => round(Coerce::float($r['position'] ?? 0), 1),
+                    ];
+                }
+
+                return $out;
+            } catch (Throwable $e) {
+                Log::warning('gsc: query failed', ['property' => $property, 'error' => $e->getMessage()]);
+
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Bing's daily clicks and impressions for a site, summed over the last 7 days it reports.
      *
      * @return array{clicks: int, impressions: int}|null
