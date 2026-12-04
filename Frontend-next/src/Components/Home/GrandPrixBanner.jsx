@@ -214,7 +214,7 @@ export default function GrandPrixBanner({ data = null }) {
       ) : null}
 
       <div ref={art} className="wz-gp__art">
-        {season ? <SeasonArt name="wreath" /> : null}
+        {season ? <SeasonArt name="wreath" loop scope=".wz-gp__art" /> : null}
         <picture className="wz-gp__poster">
           <source media="(max-width: 768px)" type="image/avif" srcSet={`${ph.base}.avif 1x, ${ph.base}@2x.avif 2x`} />
           <source media="(max-width: 768px)" type="image/webp" srcSet={`${ph.base}.webp 1x, ${ph.base}@2x.webp 2x`} />

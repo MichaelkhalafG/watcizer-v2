@@ -25,6 +25,8 @@ if (process.env.NODE_ENV === 'production') {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // no "X-Powered-By: Next.js" on every response (the check-up, 2026-12-05)
+  poweredByHeader: false,
   // THE TITLE AND THE DESCRIPTION ARE ALWAYS IN <head> (the performance pass, 2026-11-05). Since Next 15.2 a page whose
   // shell is ready before its metadata STREAMS the <title>, the description and the canonical into the <body>, for
   // every reader that is not on Next's short list of "HTML-limited" bots. Measured on the production builds: on
@@ -53,7 +55,7 @@ const nextConfig = {
   // build dependency: any change to it starts the cache afresh.
   webpack: (config) => {
     if (config.cache && typeof config.cache === 'object') {
-      config.cache.buildDependencies = { ...(config.cache.buildDependencies || {}), wzNextPatch: [require('path').join(__dirname, 'patches', 'next@15.5.28.patch')] }
+      config.cache.buildDependencies = { ...(config.cache.buildDependencies || {}), wzNextPatch: [require('path').join(__dirname, 'patches', 'next@15.5.29.patch')] }
     }
     return config
   },
@@ -71,7 +73,22 @@ const nextConfig = {
   // content's version in the address (src/season/stylesheet.js; a test holds the two together), so it never changes
   // under one address and is fetched once for the whole season.
   async headers() {
-    return [{ source: '/season/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }]
+    return [
+      { source: '/season/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      // EVERY PAGE (the check-up, 2026-12-05): no other site may draw the shop inside a frame (a checkout or an
+      // account page under someone else's buttons), the browser never guesses a file's type, and a link to another
+      // site carries the shop's origin only. No script policy: the pixels, the payment page and Next's own inline
+      // scripts would need a measured list first.
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
+    ]
   },
   async rewrites() {
     return [

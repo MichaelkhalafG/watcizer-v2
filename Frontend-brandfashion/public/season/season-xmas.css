@@ -1838,43 +1838,171 @@
   }
 }
 
-/* ── the four animations: transform and opacity only, and only when the shopper allows motion ────────────── */
-@keyframes ssn-sway {
-  from { transform: rotate(-2deg); }
-  to { transform: rotate(2deg); }
+/* ── THE MIXED MOTION: AIR + RIBBON (2026-12-05, Michael's choice) ─────────────────────────────────────────────────
+   The base is paper in still air: every tag, gift card and star turns a little on its thread, each in its own time
+   (two unequal periods per piece, a turn and a faint sway, so nothing ever lines up or reads as a loop). The event is
+   light: now and then one soft band of light crosses the ribbon (the banner's striped edge, the gift's ribbon on the
+   Hot Deals hero), then a long rest. Transform and opacity only, nothing runs per frame. Loops start when the page is
+   first idle (data-ssn-live) and pause off screen (--ssn-play). */
+[data-season="xmas"] .ssn-mv--t,
+[data-season="xmas"] .ssn-mv--h {
+  transform-origin: 50% 0;
 }
-@keyframes ssn-twinkle {
-  from { opacity: 1; }
-  to { opacity: 0.45; }
+[data-season="xmas"] .ssn-mv--s {
+  transform-origin: 50% 50%;
+}
+[data-season="xmas"] .ssn-bn__tag {
+  transform-origin: 50% 0;
+}
+[data-season="xmas"] .ssn-bn__tag--1 { --i: 0; }
+[data-season="xmas"] .ssn-bn__tag--2 { --i: 1; }
+[data-season="xmas"] .ssn-bn__tag--3 { --i: 2; }
+[data-season="xmas"] .ssn-bn__tag--4 { --i: 3; }
+/* the band of light: drawn only while it moves (opacity 0 at rest, and without motion) */
+[data-season="xmas"] .ssn-bn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  inset-block-end: 0;
+  z-index: 3;
+  inline-size: 16%;
+  block-size: 12px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+[data-season="xmas"] .ssn-art--hero-hot > .ssn-fr::after {
+  content: '';
+  position: absolute;
+  left: 58.384%;
+  top: 26.667%;
+  inline-size: 1.813%;
+  block-size: 20.5%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+/* HOT DEALS MODE keeps its heat as warmth: the glow of a hearth along the hero's floor (never a pulse) */
+[data-season="xmas"] .ssn-art--hero-hot,
+[data-season="xmas"] .ssn-art--hero-hot-m {
+  isolation: isolate;
+}
+[data-season="xmas"][data-hot-deals="on"] .ssn-art--hero-hot::after,
+[data-season="xmas"][data-hot-deals="on"] .ssn-art--hero-hot-m::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline-start: -8%;
+  inset-block-end: -62%;
+  inline-size: 116%;
+  block-size: 118%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 150, 0.55) 0%, rgba(255, 196, 120, 0.2) 42%, rgba(255, 196, 120, 0) 72%);
+  opacity: 0.7;
+  pointer-events: none;
+}
+@keyframes ssn-turn {
+  from { transform: perspective(var(--ssn-persp, 480px)) rotateY(calc(var(--ssn-turn, 16deg) * -1)); }
+  to { transform: perspective(var(--ssn-persp, 480px)) rotateY(var(--ssn-turn, 16deg)); }
+}
+@keyframes ssn-sway2 {
+  from { rotate: -0.7deg; }
+  to { rotate: 0.7deg; }
+}
+@keyframes ssn-sheen {
+  0% { transform: translate3d(-110%, 0, 0); opacity: 0; }
+  2% { opacity: 1; }
+  14% { opacity: 1; }
+  16%, 100% { transform: translate3d(640%, 0, 0); opacity: 0; }
+}
+@keyframes ssn-sheen-down {
+  0% { transform: translate3d(0, -20%, 0); opacity: 0; }
+  2% { opacity: 1; }
+  11% { opacity: 1; }
+  13%, 100% { transform: translate3d(0, 258%, 0); opacity: 0; }
+}
+@keyframes ssn-hearth {
+  from { opacity: 0.55; }
+  to { opacity: 0.95; }
+}
+@keyframes ssn-hearth-drift {
+  from { transform: translate3d(-2.5%, 0, 0) scale(1); }
+  to { transform: translate3d(2.5%, -3%, 0) scale(1.06); }
+}
+/* one small star at a time loses and regains its light; the rest hold still */
+@keyframes ssn-glim {
+  0%, 42%, 58%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.38; transform: scale(0.86); }
+}
+/* the gift mark of a product page is hung once as the page opens, and settles: nothing loops beside a buying decision */
+@keyframes ssn-settle {
+  0% { transform: rotate(7deg); }
+  14% { transform: rotate(-4.4deg); }
+  29% { transform: rotate(2.7deg); }
+  43% { transform: rotate(-1.6deg); }
+  57% { transform: rotate(0.9deg); }
+  72% { transform: rotate(-0.5deg); }
+  86% { transform: rotate(0.2deg); }
+  100% { transform: rotate(0deg); }
 }
 @keyframes ssn-in {
   from { transform: translateY(8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* the loops start when the page is first idle (data-ssn-live, SeasonArt.jsx) and pause while their piece is off screen
-     (--ssn-play, set by the page's one IntersectionObserver); each part is its own layer while it moves */
-  [data-season="xmas"][data-ssn-live] .ssn-mv--o {
+  [data-season="xmas"][data-ssn-live] .ssn-mv--t,
+  [data-season="xmas"][data-ssn-live] .ssn-mv--h,
+  [data-season="xmas"][data-ssn-live] .ssn-bn__tag {
     will-change: transform;
-    animation: ssn-sway 6s ease-in-out infinite alternate;
-    animation-delay: calc(var(--i, 0) * 0.4s);
+    animation: ssn-turn 15.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate, ssn-sway2 6.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+    animation-duration: calc(15.5s + var(--i, 0) * 3s), calc(6.9s + var(--i, 0) * 1.3s);
+    animation-delay: calc(var(--i, 0) * -4.3s - 2s), calc(var(--i, 0) * -2.9s);
     animation-play-state: var(--ssn-play, running);
   }
+  [data-season="xmas"] .ssn-mv--h {
+    --ssn-turn: 24deg;
+  }
+  /* a photo on a thread is heavier than a paper tag: it turns less, and from further away */
+  [data-season="xmas"] .ssn-bn__tag {
+    --ssn-turn: 9deg;
+    --ssn-persp: 900px;
+  }
   [data-season="xmas"][data-ssn-live] .ssn-mv--s {
-    will-change: opacity;
-    animation: ssn-twinkle 3s ease-in-out infinite alternate;
-    animation-delay: calc(var(--i, 0) * 0.7s);
+    will-change: opacity, transform;
+    animation: ssn-glim 23s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    animation-duration: calc(23s + var(--i, 0) * 1.7s);
+    animation-delay: calc(var(--i, 0) * -6.1s - 3s);
+    animation-play-state: var(--ssn-play, running);
+  }
+  [data-season="xmas"][data-ssn-live] .ssn-bn::before {
+    will-change: transform, opacity;
+    animation: ssn-sheen 41s cubic-bezier(0.45, 0.05, 0.3, 1) 6s infinite;
+    animation-play-state: var(--ssn-play, running);
+  }
+  [data-season="xmas"][data-ssn-live] .ssn-art--hero-hot > .ssn-fr::after {
+    will-change: transform, opacity;
+    animation: ssn-sheen-down 37s cubic-bezier(0.45, 0.05, 0.3, 1) 4s infinite;
+    animation-play-state: var(--ssn-play, running);
+  }
+  [data-season="xmas"][data-ssn-live][data-hot-deals="on"] .ssn-art--hero-hot::after,
+  [data-season="xmas"][data-ssn-live][data-hot-deals="on"] .ssn-art--hero-hot-m::after {
+    will-change: opacity, transform;
+    animation: ssn-hearth 4.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate, ssn-hearth-drift 12.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
     animation-play-state: var(--ssn-play, running);
   }
   /* the gift box enters once, at once */
   [data-season="xmas"] .ssn-mv--i {
     animation: ssn-in 400ms ease-out both;
   }
-  [data-season="xmas"] .pm-card::before {
-    transition: transform 150ms ease-out;
+  [data-season="xmas"] .ssn-badge {
+    transform-origin: 50% 0;
+    animation: ssn-settle 3.6s cubic-bezier(0.37, 0, 0.63, 1) 0.5s both;
   }
-  [data-season="xmas"] .pm-card:hover::before {
-    transform: scale(1.08);
+  /* a phone: fewer things at once. The band of light is the banner's alone, and the photos hold still. */
+  @media (max-width: 768px) {
+    [data-season="xmas"][data-ssn-live] .ssn-bn__tag {
+      animation: none;
+    }
   }
 }
 
@@ -1889,20 +2017,47 @@
   width: 100%;
   height: 100%;
   --i: 0;
+  --x: 0.5;
 }
 [data-season="xmas"] .ssn-art--hero-hot .ssn-mv:nth-child(2) {
+  left: 70.468%;
+  top: 0%;
+  width: 2.568%;
+  height: 35.088%;
+  --i: 0;
+  --x: 0.72;
+}
+[data-season="xmas"] .ssn-art--hero-hot .ssn-mv:nth-child(3) {
+  left: 77.115%;
+  top: 0%;
+  width: 2.87%;
+  height: 38.947%;
+  --i: 0;
+  --x: 0.79;
+}
+[data-season="xmas"] .ssn-art--hero-hot .ssn-mv:nth-child(4) {
+  left: 84.063%;
+  top: 0%;
+  width: 2.568%;
+  height: 32.982%;
+  --i: 1;
+  --x: 0.85;
+}
+[data-season="xmas"] .ssn-art--hero-hot .ssn-mv:nth-child(5) {
+  left: 91.465%;
+  top: 0%;
+  width: 2.87%;
+  height: 35.439%;
+  --i: 1;
+  --x: 0.93;
+}
+[data-season="xmas"] .ssn-art--hero-hot .ssn-mv:nth-child(6) {
   left: 46.148%;
   top: 31.579%;
   width: 2.115%;
   height: 9.825%;
   --i: 0;
-}
-[data-season="xmas"] .ssn-art--hero-hot .ssn-mv:nth-child(3) {
-  left: 77.19%;
-  top: 25.965%;
-  width: 2.719%;
-  height: 12.632%;
-  --i: 1;
+  --x: 0.47;
 }
 [data-season="xmas"] .ssn-art--hero-hot-m {
   --ssn-w: 358;
@@ -1914,74 +2069,138 @@
   width: 100%;
   height: 100%;
   --i: 0;
+  --x: 0.5;
 }
 [data-season="xmas"] .ssn-art--hero-hot-m .ssn-mv:nth-child(2) {
-  left: 81.285%;
-  top: 12.381%;
-  width: 7.263%;
-  height: 6.19%;
+  left: 70.615%;
+  top: 0%;
+  width: 7.374%;
+  height: 15%;
   --i: 0;
+  --x: 0.74;
+}
+[data-season="xmas"] .ssn-art--hero-hot-m .ssn-mv:nth-child(3) {
+  left: 81.006%;
+  top: 0%;
+  width: 7.821%;
+  height: 18.81%;
+  --i: 0;
+  --x: 0.85;
+}
+[data-season="xmas"] .ssn-art--hero-hot-m .ssn-mv:nth-child(4) {
+  left: 91.341%;
+  top: 0%;
+  width: 6.145%;
+  height: 11.238%;
+  --i: 1;
+  --x: 0.94;
 }
 [data-season="xmas"] .ssn-art--hero-flash {
   --ssn-w: 1324;
   --ssn-h: 285;
 }
 [data-season="xmas"] .ssn-art--hero-flash .ssn-mv:nth-child(1) {
-  left: 45.242%;
-  top: 20.351%;
-  width: 2.87%;
-  height: 13.333%;
+  left: 45.166%;
+  top: 0%;
+  width: 3.021%;
+  height: 34.035%;
   --i: 0;
+  --x: 0.47;
 }
 [data-season="xmas"] .ssn-art--hero-flash .ssn-mv:nth-child(2) {
-  left: 70.317%;
-  top: 15.439%;
+  left: 40.861%;
+  top: 0%;
   width: 2.568%;
-  height: 11.93%;
+  height: 29.474%;
+  --i: 0;
+  --x: 0.42;
+}
+[data-season="xmas"] .ssn-art--hero-flash .ssn-mv:nth-child(3) {
+  left: 70.242%;
+  top: 0%;
+  width: 2.719%;
+  height: 27.719%;
   --i: 1;
+  --x: 0.72;
+}
+[data-season="xmas"] .ssn-art--hero-flash .ssn-mv:nth-child(4) {
+  left: 76.36%;
+  top: 0%;
+  width: 2.568%;
+  height: 29.474%;
+  --i: 1;
+  --x: 0.78;
+}
+[data-season="xmas"] .ssn-art--hero-flash .ssn-mv:nth-child(5) {
+  left: 89.955%;
+  top: 0%;
+  width: 2.568%;
+  height: 28.07%;
+  --i: 2;
+  --x: 0.91;
+}
+[data-season="xmas"] .ssn-art--hero-flash .ssn-mv:nth-child(6) {
+  left: 95.317%;
+  top: 0%;
+  width: 2.417%;
+  height: 29.123%;
+  --i: 2;
+  --x: 0.97;
 }
 [data-season="xmas"] .ssn-art--hero-flash-m {
   --ssn-w: 358;
   --ssn-h: 420;
 }
 [data-season="xmas"] .ssn-art--hero-flash-m .ssn-mv:nth-child(1) {
-  left: 69.274%;
-  top: 6.667%;
-  width: 7.821%;
-  height: 6.667%;
+  left: 68.994%;
+  top: 0%;
+  width: 8.38%;
+  height: 13.571%;
   --i: 0;
+  --x: 0.73;
+}
+[data-season="xmas"] .ssn-art--hero-flash-m .ssn-mv:nth-child(2) {
+  left: 81.425%;
+  top: 0%;
+  width: 6.983%;
+  height: 12.476%;
+  --i: 0;
+  --x: 0.85;
 }
 [data-season="xmas"] .ssn-art--banner {
   --ssn-w: 1384;
   --ssn-h: 483;
 }
 [data-season="xmas"] .ssn-art--banner .ssn-mv:nth-child(1) {
-  left: 40.535%;
-  top: 12.422%;
-  width: 2.457%;
-  height: 7.039%;
+  left: 40.462%;
+  top: 0%;
+  width: 2.601%;
+  height: 19.669%;
   --i: 0;
+  --x: 0.42;
 }
 [data-season="xmas"] .ssn-art--banner-m {
   --ssn-w: 358;
   --ssn-h: 190;
 }
 [data-season="xmas"] .ssn-art--banner-m .ssn-mv:nth-child(1) {
-  left: 94.134%;
-  top: 12.632%;
-  width: 5.028%;
-  height: 9.474%;
+  left: 93.855%;
+  top: 0%;
+  width: 5.587%;
+  height: 22.632%;
   --i: 0;
+  --x: 0.97;
 }
 [data-season="xmas"] .ssn-art--strip {
   --ssn-w: 330;
   --ssn-h: 400;
 }
 [data-season="xmas"] .ssn-art--strip .ssn-mv:nth-child(1) {
-  left: 70.303%;
-  top: 12%;
-  width: 10.909%;
-  height: 9%;
+  left: 70%;
+  top: 0%;
+  width: 11.515%;
+  height: 21.25%;
   --i: 0;
+  --x: 0.76;
 }
 /* ── end of the moving parts ─────────────────────────────────────────────────────────────────────────────── */

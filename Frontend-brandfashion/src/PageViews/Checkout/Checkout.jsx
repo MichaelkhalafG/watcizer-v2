@@ -819,12 +819,12 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
   // the phone field — the address form's, and a pickup's own (the order has no address to carry it)
   const phoneField = (
     <div className="wz-checkout-field">
-      <label className="wz-checkout-label">
+      <label htmlFor="co-f1" className="wz-checkout-label">
         {t('Phone', 'رقم الهاتف')}<span className="req">*</span>
       </label>
       <div className="wz-checkout-phone">
         <span className="wz-checkout-flag">🇪🇬</span>
-        <input
+        <input id="co-f1"
           className={`wz-checkout-input${err('phone') || (phone && !isValidEgPhone(phone)) ? ' is-error' : ''}`}
           value={phone}
           onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, '').slice(0, 11))}
@@ -922,10 +922,10 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
               ) : (
                 <>
                   <div className="wz-checkout-field">
-                    <label className="wz-checkout-label">
+                    <label htmlFor="co-f2" className="wz-checkout-label">
                       {t('Email', 'البريد الإلكتروني')}<span className="req">*</span>
                     </label>
-                    <input
+                    <input id="co-f2"
                       type="email"
                       className={`wz-checkout-input${err('guest_email') ? ' is-error' : ''}`}
                       value={email}
@@ -937,10 +937,10 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
                   </div>
                   <div className="wz-checkout-row2">
                     <div className="wz-checkout-field">
-                      <label className="wz-checkout-label">
+                      <label htmlFor="co-f3" className="wz-checkout-label">
                         {t('First name', 'الاسم الأول')}<span className="req">*</span>
                       </label>
-                      <input
+                      <input id="co-f3"
                         className="wz-checkout-input"
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
@@ -948,10 +948,10 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
                       />
                     </div>
                     <div className="wz-checkout-field">
-                      <label className="wz-checkout-label">
+                      <label htmlFor="co-f4" className="wz-checkout-label">
                         {t('Last name', 'الاسم الأخير')}<span className="req">*</span>
                       </label>
-                      <input
+                      <input id="co-f4"
                         className="wz-checkout-input"
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
@@ -1038,11 +1038,11 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
               {!isPickup && useInline && (
                 <>
                   <div className="wz-checkout-field">
-                    <label className="wz-checkout-label">
+                    <label htmlFor="co-f5" className="wz-checkout-label">
                       {t('Governorate', 'المحافظة')}<span className="req">*</span>
                     </label>
                     <div className="wz-checkout-selwrap">
-                      <select
+                      <select id="co-f5"
                         className={`wz-checkout-select${err('shipping_city_id') ? ' is-error' : ''}`}
                         value={shippingid || ''}
                         onChange={onGovChange}
@@ -1062,10 +1062,10 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
                   </div>
 
                   <div className="wz-checkout-field">
-                    <label className="wz-checkout-label">
+                    <label htmlFor="co-f6" className="wz-checkout-label">
                       {t('Street address', 'العنوان بالتفصيل')}<span className="req">*</span>
                     </label>
-                    <input
+                    <input id="co-f6"
                       className={`wz-checkout-input${err('address_line') ? ' is-error' : ''}`}
                       value={street}
                       onChange={(e) => setStreet(e.target.value)}
@@ -1076,8 +1076,8 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
                   </div>
 
                   <div className="wz-checkout-field">
-                    <label className="wz-checkout-label">{t('Apartment / Floor', 'الشقة / الدور')}</label>
-                    <input
+                    <label htmlFor="co-f7" className="wz-checkout-label">{t('Apartment / Floor', 'الشقة / الدور')}</label>
+                    <input id="co-f7"
                       className="wz-checkout-input"
                       value={apartment}
                       onChange={(e) => setApartment(e.target.value)}

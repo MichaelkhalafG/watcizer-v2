@@ -319,8 +319,8 @@ function OrderConfirmation() {
             </p>
             {acctErr && <div className="wz-checkout-banner">{acctErr}</div>}
             <div className="wz-checkout-field">
-              <label className="wz-checkout-label">{t('Password', 'كلمة المرور')}<span className="req">*</span></label>
-              <input
+              <label htmlFor="oc-f1" className="wz-checkout-label">{t('Password', 'كلمة المرور')}<span className="req">*</span></label>
+              <input id="oc-f1"
                 type="password"
                 className="wz-checkout-input"
                 value={password}
@@ -330,8 +330,8 @@ function OrderConfirmation() {
               />
             </div>
             <div className="wz-checkout-field">
-              <label className="wz-checkout-label">{t('Confirm password', 'تأكيد كلمة المرور')}<span className="req">*</span></label>
-              <input
+              <label htmlFor="oc-f2" className="wz-checkout-label">{t('Confirm password', 'تأكيد كلمة المرور')}<span className="req">*</span></label>
+              <input id="oc-f2"
                 type="password"
                 className="wz-checkout-input"
                 value={confirm}

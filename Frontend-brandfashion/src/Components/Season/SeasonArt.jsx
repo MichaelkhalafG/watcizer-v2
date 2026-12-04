@@ -22,6 +22,10 @@ import { SEASON_MOVERS, SEASON_SET_FILES } from '../../season/files'
 // for the whole page marks each piece, and the stylesheet pauses a piece that is marked off screen (--ssn-play, which
 // its parts inherit). No JavaScript drives a frame.
 //
+// `scope` (5 Dec, the mixed motion): a selector of an ancestor that moves WITH the piece (the banner around its drawing:
+// its hanging photos and its band of light; the box around the wreath: the candle's glow). That ancestor is the one
+// watched and marked, so everything in it pauses and runs together with the piece.
+//
 // `set`: the piece belongs to a set the page's HTML does not carry (src/season/files.js, written with the art): the
 // home's pieces below its first screen, and the Hot Deals hero the home draws in Hot Deals mode. Each set is one file
 // PER SCREEN (wide, over 768 px; phone), so a screen fetches only its own, once, from the browser's cache after the
@@ -92,15 +96,15 @@ export function prefetchSeasonSet(season, set) {
   idle(() => load(fileFor(season, set)))
 }
 
-export default function SeasonArt({ name, loop = false, set = null, eager = false, className = '' }) {
+export default function SeasonArt({ name, loop = false, set = null, eager = false, scope = null, className = '' }) {
   const ref = useRef(null)
   const season = useSeason()
   const parts = SEASON_MOVERS[season]?.[name] || ''
   useEffect(() => {
     if (!loop || !ref.current) return undefined
     goLive()
-    return watch(ref.current)
-  }, [loop])
+    return watch((scope && ref.current.closest(scope)) || ref.current)
+  }, [loop, scope])
   useEffect(() => {
     if (!set || !season || typeof window.matchMedia !== 'function') return undefined
     // only the screen this piece is drawn on fetches it; a window that crosses 768 px fetches the other one then

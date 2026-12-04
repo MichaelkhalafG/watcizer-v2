@@ -109,16 +109,17 @@ const SectionTitle = ({ children }) => (
 
 // Module-scoped so it keeps a stable identity across renders (a nested
 // definition would remount the input on every keystroke and drop focus).
-const PasswordField = ({ label, value, onChange, visible, onToggle }) => (
+const PasswordField = ({ label, value, onChange, visible, onToggle, toggleLabel }) => (
   <div className="wz-acc-field wz-acc-field-full">
     <label>{label}</label>
     <div className="wz-acc-input-pw">
       <input
+        aria-label={label}
         type={visible ? 'text' : 'password'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      <button type="button" onClick={onToggle} tabIndex={-1} aria-label="toggle">
+      <button type="button" onClick={onToggle} tabIndex={-1} aria-label={toggleLabel} aria-pressed={visible}>
         {visible ? <FiEyeOff size={15} /> : <FiEye size={15} />}
       </button>
     </div>
@@ -341,17 +342,17 @@ function ProfileTab({ t, isRTL }) {
 
       <div className="wz-acc-form">
         <div className="wz-acc-field">
-          <label>{t('First Name', 'الاسم الأول')}</label>
-          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <label htmlFor="acc-f1">{t('First Name', 'الاسم الأول')}</label>
+          <input id="acc-f1" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
         </div>
         <div className="wz-acc-field">
-          <label>{t('Last Name', 'اسم العائلة')}</label>
-          <input value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <label htmlFor="acc-f2">{t('Last Name', 'اسم العائلة')}</label>
+          <input id="acc-f2" value={lastName} onChange={(e) => setLastName(e.target.value)} />
         </div>
         <div className="wz-acc-field">
-          <label>{t('Email', 'البريد الإلكتروني')}</label>
+          <label htmlFor="acc-f3">{t('Email', 'البريد الإلكتروني')}</label>
           <div className="wz-acc-input-locked">
-            <input value={user?.email || ''} readOnly disabled />
+            <input id="acc-f3" value={user?.email || ''} readOnly disabled />
             <FiLock size={13} />
           </div>
           {user?.has_password === false && (
@@ -361,8 +362,8 @@ function ProfileTab({ t, isRTL }) {
           )}
         </div>
         <div className="wz-acc-field">
-          <label>{t('Phone', 'رقم الهاتف')}</label>
-          <input
+          <label htmlFor="acc-f4">{t('Phone', 'رقم الهاتف')}</label>
+          <input id="acc-f4"
             value={phone || ''}
             onChange={(e) => setPhone(e.target.value)}
             inputMode="tel"
@@ -771,8 +772,8 @@ function AddressesTab({ t, isRTL }) {
             <div className="wz-acc-card wz-acc-addr-form">
               <div className="wz-acc-form">
                 <div className="wz-acc-field wz-acc-field-full">
-                  <label>{t('Governorate', 'المحافظة')}</label>
-                  <select value={shippingid || ''} onChange={onCity}>
+                  <label htmlFor="acc-f5">{t('Governorate', 'المحافظة')}</label>
+                  <select id="acc-f5" value={shippingid || ''} onChange={onCity}>
                     <option value="" disabled>
                       {t('Select city', 'اختر المدينة')}
                     </option>
@@ -784,24 +785,24 @@ function AddressesTab({ t, isRTL }) {
                   </select>
                 </div>
                 <div className="wz-acc-field">
-                  <label>{t('Street Name', 'اسم الشارع')}</label>
-                  <input value={street} onChange={(e) => setStreet(e.target.value)} />
+                  <label htmlFor="acc-f6">{t('Street Name', 'اسم الشارع')}</label>
+                  <input id="acc-f6" value={street} onChange={(e) => setStreet(e.target.value)} />
                 </div>
                 <div className="wz-acc-field">
-                  <label>{t('Building Number', 'رقم المبنى')}</label>
-                  <input value={building} onChange={(e) => setBuilding(e.target.value)} />
+                  <label htmlFor="acc-f7">{t('Building Number', 'رقم المبنى')}</label>
+                  <input id="acc-f7" value={building} onChange={(e) => setBuilding(e.target.value)} />
                 </div>
                 <div className="wz-acc-field">
-                  <label>{t('Floor Number', 'رقم الطابق')}</label>
-                  <input value={floor} onChange={(e) => setFloor(e.target.value)} />
+                  <label htmlFor="acc-f8">{t('Floor Number', 'رقم الطابق')}</label>
+                  <input id="acc-f8" value={floor} onChange={(e) => setFloor(e.target.value)} />
                 </div>
                 <div className="wz-acc-field">
-                  <label>{t('Apartment Number', 'رقم الشقة')}</label>
-                  <input value={apartment} onChange={(e) => setApartment(e.target.value)} />
+                  <label htmlFor="acc-f9">{t('Apartment Number', 'رقم الشقة')}</label>
+                  <input id="acc-f9" value={apartment} onChange={(e) => setApartment(e.target.value)} />
                 </div>
                 <div className="wz-acc-field wz-acc-field-full">
-                  <label>{t('Phone', 'رقم الهاتف')}</label>
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
+                  <label htmlFor="acc-f10">{t('Phone', 'رقم الهاتف')}</label>
+                  <input id="acc-f10" value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
                 </div>
               </div>
               <div className="wz-acc-form-foot wz-acc-form-foot-split">
@@ -907,6 +908,7 @@ function PasswordTab({ t }) {
             onChange={setCurrent}
             visible={show.current}
             onToggle={() => toggle('current')}
+            toggleLabel={t('Show password', 'إظهار كلمة المرور')}
           />
         )}
         <PasswordField
@@ -915,6 +917,7 @@ function PasswordTab({ t }) {
           onChange={setNext}
           visible={show.next}
           onToggle={() => toggle('next')}
+          toggleLabel={t('Show password', 'إظهار كلمة المرور')}
         />
 
         {next.length > 0 && (
@@ -942,6 +945,7 @@ function PasswordTab({ t }) {
           onChange={setConfirm}
           visible={show.confirm}
           onToggle={() => toggle('confirm')}
+          toggleLabel={t('Show password', 'إظهار كلمة المرور')}
         />
         {confirm.length > 0 && !matches && (
           <p className="wz-acc-field-error wz-acc-field-full">

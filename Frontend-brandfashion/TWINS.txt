@@ -551,7 +551,7 @@ tests/ttclid.test.mjs
 # pages, five minutes at most, dropped when core's stamp changes; and tests/cacheHandler.test.mjs), the 404 monitor's
 # hand-over for the cached product page (src/lib/askedStash.js), the language-in-the-route test (tests/langRoute.test.mjs),
 # the cart/checkout/account layout that keeps them dynamic (app/[lang]/(main)/(shop)/layout.jsx) and the one-line patch to
-# Next that lets a rewritten page be cached (patches/next@15.5.28.patch). Changed on both sides, identically: app/providers.jsx
+# Next that lets a rewritten page be cached (patches/next@15.5.29.patch). Changed on both sides, identically: app/providers.jsx
 # (the Arabic page writes the wz-lang cookie), LanguageLink.jsx and NavProgress.jsx (the query under Suspense),
 # src/lib/notFoundReport.js and its test. middleware.js, next.config.js, requestLang.js and the root layout stay diverged
 # and changed alike (the /en rewrite, Node middleware, the cacheHandler, the language from the route).
@@ -560,7 +560,7 @@ src/lib/askedStash.js
 tests/cacheHandler.test.mjs
 tests/langRoute.test.mjs
 app/[lang]/(main)/(shop)/layout.jsx
-patches/next@15.5.28.patch
+patches/next@15.5.29.patch
 # 2026-11-29 (the Christmas release): the season. src/lib/season.js (the seasons a shop knows), src/lib/serverSeason.js (the season that is on now, read from core's cache-stamp answer), src/Hooks/useSeason.jsx (the same for client components) and their test; cache-handler.js (already a twin) records the season of each stamp answer. The season LAYERS (src/season/, public/season/) are each shop's own and are not twins.
 src/lib/season.js
 src/lib/serverSeason.js

@@ -60,7 +60,7 @@ describe("the season's art", () => {
   it('draws each moving part as its own layer: its symbol right after its piece, its box in the stylesheet', () => {
     const lists = [...Object.values(SETS), ...Object.values(FILES).flatMap((screens) => Object.values(screens))]
     for (const [name, parts] of Object.entries(SEASON_MOVERS.xmas)) {
-      expect(parts, name).toMatch(/^i?o*s*$/)
+      expect(parts, name).toMatch(/^i?[ogth]*s*$/) // o ornament, g its glint, t tag, h hanging star, s star, i entrance
       expect(css, `${name}: the size of its drawing`).toContain(`.ssn-art--${name} {`)
       for (let k = 0; k < parts.length; k++) {
         expect(SYMBOLS[`${name}--${k}`]?.body, `${name}--${k}`).toBeTruthy()
@@ -162,7 +162,7 @@ describe("the season's stylesheet", () => {
   it('animates transform and opacity only, and loads nothing from another host', () => {
     const frames = [...plain.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)].map((m) => m[1])
     expect(frames.length).toBeGreaterThan(0)
-    for (const body of frames) for (const [, prop] of body.matchAll(/([a-z-]+)\s*:/g)) expect(['transform', 'opacity']).toContain(prop)
+    for (const body of frames) for (const [, prop] of body.matchAll(/([a-z-]+)\s*:/g)) expect(['transform', 'opacity', 'rotate']).toContain(prop) // rotate: the individual transform property, composited like transform
     expect(plain).not.toMatch(/url\(\s*['"]?(https?:)?\/\//)
     expect(plain).not.toMatch(/@import|@font-face/)
   })

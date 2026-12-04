@@ -54,8 +54,8 @@ export default function Banner({ copy, tiles = [], cards = [], lang = 'en' }) {
   const tags = cards.filter((c) => c?.slug && c.image?.src).slice(0, 4)
   return (
     <section className={`ssn-bn ssn-bn--tags-${tags.length}`} dir={rtl ? 'rtl' : 'ltr'} lang={lang} aria-labelledby="ssn-bn-title">
-      <SeasonArt name="banner" loop />
-      <SeasonArt name="banner-m" loop />
+      <SeasonArt name="banner" loop scope=".ssn-bn" />
+      <SeasonArt name="banner-m" loop scope=".ssn-bn" />
       <div className="ssn-bn__copy">
         <p className="ssn-bn__shop" lang="en">
           Brand Fashion · Egypt
