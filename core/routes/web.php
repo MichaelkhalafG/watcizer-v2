@@ -46,6 +46,7 @@ use App\Http\Controllers\Manage\WheelController;
 use App\Http\Middleware\EnsureDashboardAccess;
 use App\Http\Middleware\EnsureStorefrontScope;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ManageHeaders;
 use App\Http\Middleware\SetDashboardLocale;
 use App\Http\Controllers\EleganceController;
 use App\Http\Middleware\EleganceHeaders;
@@ -76,7 +77,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 |
 */
 
-Route::prefix('manage')->name('manage.')->group(function (): void {
+Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->group(function (): void {
     // Sign-in is open (guests must reach it) but rate-limited in the controller.
     Route::get('login', [LoginController::class, 'show'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->middleware('throttle:20,1')->name('login.store');

@@ -2,6 +2,7 @@
 
 use App\Console\Commands\SeoHeldTextsCommand;
 use App\Domain\Content\SeoTexts;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\SideDdl;
@@ -200,7 +201,7 @@ it('refuses a run it does not know, and never corrects /subtypes/dress across th
 
 it('corrects /subtypes/dress in the 5 Dec run on Watchizer only, into its own backup, and never on Brand Fashion', function () use ($rows) {
     heldRenameDress();
-    DB::table(SeoTexts::TABLE)->where(fn ($w) => $w->where('description', 'like', '%/subtypes/dress%')->orWhere('intro', 'like', '%/subtypes/dress%'))
+    DB::table(SeoTexts::TABLE)->where(fn (Builder $w) => $w->where('description', 'like', '%/subtypes/dress%')->orWhere('intro', 'like', '%/subtypes/dress%'))
         ->where('storefront_id', 1)->update(['intro' => 'old intro', 'description' => 'old text']);
     $row = fn (int $sf, string $locale, string $text): int => T::int(DB::table(SeoTexts::TABLE)->insertGetId(['storefront_id' => $sf, 'subject_type' => 'brand',
         'subject_key' => 'test-dress-links', 'locale' => $locale, 'intro' => null, 'description' => $text, 'meta_description' => null, 'gate_status' => 'held',
