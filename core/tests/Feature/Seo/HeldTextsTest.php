@@ -13,12 +13,15 @@ use Tests\Support\T;
  */
 
 const HELD_RUN_29 = 'bk_seo_texts_20261129';
+const HELD_RUN_05 = 'bk_seo_texts_20261205';
 
 beforeEach(function () {
     SideDdl::run(SeoHeldTextsCommand::backupDdl(HELD_RUN_29));
+    SideDdl::run(SeoHeldTextsCommand::backupDdl(HELD_RUN_05));
     SideDdl::run(SeoHeldTextsCommand::backupDdl(), freshSnapshot: true);
     DB::table(SeoHeldTextsCommand::BACKUP)->delete();
     DB::table(HELD_RUN_29)->delete();
+    DB::table(HELD_RUN_05)->delete();
 });
 
 /**
@@ -193,4 +196,54 @@ it('refuses a run it does not know, and never corrects /subtypes/dress across th
     expect(Artisan::call('seo:held-texts', ['--run' => '20270101']))->toBe(2);
     expect(SeoHeldTextsCommand::RUNS['20261129']['links'])->toBe([])
         ->and(SeoHeldTextsCommand::fixLinks('[d](/subtypes/dress)', SeoHeldTextsCommand::RUNS['20261129']['links']))->toBe('[d](/subtypes/dress)');
+});
+
+it('corrects /subtypes/dress in the 5 Dec run on Watchizer only, into its own backup, and never on Brand Fashion', function () use ($rows) {
+    heldRenameDress();
+    DB::table(SeoTexts::TABLE)->where(fn ($w) => $w->where('description', 'like', '%/subtypes/dress%')->orWhere('intro', 'like', '%/subtypes/dress%'))
+        ->where('storefront_id', 1)->update(['intro' => 'old intro', 'description' => 'old text']);
+    $row = fn (int $sf, string $locale, string $text): int => T::int(DB::table(SeoTexts::TABLE)->insertGetId(['storefront_id' => $sf, 'subject_type' => 'brand',
+        'subject_key' => 'test-dress-links', 'locale' => $locale, 'intro' => null, 'description' => $text, 'meta_description' => null, 'gate_status' => 'held',
+        'gate_report' => '["x"]', 'gate_checked_at' => null, 'created_at' => '2026-11-20 10:00:00', 'updated_at' => '2026-11-21 10:00:00']));
+    $wzEn = $row(1, 'en', 'A [dress watch](/subtypes/dress) and [dresses](/subtypes/dresses).');
+    $wzAr = $row(1, 'ar', 'نص [كلاسيك](/ar/subtypes/dress) هنا.');
+    $bf = $row(2, 'en', 'A [dress watch](/subtypes/dress).');
+    $before = $rows();
+
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261205']))->toBe(0);
+    $out = Artisan::output();
+    expect($out)->toContain('link  shop 1 brand test-dress-links en: /subtypes/dress')->toContain('link  shop 1 brand test-dress-links ar: /subtypes/dress')
+        ->toContain('DRY RUN: 2 row(s) would get their links corrected and 0 page(s)');
+    expect(str_contains($out, 'link  shop 2'))->toBeFalse();
+    expect($rows())->toBe($before);
+
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261205', '--apply' => true]))->toBe(0);
+    expect(Artisan::output())->toContain('APPLIED: 2 row(s) with their links corrected, 0 page(s) loaded (both languages); 0 left as found');
+    $en = DB::table(SeoTexts::TABLE)->where('id', $wzEn)->first();
+    expect(T::str($en->description ?? null))->toBe('A [dress watch](/subtypes/classic-watch) and [dresses](/subtypes/dresses).')
+        ->and(T::str($en->gate_status ?? null))->toBe('held')->and(T::str($en->updated_at ?? null))->toBe('2026-11-21 10:00:00');
+    expect(T::str(DB::table(SeoTexts::TABLE)->where('id', $wzAr)->value('description')))->toBe('نص [كلاسيك](/ar/subtypes/classic-watch) هنا.');
+    expect(T::str(DB::table(SeoTexts::TABLE)->where('id', $bf)->value('description')))->toBe('A [dress watch](/subtypes/dress).');
+    expect(DB::table(HELD_RUN_05)->count())->toBe(2)->and(DB::table(SeoHeldTextsCommand::BACKUP)->count())->toBe(0)->and(DB::table(HELD_RUN_29)->count())->toBe(0);
+
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261205', '--apply' => true]))->toBe(0);
+    expect(Artisan::output())->toContain('NOTHING TO DO');
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261205', '--undo' => true]))->toBe(0);
+    expect(Artisan::output())->toContain('UNDONE: 2 row(s) back to every column they had');
+    expect($rows())->toBe($before);
+});
+
+it('reports a link only when the shop has no page at it: the slug of the English name counts, as the shops route', function () {
+    // production's row: the table slug is `audio`, the page is /subtypes/earphones-headphones (the name's slug)
+    $node = T::int(DB::table('storefront_categories')->where('storefront_id', 1)->where('depth', 2)->where('is_active', 1)->value('id'));
+    DB::table('storefront_categories')->where('id', $node)->update(['slug' => 'test-table-slug']);
+    DB::table('storefront_category_translations')->updateOrInsert(['storefront_category_id' => $node, 'locale' => 'en'], ['name' => 'Test Sound & Things']);
+    DB::table(SeoTexts::TABLE)->insert(['storefront_id' => 1, 'subject_type' => 'brand', 'subject_key' => 'test-report-rule', 'locale' => 'en',
+        'description' => 'By [name](/subtypes/test-sound-things), by [slug](/ar/subtypes/test-table-slug), [gone](/subtypes/test-no-such-page).',
+        'created_at' => now(), 'updated_at' => now()]);
+
+    expect(Artisan::call('seo:held-texts', ['--run' => '20261205']))->toBe(0);
+    $out = Artisan::output();
+    expect($out)->toContain('REPORT shop 1 brand test-report-rule en links /subtypes/test-no-such-page: no active category of that level');
+    expect(str_contains($out, '/subtypes/test-sound-things'))->toBeFalse()->and(str_contains($out, 'links /subtypes/test-table-slug'))->toBeFalse();
 });

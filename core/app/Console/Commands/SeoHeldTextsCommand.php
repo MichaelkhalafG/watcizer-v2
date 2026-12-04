@@ -11,9 +11,11 @@ use App\Domain\Content\SitePaths;
 use App\Domain\Seo\IndexNow;
 use App\Storefront\StorefrontCache;
 use App\Support\Coerce;
+use App\Support\LegacySlug;
 use App\Transform\Row;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -83,14 +85,19 @@ final class SeoHeldTextsCommand extends Command
      *             files now link /subtypes/classic-watch; this run loads them by the same rule (only where neither
      *             language passed, only when both pass now). No link correction: /subtypes/dress is a real page on
      *             Brand Fashion, so it is never replaced across the page texts.
+     *   20261205  Watchizer's own /subtypes/dress links (5 Dec). The report of 4 Dec still listed them on production:
+     *             Watchizer's sub-type is /subtypes/classic-watch since the team renamed it, the old address answers
+     *             308. This run corrects the link in WATCHIZER's rows only (`shop`): Brand Fashion's /subtypes/dress
+     *             is a real page and its rows are never read. No page is loaded.
      *
      * (PHP keeps a numeric string key as an int: the option is looked up the same way.)
      *
-     * @var array<int, array{backup: string, links: array<string, string>, pages: list<array{0: string, 1: string, 2: string}>}>
+     * @var array<int, array{backup: string, links: array<string, string>, pages: list<array{0: string, 1: string, 2: string}>, shop?: string}>
      */
     public const RUNS = [
         '20261128' => ['backup' => self::BACKUP, 'links' => self::LINKS, 'pages' => self::PAGES],
         '20261129' => ['backup' => 'bk_seo_texts_20261129', 'links' => [], 'pages' => self::PAGES],
+        '20261205' => ['backup' => 'bk_seo_texts_20261205', 'links' => ['/subtypes/dress' => '/subtypes/classic-watch'], 'pages' => [], 'shop' => 'watchizer'],
     ];
 
     private string $backupTable = self::BACKUP;
@@ -101,7 +108,10 @@ final class SeoHeldTextsCommand extends Command
     /** @var list<array{0: string, 1: string, 2: string}> */
     private array $pagesList = self::PAGES;
 
-    protected $signature = 'seo:held-texts {--apply : write (default: a dry run)} {--undo : put every backed-up row back} {--run=20261128 : which run (20261128, or 20261129: the three held Watchizer pages, their own backup)}';
+    /** the one shop whose rows a run's link correction may touch (null: every shop, the 28 Nov run) */
+    private ?int $linkShop = null;
+
+    protected $signature = 'seo:held-texts {--apply : write (default: a dry run)} {--undo : put every backed-up row back} {--run=20261128 : which run (20261128; 20261129: the three held Watchizer pages; 20261205: the /subtypes/dress links of Watchizer; each with its own backup)}';
 
     protected $description = 'Item 6: our dead links out of the page texts, and the held pages loaded where both languages pass; dry run unless --apply';
 
@@ -148,6 +158,16 @@ final class SeoHeldTextsCommand extends Command
             return self::INVALID;
         }
         [$this->backupTable, $this->links, $this->pagesList] = [$run['backup'], $run['links'], $run['pages']];
+        $this->linkShop = null;
+        if (isset($run['shop'])) {
+            $shopId = DB::table('storefronts')->where('code', $run['shop'])->value('id');
+            if (! is_numeric($shopId)) {
+                $this->error('seo:held-texts: no shop with the code '.$run['shop']);
+
+                return self::FAILURE;
+            }
+            $this->linkShop = (int) $shopId;
+        }
         if ((bool) $this->option('undo')) {
             return $this->undo($cache);
         }
@@ -260,6 +280,9 @@ final class SeoHeldTextsCommand extends Command
                 }
             }
         })->orderBy('id');
+        if ($this->linkShop !== null) {
+            $q->where('storefront_id', $this->linkShop);
+        }
         $out = [];
         foreach ($q->get() as $raw) {
             $r = Row::cast($raw);
@@ -359,18 +382,35 @@ final class SeoHeldTextsCommand extends Command
     /** the internal category links left in the page texts (after this step's corrections) that are not a live page */
     private function report(): void
     {
+        // A link is live when the shop has a page at that address. The shops route /subtypes/{x} and /category/{x} by
+        // the slug of the node's ENGLISH NAME (LegacySlug, as the sitemap lists them), not by the table's own slug:
+        // "Earphones & Headphones" lives at /subtypes/earphones-headphones while its row's slug is `audio` (the 16
+        // false alarms of 4 Dec). Both spellings count; a link is reported only when neither names an active node.
         $levels = [];
-        foreach (DB::table('storefront_categories')->where('is_active', 1)->get(['storefront_id', 'slug', 'depth']) as $raw) {
-            $levels[Row::int($raw, 'storefront_id')][Row::int($raw, 'depth') <= 1 ? 'category' : 'subtypes'][Row::str($raw, 'slug')] = true;
+        $nodes = DB::table('storefront_categories as c')
+            ->leftJoin('storefront_category_translations as t', function (JoinClause $j): void {
+                $j->on('t.storefront_category_id', '=', 'c.id')->where('t.locale', '=', 'en');
+            })
+            ->where('c.is_active', 1)->get(['c.storefront_id', 'c.slug', 'c.depth', 't.name']);
+        foreach ($nodes as $raw) {
+            $level = Row::int($raw, 'depth') <= 1 ? 'category' : 'subtypes';
+            $sf = Row::int($raw, 'storefront_id');
+            $levels[$sf][$level][Row::str($raw, 'slug')] = true;
+            $byName = LegacySlug::make(Row::nstr($raw, 'name') ?? '');
+            if ($byName !== '') {
+                $levels[$sf][$level][$byName] = true;
+            }
         }
         $bad = 0;
         foreach (DB::table(SeoTexts::TABLE)->orderBy('id')->get(['storefront_id', 'subject_type', 'subject_key', 'locale', 'intro', 'description']) as $raw) {
             $r = Row::cast($raw);
-            $text = (self::fixLinks(Row::nstr($r, 'intro'), $this->links) ?? '').' '.(self::fixLinks(Row::nstr($r, 'description'), $this->links) ?? '');
+            $sf = Row::int($r, 'storefront_id');
+            $mine = $this->linkShop === null || $this->linkShop === $sf ? $this->links : [];
+            $text = (self::fixLinks(Row::nstr($r, 'intro'), $mine) ?? '').' '.(self::fixLinks(Row::nstr($r, 'description'), $mine) ?? '');
             preg_match_all('#\]\((?:/ar)?/(category|subtypes)/([^)?\#/\s]+)#u', $text, $m, PREG_SET_ORDER);
             foreach ($m as $hit) {
-                $sf = Row::int($r, 'storefront_id');
-                if (! isset($levels[$sf][$hit[1]][rawurldecode($hit[2])])) {
+                $target = rawurldecode($hit[2]);
+                if (! isset($levels[$sf][$hit[1]][$target]) && ! isset($levels[$sf][$hit[1]][LegacySlug::make($target)])) {
                     $bad++;
                     $this->line(sprintf('  REPORT shop %d %s %s %s links /%s/%s: no active category of that level', $sf, Row::str($r, 'subject_type'), Row::str($r, 'subject_key'), Row::str($r, 'locale'), $hit[1], $hit[2]));
                 }
