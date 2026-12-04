@@ -15,6 +15,7 @@ use App\Domain\Orders\OrderFulfilment;
 use App\Domain\Orders\OrderTotals;
 use App\Domain\Orders\ProductPeek;
 use App\Domain\Payment\CallbackPolicy;
+use App\Domain\Payment\StartFailure;
 use App\Domain\Pickup\Pickup;
 use App\Domain\Pickup\PickupCheckout;
 use App\Domain\Pickup\PickupLifecycle;
@@ -943,7 +944,7 @@ final class OrderController
         foreach (
             DB::table('payment_statuses')->whereIn('order_id', $ids)
                 ->orderBy('order_id')->orderByDesc('id')
-                ->get(['order_id', 'provider', 'method', 'success']) as $raw
+                ->get(['order_id', 'provider', 'method', 'success', 'outcome', 'detail']) as $raw
         ) {
             $row = Row::cast($raw);
             $orderId = Row::int($row, 'order_id');
@@ -952,6 +953,9 @@ final class OrderController
                     'provider' => Row::nstr($row, 'provider'),
                     'method' => Row::nstr($row, 'method'),
                     'success' => Row::nstr($row, 'success') === 'true',
+                    // a payment that could not be STARTED (2026-12-04), and what the provider answered
+                    'start_failed' => Row::nstr($row, 'outcome') === StartFailure::OUTCOME,
+                    'detail' => Row::nstr($row, 'detail'),
                 ];
             }
         }
@@ -1325,7 +1329,7 @@ final class OrderController
                 ->orderByDesc('ps.id')
                 ->get([
                     'ps.id', 'ps.provider', 'ps.method', 'ps.pay_transaction_id', 'ps.pay_order_id',
-                    'ps.amount_cents', 'ps.success', 'ps.created_at', 'm.integration_id',
+                    'ps.amount_cents', 'ps.success', 'ps.outcome', 'ps.detail', 'ps.created_at', 'm.integration_id',
                 ]) as $raw
         ) {
             $row = Row::cast($raw);
@@ -1338,6 +1342,9 @@ final class OrderController
                 'provider_order_id' => Row::nstr($row, 'pay_order_id'),
                 'amount' => $minor === null ? null : number_format($minor / 100, 2, '.', ''),
                 'success' => Row::nstr($row, 'success') === 'true',
+                // a payment that could not be STARTED (2026-12-04), and what the provider answered
+                'start_failed' => Row::nstr($row, 'outcome') === StartFailure::OUTCOME,
+                'detail' => Row::nstr($row, 'detail'),
                 // the provider's own fee on a paid attempt: charged minus the order's total, or null
                 'over_total' => Row::nstr($row, 'success') === 'true' && $minor !== null && $totalMinor !== null && $minor > $totalMinor
                     ? number_format(($minor - $totalMinor) / 100, 2, '.', '')

@@ -114,6 +114,9 @@ interface Attempt {
     provider_order_id: string | null;
     amount: string | null;
     success: boolean;
+    /** The payment could not be STARTED; `detail` is what the provider answered. */
+    start_failed: boolean;
+    detail: string | null;
     over_total: string | null;
     integration_id: string | null;
     created_at: string | null;
@@ -1513,11 +1516,21 @@ export default function OrderShow({
                                                               "orders.outcome_success",
                                                               "نجحت",
                                                           )
-                                                        : t(
-                                                              "orders.outcome_failed",
-                                                              "فشلت",
-                                                          )}
+                                                        : attempt.start_failed
+                                                          ? t(
+                                                                "orders.start_failed",
+                                                                "تعذّر بدء الدفع",
+                                                            )
+                                                          : t(
+                                                                "orders.outcome_failed",
+                                                                "فشلت",
+                                                            )}
                                                 </Badge>
+                                                {attempt.start_failed && attempt.detail ? (
+                                                    <div className="mt-1 max-w-xs text-xs text-muted-foreground">
+                                                        <Ltr className="whitespace-normal">{attempt.detail}</Ltr>
+                                                    </div>
+                                                ) : null}
                                             </TableCell>
                                             <TableCell className="text-xs text-muted-foreground">
                                                 <Num>

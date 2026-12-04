@@ -90,6 +90,7 @@ final class PaymentInitiator
             return null;                        // a row naming a provider nobody implements
         }
 
+        $providerName = Coerce::str($contract->getAttribute('provider'));
         $integrationId = Coerce::nstr(
             $contract->methods()->where('method', $method['method'])->where('is_enabled', true)->value('integration_id')
         );
@@ -108,7 +109,7 @@ final class PaymentInitiator
          */
         $storefront = Storefront::query()->whereKey($storefrontId)->first();
         if (! $storefront instanceof Storefront) {
-            return InitiationResult::failed('The storefront starting this payment no longer exists.');
+            return InitiationResult::failed('The storefront starting this payment no longer exists.')->on($providerName, $method['method'], $method['id']);
         }
 
         $callbacks = CallbackDestination::for($request, $storefront, $contract);
@@ -122,7 +123,7 @@ final class PaymentInitiator
 
             return InitiationResult::failed(
                 'This shop has no usable payment callback address, so the payment was not started.'
-            );
+            )->on($providerName, $method['method'], $method['id']);
         }
 
         $intent = new PaymentIntent(
@@ -145,8 +146,9 @@ final class PaymentInitiator
             notifyUrl: $callbacks['notification_url'],
         );
 
+        // …named, so a refused start can be written down against its contract and method (StartFailure)
         return $implementation->initiate($intent, ProviderCredentials::fromArray(
             Coerce::arr($contract->getAttribute('credentials'))
-        ));
+        ))->on($providerName, $method['method'], $method['id']);
     }
 }

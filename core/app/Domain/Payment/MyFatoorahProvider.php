@@ -151,8 +151,14 @@ final class MyFatoorahProvider implements PaymentProvider
             return InitiationResult::failed('MyFatoorah could not be reached.');
         }
         if (! $response->successful() || $response->json('IsSuccess') !== true) {
-            // Never the body: it may quote back the customer's details.
-            return InitiationResult::failed('MyFatoorah refused the payment (HTTP '.$response->status().').');
+            // Never the body whole: it may quote back the customer's details. The status, and the
+            // message and field names ProviderError makes safe (2026-12-04).
+            return InitiationResult::failed(
+                'MyFatoorah refused the payment (HTTP '.$response->status().').',
+                [],
+                $response->status(),
+                ProviderError::summary($response->json(), $response->body()),
+            );
         }
         $url = $response->json('Data.PaymentURL');
         if (! is_string($url) || ! str_starts_with($url, 'https://')) {

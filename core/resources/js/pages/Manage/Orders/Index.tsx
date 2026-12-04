@@ -52,6 +52,9 @@ interface OrderRow {
         provider: string | null;
         method: string | null;
         success: boolean;
+        /** The payment could not be STARTED; `detail` is what the provider answered. */
+        start_failed: boolean;
+        detail: string | null;
     } | null;
     url: string;
     /** Click & collect: the pickup badge ("Pickup · Arkadia Mall", its state) — null for a delivery. */
@@ -238,12 +241,18 @@ export default function OrdersIndex({
                     {row.last_attempt && !row.last_attempt.success ? (
                         <Badge
                             variant="warning"
-                            title={t(
-                                "orders.last_attempt_failed",
-                                "آخر محاولة دفع فشلت",
-                            )}
+                            title={
+                                row.last_attempt.start_failed && row.last_attempt.detail
+                                    ? row.last_attempt.detail
+                                    : t(
+                                          "orders.last_attempt_failed",
+                                          "آخر محاولة دفع فشلت",
+                                      )
+                            }
                         >
-                            {t("orders.failed_attempt", "محاولة فاشلة")}
+                            {row.last_attempt.start_failed
+                                ? t("orders.start_failed", "تعذّر بدء الدفع")
+                                : t("orders.failed_attempt", "محاولة فاشلة")}
                         </Badge>
                     ) : null}
                 </div>

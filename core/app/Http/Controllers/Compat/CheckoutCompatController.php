@@ -17,6 +17,7 @@ use App\Domain\Orders\UnpaidOrders;
 use App\Domain\Payment\CallbackPolicy;
 use App\Domain\Payment\CheckoutMethods;
 use App\Domain\Payment\PaymentInitiator;
+use App\Domain\Payment\StartFailure;
 use App\Domain\Promotions\CartLine;
 use App\Domain\Promotions\CartSnapshot;
 use App\Domain\Promotions\PromotionDiscounts;
@@ -869,6 +870,8 @@ class CheckoutCompatController extends Controller
 
                 // Refused by the provider: give the reserved stock back and cancel, exactly as the
                 // wave-3 path does. The REASON is the provider's own sentence and carries no key.
+                // Written down first (2026-12-04): the log, the payments log and an attempt row.
+                StartFailure::record($orderId, $this->compat->storefrontId, $contracted);
                 $this->cancelAndRelease($orderId);
 
                 return response()->json([
@@ -887,6 +890,7 @@ class CheckoutCompatController extends Controller
              * guard behind it, for a contract that went dark between that check and this one. Cancel
              * and release, never delete: order_items and payment_statuses reference the order.
              */
+            StartFailure::record($orderId, $this->compat->storefrontId, null);
             $this->cancelAndRelease($orderId);
 
             return response()->json([
@@ -896,6 +900,7 @@ class CheckoutCompatController extends Controller
             ], 422);
         } catch (Throwable $e) {
             Log::error($e);
+            StartFailure::record($orderId, $this->compat->storefrontId, null, $e);
             $this->cancelAndRelease($orderId);
 
             return response()->json([
@@ -908,8 +913,11 @@ class CheckoutCompatController extends Controller
 
     private function cancelAndRelease(int $orderId): void
     {
-        $this->inventory->releaseOrder($orderId, 'payment_failed', Actor::system(), $this->compat->storefrontId);
+        // the note names WHY on the stock movements and the order's history: until 2026-12-04 it was empty, and
+        // a payment that could not be started looked like nothing at all
+        $movements = $this->inventory->releaseOrder($orderId, 'payment_failed', Actor::system(), $this->compat->storefrontId, StartFailure::NOTE);
         DB::table('orders')->where('id', $orderId)->update(['status' => 'cancelled', 'updated_at' => now()]);
+        StartFailure::logCancel($orderId, $this->compat->storefrontId, count($movements));
     }
 
     /** @return array<string, string> */

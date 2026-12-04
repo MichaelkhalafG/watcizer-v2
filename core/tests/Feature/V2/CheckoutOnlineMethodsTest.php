@@ -2,6 +2,7 @@
 
 use App\Compat\CompatCart;
 use App\Domain\Payment\CallbackPolicy;
+use App\Domain\Payment\PaymobProvider;
 use App\Storefront\StorefrontUrls;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
@@ -219,7 +220,7 @@ it('sends compat\'s intention, byte for byte, for every method — and the page 
         // ── 1. the intention: the same arguments reach Paymob from both paths ──────────────────────────────
         $billing = T::arr($v2Intention['billing_data'] ?? []);
         expect($v2Intention['payment_methods'] ?? null)->toBe([(int) $row['integration']])
-            ->and($v2Intention['special_reference'] ?? null)->toBe($v2['order_number'])
+            ->and(PaymobProvider::orderNumberOf(T::str($v2Intention['special_reference'] ?? '')))->toBe($v2['order_number'])
             ->and($v2Intention['amount'] ?? null)->toBe((int) round($v2['total'] * 100))
             ->and($v2Intention['redirection_url'] ?? null)->toBe(COM_CALLBACK_BASE.'/api/pay/watchizer/paymob/callback')
             ->and($v2Intention['notification_url'] ?? null)->toBe(COM_CALLBACK_BASE.'/api/pay/watchizer/paymob/callback')
@@ -239,7 +240,7 @@ it('sends compat\'s intention, byte for byte, for every method — and the page 
             return $i;
         };
         expect($strip($v2Intention))->toBe($strip($compatIntention));
-        expect($compatIntention['special_reference'] ?? null)->toBe($compat['order_number']);
+        expect(PaymobProvider::orderNumberOf(T::str($compatIntention['special_reference'] ?? '')))->toBe($compat['order_number']);
 
         // the v2 order row, as the dashboard and the callback will find it
         $order = T::row(DB::table('orders')->where('id', $v2['order_id'])->first());

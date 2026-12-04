@@ -107,7 +107,7 @@ final class PaymobProvider implements PaymentProvider
             'currency' => $intent->currency,
             'payment_methods' => [is_numeric($integrationId) ? (int) $integrationId : $integrationId],
             // Paymob echoes this back in the signed callback; it is how the callback finds the order.
-            'special_reference' => $intent->orderNumber,
+            'special_reference' => self::reference($intent->orderNumber),
             'items' => [],
             'billing_data' => [
                 'first_name' => self::str($billing, 'first_name', 'Customer'),
@@ -163,18 +163,25 @@ final class PaymobProvider implements PaymentProvider
         try {
             $response = Http::withToken($secret)->asJson()->timeout(30)->post(self::INTENTION_URL, $payload);
         } catch (Throwable $e) {
-            return InitiationResult::failed('Paymob could not be reached: '.mb_substr($e->getMessage(), 0, 120));
+            // the transport's own sentence (a cURL error names the host, never the key or the payload)
+            return InitiationResult::failed('Paymob could not be reached.', [], null, class_basename($e).': '.ProviderError::mask($e->getMessage()));
         }
 
         if (! $response->successful()) {
-            // The body may quote back what was sent; it is NOT logged here, and the caller records
-            // only the status. A provider error body has no business in a log line next to a key.
-            return InitiationResult::failed('Paymob refused the intention (HTTP '.$response->status().').');
+            // The body may quote back what was sent, so it is never kept whole: the status, and the
+            // field names and messages ProviderError makes safe (2026-12-04; until then nothing at all
+            // was kept, and four days of refused payments left no trace of what Paymob had said).
+            return InitiationResult::failed(
+                'Paymob refused the intention (HTTP '.$response->status().').',
+                [],
+                $response->status(),
+                ProviderError::summary($response->json(), $response->body()),
+            );
         }
 
         $token = $response->json('client_secret');
         if (! is_string($token) || $token === '') {
-            return InitiationResult::failed('Paymob returned no client secret.');
+            return InitiationResult::failed('Paymob returned no client secret.', [], $response->status(), ProviderError::summary($response->json(), $response->body()));
         }
 
         $reference = $response->json('id');
@@ -184,6 +191,26 @@ final class PaymobProvider implements PaymentProvider
             is_scalar($reference) ? (string) $reference : null,
             ['status' => $response->status()],
         );
+    }
+
+    /**
+     * The merchant reference of ONE intention: the order's number and the second it was started.
+     *
+     * Paymob keeps a merchant reference FOREVER and refuses a second intention that carries one it has seen ("An Order
+     * with ref: N already exists"; the legacy shop met this and sent `<id>-<time>`). The bare order number is not
+     * unique forever: the number after the highest is given again when that order is deleted, and any copy of the
+     * database started with these keys spends the numbers production will reach next. So the number is followed by
+     * the time (2026-12-04), and {@see orderNumberOf()} reads the number back out of what Paymob echoes.
+     */
+    public static function reference(string $orderNumber): string
+    {
+        return $orderNumber.'-'.time();
+    }
+
+    /** The order number inside a merchant reference: `000123-1764845000` is `000123`; anything else is itself. */
+    public static function orderNumberOf(string $reference): string
+    {
+        return preg_match('/^(\d{1,12})-\d{9,11}$/', $reference, $m) === 1 ? $m[1] : $reference;
     }
 
     /**
@@ -234,7 +261,7 @@ final class PaymobProvider implements PaymentProvider
             /** @var mixed $value */
             $value = data_get($payload, $candidate);
             if (is_scalar($value) && (string) $value !== '') {
-                $reference = (string) $value;
+                $reference = self::orderNumberOf((string) $value);
                 break;
             }
         }

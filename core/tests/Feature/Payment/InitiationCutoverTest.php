@@ -95,7 +95,7 @@ it('initiates through the CONTRACT once it holds credentials, with that method\'
             // inside one Paymob account.
             ->and($body['payment_methods'] ?? null)->toBe([4001])
             // The order number is what the signed callback echoes back to find the order.
-            ->and($body['special_reference'] ?? null)->toBe('WZ-77')
+            ->and(preg_match('/^WZ-77-\d{10}$/', T::str($body['special_reference'] ?? '')))->toBe(1)
             /*
              * BOTH callback urls, on every intention (review 🔴-2). Sending neither left the
              * destination to Paymob's merchant portal — a URL in somebody else's web interface,

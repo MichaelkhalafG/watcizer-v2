@@ -1675,6 +1675,7 @@ return [
         'items_count' => 'Items (:count)',
         'last_attempt' => 'Last payment attempt',
         'last_attempt_failed' => 'The last payment attempt failed',
+        'start_failed' => 'Payment could not be started',
         'ledger_read_only' => 'The ledger is read-only: no screen and no route edits it. Every line here was written by the inventory service.',
         'mail_fail_auth' => 'The mail server rejected our credentials — a server setting, and every message is stopped until it is fixed.',
         'mail_fail_connect' => 'The mail server could not be reached — a network or host problem, not something about this order.',

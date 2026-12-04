@@ -10,13 +10,22 @@ namespace App\Domain\Payment;
  */
 final class InitiationResult
 {
-    /** @param array<string, mixed> $raw the provider's response, for the attempt record */
+    /**
+     * @param  array<string, mixed>  $raw  the provider's response, for the attempt record
+     * @param  int|null  $httpStatus  what the provider answered a refused start with (null: it was never reached)
+     * @param  string|null  $providerError  its error code or message, made safe by {@see ProviderError}
+     */
     public function __construct(
         public readonly bool $ok,
         public readonly ?string $checkoutUrl,
         public readonly ?string $providerReference,
         public readonly ?string $failureReason = null,
         public readonly array $raw = [],
+        public readonly ?int $httpStatus = null,
+        public readonly ?string $providerError = null,
+        public readonly ?string $provider = null,
+        public readonly ?string $method = null,
+        public readonly ?int $methodId = null,
     ) {}
 
     /** @param array<string, mixed> $raw */
@@ -26,8 +35,17 @@ final class InitiationResult
     }
 
     /** @param array<string, mixed> $raw */
-    public static function failed(string $reason, array $raw = []): self
+    public static function failed(string $reason, array $raw = [], ?int $httpStatus = null, ?string $providerError = null): self
     {
-        return new self(false, null, null, $reason, $raw);
+        return new self(false, null, null, $reason, $raw, $httpStatus, $providerError);
+    }
+
+    /** The same result, naming the contract and method it was started on (the start-failure record needs them). */
+    public function on(?string $provider, ?string $method, ?int $methodId): self
+    {
+        return new self(
+            $this->ok, $this->checkoutUrl, $this->providerReference, $this->failureReason, $this->raw,
+            $this->httpStatus, $this->providerError, $provider, $method, $methodId,
+        );
     }
 }

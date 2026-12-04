@@ -17,6 +17,7 @@ use App\Domain\Orders\UnpaidOrders;
 use App\Domain\Payment\CheckoutMethods;
 use App\Domain\Payment\OfflineProvider;
 use App\Domain\Payment\PaymentInitiator;
+use App\Domain\Payment\StartFailure;
 use App\Domain\Pickup\PickupCheckout;
 use App\Domain\Pickup\PickupLifecycle;
 use App\Domain\Promotions\CartLine;
@@ -314,11 +315,14 @@ final class StorefrontCheckout
             if ($started !== null && $started->ok && $started->checkoutUrl !== null) {
                 return ['status' => 201, 'body' => ['data' => $body + ['redirect_url' => $started->checkoutUrl]]];
             }
+            // written down first (2026-12-04): the log, the payments log and an attempt row with the provider's answer
+            StartFailure::record($orderId, $storefrontId, $started);
             $this->cancelAndRelease($orderId, $storefrontId);
 
             return ['status' => 422, 'body' => ['error' => 'payment_not_started', 'order_number' => $body['order_number'], 'provider' => $started?->failureReason]];
         } catch (Throwable $e) {
             Log::error($e);
+            StartFailure::record($orderId, $storefrontId, null, $e);
             $this->cancelAndRelease($orderId, $storefrontId);
 
             return ['status' => 422, 'body' => ['error' => 'payment_not_started', 'order_number' => $body['order_number']]];
@@ -327,8 +331,10 @@ final class StorefrontCheckout
 
     private function cancelAndRelease(int $orderId, int $storefrontId): void
     {
-        $this->inventory->releaseOrder($orderId, 'payment_failed', Actor::system(), $storefrontId);
+        // the note says WHY on the stock movements and the order's history (it was empty until 2026-12-04)
+        $movements = $this->inventory->releaseOrder($orderId, 'payment_failed', Actor::system(), $storefrontId, StartFailure::NOTE);
         DB::table('orders')->where('id', $orderId)->update(['status' => 'cancelled', 'updated_at' => now()]);
+        StartFailure::logCancel($orderId, $storefrontId, count($movements));
         // a pickup whose card payment never started closes its reservation too (2026-11-14)
         PickupLifecycle::closeForCancelledOrder($orderId);
     }
