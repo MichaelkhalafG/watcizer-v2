@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Access\DeveloperRole;
 use App\Domain\Access\Role;
 use App\Domain\Access\Roles;
 use App\Models\Storefront\Storefront;
@@ -30,7 +31,10 @@ function grantee(): User
 {
     $user = User::query()->orderBy('id')->skip(3)->firstOrFail();
     foreach (Role::cases() as $role) {
-        app(Roles::class)->revoke($user, $role, allScopes: true);
+        // the developer role leaves by the server's own door only (2026-12-03), as in Tests\Support\Staff
+        $role === Role::Developer
+            ? app(DeveloperRole::class)->revoke($user, notify: false)
+            : app(Roles::class)->revoke($user, $role, allScopes: true);
     }
     app(Roles::class)->forget($user);
 
