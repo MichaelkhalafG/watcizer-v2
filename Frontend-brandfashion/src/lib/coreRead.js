@@ -13,7 +13,7 @@
 //     process holds for the same key, if any → otherwise CoreUnavailableError, which the page lets
 //     propagate to its error boundary: a 5xx, so Google comes back later instead of dropping the URL.
 //
-// The last-good copies live in this process only (per key, newest 2000, kept 24 h). A copy can be up to
+// The last-good copies live in this process only (per key, newest 2000 and 64 MB at most, kept 24 h). A copy can be up to
 // a day old while core is down: the price shown may lag, but the cart and checkout re-validate every
 // price and every stock level against core before an order is taken, so nobody is charged a stale one.
 
@@ -36,28 +36,52 @@ export const isDefiniteMiss = (err) => {
 }
 
 const MAX_ENTRIES = 2000
+// AND a size cap (2026-12-04). The count alone did not bound the memory: measured in a Brand Fashion process after a
+// 32-minute local load, the 2000 copies were 133 MB as JSON and 193 MB of live heap (a product's related cards 80 KB,
+// a product 50 KB), and a process that mostly serves listings (200-260 KB each) could hold three times that. The size is
+// the JSON length of the copy, measured once when it is kept; the oldest copies go first, as with the count.
+const MAX_BYTES = 64 * 1024 * 1024
 const MAX_AGE_MS = 24 * 60 * 60 * 1000
 const RETRY_DELAY_MS = 300
 // A failure is remembered this long, so the page body does not repeat what its generateMetadata just
 // tried (measured: a hanging core cost 6 lookups and 34 s for one page view before this), and a rate-
 // limited core is not hammered harder while it is refusing.
 const FAILURE_HOLD_MS = 5000
-const lastGood = new Map() // key → { value, at }; insertion order = recency
+const lastGood = new Map() // key → { value, at, size }; insertion order = recency
+let lastGoodBytes = 0
 const inFlight = new Map() // key → promise: identical reads at the same moment share one request
 const recentFailure = new Map() // key → { err, at }
 const recentMiss = new Map() // key → at: a definite miss, not asked again within a hold's `fresh` (held reads only)
 
-const remember = (key, value) => {
+const sizeOf = (value) => {
+  try {
+    return JSON.stringify(value)?.length ?? 0
+  } catch {
+    return 0
+  }
+}
+
+const forget = (key) => {
+  const hit = lastGood.get(key)
+  if (!hit) return
+  lastGoodBytes -= hit.size
   lastGood.delete(key)
-  lastGood.set(key, { value, at: Date.now() })
-  if (lastGood.size > MAX_ENTRIES) lastGood.delete(lastGood.keys().next().value)
+}
+
+// The newest copy is always kept, even one larger than the cap on its own: it is the answer just given.
+const remember = (key, value) => {
+  forget(key)
+  const size = sizeOf(value)
+  lastGood.set(key, { value, at: Date.now(), size })
+  lastGoodBytes += size
+  while (lastGood.size > 1 && (lastGood.size > MAX_ENTRIES || lastGoodBytes > MAX_BYTES)) forget(lastGood.keys().next().value)
 }
 
 const recall = (key) => {
   const hit = lastGood.get(key)
   if (!hit) return undefined
   if (Date.now() - hit.at > MAX_AGE_MS) {
-    lastGood.delete(key)
+    forget(key)
     return undefined
   }
   return hit.value
@@ -136,7 +160,7 @@ async function attempt(key, load) {
       return value
     } catch (err) {
       if (isDefiniteMiss(err)) {
-        lastGood.delete(key) // it is gone now; never resurrect it from an old copy
+        forget(key) // it is gone now; never resurrect it from an old copy
         recentMiss.delete(key)
         recentMiss.set(key, Date.now())
         if (recentMiss.size > MAX_ENTRIES) recentMiss.delete(recentMiss.keys().next().value)
@@ -255,6 +279,10 @@ export const heldLookup = (key, fn) => heldValue(key, fn, { ttl: LOOKUP_HOLD.fre
 // For tests only: forget every copy.
 export const __resetCoreRead = () => {
   lastGood.clear()
+  lastGoodBytes = 0
   recentFailure.clear()
   recentMiss.clear()
 }
+
+// For tests only: how much is kept.
+export const __coreReadKept = () => ({ entries: lastGood.size, bytes: lastGoodBytes, maxEntries: MAX_ENTRIES, maxBytes: MAX_BYTES })

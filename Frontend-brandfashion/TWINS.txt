@@ -270,6 +270,9 @@ tests/pageFaq.test.mjs
 src/lib/homeData.js
 tests/homeData.test.mjs
 tests/coreReadHold.test.mjs
+# 2026-12-04, the memory rerun: ONE NEW TWIN. The last good copies in src/lib/coreRead.js are capped by size (64 MB of JSON) as well as
+# by count. Changed on both sides, identically, and still a twin: src/lib/coreRead.js.
+tests/coreReadCap.test.mjs
 # 2026-11-06, the follow-up to the performance pass: FOUR NEW TWINS. src/Components/Promo/promo-surfaces.css is the campaign surfaces'
 # own rules (the deal card, the home's two rails, the campaign page), split out of promo.css rule by rule and imported by CampaignRail.jsx
 # and CampaignPage.jsx after promo.css - a category, brand or product page no longer loads them. tests/listingPack.test.mjs with its
