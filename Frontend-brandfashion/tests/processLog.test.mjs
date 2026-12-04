@@ -27,6 +27,8 @@ describe('processLog', () => {
     const { lines } = install()
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatchObject({ event: 'start', app: 'watchizer', pid: 4242, uptime_s: 12.3, rss: 1000, heapUsed: 400, node: 'v24.16.0', port: '3000' })
+    // the heap limit the process runs under (2026-12-04): the start script's flag is read back here on the server
+    expect(lines[0].heap_limit_mb).toBeGreaterThan(0)
     expect(new Date(lines[0].ts).toISOString()).toBe(lines[0].ts)
   })
 

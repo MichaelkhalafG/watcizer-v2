@@ -13,6 +13,7 @@
 //   (prependListener) and returns; if ours is ever the only one, it re-raises the signal with the default behaviour;
 // - exit: writeSync, because nothing asynchronous runs during `exit`.
 import { writeSync } from 'node:fs'
+import { getHeapStatistics } from 'node:v8'
 
 const INSTALLED = Symbol.for('storefront.processLog')
 
@@ -77,6 +78,15 @@ export function installProcessLog(proc = process, write = stderr) {
 
   proc.on('exit', (code) => log('exit', { code }))
 
-  log('start', { node: proc.version, port: proc.env.PORT ?? null })
+  // heap_limit_mb (2026-12-04): the limit this process really runs under - the start script's --max-old-space-size
+  // (package.json) plus V8's young space, or V8's own default when the host starts the server some other way. The
+  // process's title hides its flags from ps, so this line is how the limit is read on the server.
+  let heapLimitMb = null
+  try {
+    heapLimitMb = Math.round(getHeapStatistics().heap_size_limit / 1048576)
+  } catch {
+    // a figure that cannot be read is not a reason to stop
+  }
+  log('start', { node: proc.version, port: proc.env.PORT ?? null, heap_limit_mb: heapLimitMb })
   return true
 }
