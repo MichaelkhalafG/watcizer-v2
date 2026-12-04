@@ -22,8 +22,17 @@ final class CatalogWarmCommand extends Command
 
     protected $description = "Rebuild the storefronts' listing index, category tree and (when cold) sitemaps before a shopper or crawler has to";
 
+    /**
+     * What this command may use at least, in MB (2026-12-04). Measured on a copy of production's data: 65 MB on a
+     * normal run, 135 MB on a run that has to build Brand Fashion's sitemap (after a flush, a deploy or its expiry).
+     * PHP's own default is 128M: there the cold run died in the sitemap stage, nothing was cached, and EVERY later run
+     * was the cold one again - half a minute of the heaviest work every five minutes, and slow answers around it.
+     */
+    public const MEMORY_FLOOR_MB = 512;
+
     public function handle(CatalogWarmer $warmer): int
     {
+        self::atLeastMemory(self::MEMORY_FLOOR_MB);
         $only = array_values(array_map('intval', array_filter((array) $this->option('storefront'), 'is_numeric')));
         // What search engines and AI are shown of each product (2026-11-14, SearchExposure): every save keeps it, and
         // this catches what no save touched (a bulk price change). Only changed rows are written; a change flushes the
@@ -65,5 +74,31 @@ final class CatalogWarmCommand extends Command
         $this->line(sprintf('peak memory: %.1f MB', memory_get_peak_usage() / 1048576));
 
         return self::SUCCESS;
+    }
+
+    /** Raise PHP's memory_limit to at least this many MB for this run. Never lowers it; no limit (-1) stays no limit. */
+    public static function atLeastMemory(int $mb): void
+    {
+        $raise = self::raisedLimit((string) ini_get('memory_limit'), $mb);
+        if ($raise !== null) {
+            ini_set('memory_limit', $raise);
+        }
+    }
+
+    /** The value to set for a limit that is under $mb MB ("128M", "1G", bytes), or null when it is enough or there is none. */
+    public static function raisedLimit(string $now, int $mb): ?string
+    {
+        $now = trim($now);
+        if ($now === '' || $now === '-1') {
+            return null;
+        }
+        $bytes = (int) $now * match (strtolower(substr($now, -1))) {
+            'g' => 1073741824,
+            'm' => 1048576,
+            'k' => 1024,
+            default => 1,
+        };
+
+        return $bytes < $mb * 1048576 ? $mb.'M' : null;
     }
 }

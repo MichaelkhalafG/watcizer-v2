@@ -593,3 +593,6 @@ tests/productPath.test.mjs
 # 2026-12-04 (short addresses with no page): the same three rules on both sides (/blog, /about, /contact), Brand Fashion also the Tommy Hilfiger 1791479 rule. tests/shortAddresses.test.mjs is on both sides but NOT a twin: Watchizer's reads next.config.js's redirects(), Brand Fashion's reads the middleware's table (M4: src/lib/fixedRedirects.js).
 # 2026-12-04 (the home's meta descriptions, 120 to 155 characters): tests/homeDescription.test.mjs is NEW and a twin; each shop's home page keeps its own words.
 tests/homeDescription.test.mjs
+# 2026-12-04, the 500s around catalog:warm: ONE NEW TWIN. The shop waits 15 seconds for core instead of 5
+# (src/lib/serverFetch.js, SERVER_TIMEOUT_MS). Changed on both sides, identically, and still a twin: src/lib/serverFetch.js.
+tests/serverTimeout.test.mjs

@@ -232,3 +232,21 @@ it('warms only the storefronts listed as live, never every active one', function
     config(['compat.warm_storefronts' => [1, 2]]);
     expect($warmer->activeStorefronts())->toBe([1, 2]);
 });
+
+it('gives itself the memory its cold run needs, and never lowers a higher limit (2026-12-04)', function () {
+    // Measured on a copy of production's data: 135 MB when Brand Fashion's sitemap has to be built; PHP's default is 128M.
+    $raised = fn (string $now): ?string => App\Console\Commands\CatalogWarmCommand::raisedLimit($now, 512);
+    expect($raised('128M'))->toBe('512M')
+        ->and($raised('134217728'))->toBe('512M')
+        ->and($raised('256m'))->toBe('512M')
+        ->and($raised('512M'))->toBeNull()
+        ->and($raised('3072M'))->toBeNull()
+        ->and($raised('2G'))->toBeNull()
+        ->and($raised('-1'))->toBeNull()
+        ->and($raised(''))->toBeNull();
+
+    // and the command applies it: whatever this test process runs under, it is at least the floor afterwards
+    App\Console\Commands\CatalogWarmCommand::atLeastMemory(App\Console\Commands\CatalogWarmCommand::MEMORY_FLOOR_MB);
+    $now = (string) ini_get('memory_limit');
+    expect(App\Console\Commands\CatalogWarmCommand::raisedLimit($now, App\Console\Commands\CatalogWarmCommand::MEMORY_FLOOR_MB))->toBeNull();
+});
