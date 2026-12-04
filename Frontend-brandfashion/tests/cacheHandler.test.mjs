@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const Handler = require('../cache-handler.js')
-const { state, entries, MAX_AGE_MS, STAMP_EVERY_MS } = Handler.__test
+const { state, entries, MAX_AGE_MS, STAMP_EVERY_MS, SEASON_UNKNOWN_GLOBAL, UNKNOWN_WINDOW_MS, UNKNOWN_MAX_AGE_MS } = Handler.__test
 
 const BUILD = '/route-cache/APP_PAGE/0123abcd'
 const key = (path) => `${BUILD}/$${path}`
@@ -30,8 +30,12 @@ beforeEach(() => {
   state.stamp = null
   state.askedAt = -Infinity
   state.inflight = null
+  delete globalThis[SEASON_UNKNOWN_GLOBAL]
 })
-afterEach(() => entries.clear())
+afterEach(() => {
+  entries.clear()
+  delete globalThis[SEASON_UNKNOWN_GLOBAL]
+})
 
 describe('what is kept', () => {
   it('keeps the catalogue pages, each language apart, and nothing else of the shop', async () => {
@@ -133,6 +137,28 @@ describe('what drops it', () => {
     state.fetchStamp = async () => 'stamp-9'
     clock += STAMP_EVERY_MS
     expect(await h.get(key('/en/product/a'))).toBeNull()
+  })
+
+  it('keeps a page rendered without knowing the season for seconds, not five minutes (2026-12-05)', async () => {
+    const h = new Handler({})
+    // a start: the render asked core for the season, got no answer in time, and says so; the store's own stamp request
+    // is then answered, so the page would have been kept as good under that stamp
+    globalThis[SEASON_UNKNOWN_GLOBAL] = clock
+    await h.set(key('/en'), page(), ctx)
+    clock += UNKNOWN_MAX_AGE_MS - 1
+    expect(await h.get(key('/en'))).not.toBeNull()
+    clock += 1
+    expect(await h.get(key('/en'))).toBeNull()
+    // a page stored once the window has passed is kept as always
+    clock += UNKNOWN_WINDOW_MS
+    await h.set(key('/en'), page(), ctx)
+    clock += MAX_AGE_MS - 1
+    expect(await h.get(key('/en'))).not.toBeNull()
+    // and a route handler's answer is never shortened
+    globalThis[SEASON_UNKNOWN_GLOBAL] = clock
+    await h.set('/llms.txt', { kind: 'APP_ROUTE', body: Buffer.from('x'), status: 200, headers: {} }, { revalidate: 3600 })
+    clock += UNKNOWN_MAX_AGE_MS + 1
+    expect(await h.get('/llms.txt')).not.toBeNull()
   })
 
   it('drops entries by tag', async () => {

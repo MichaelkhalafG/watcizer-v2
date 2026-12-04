@@ -68,6 +68,22 @@ describe('the season of a server render', () => {
     expect(await getServerSeason()).toBe('xmas')
   })
 
+  it('marks a render that core never told the season, and only that one (2026-12-05)', async () => {
+    delete globalThis.__wzSeasonUnknownAt
+    answer = new Error('core is slow to give its first answer')
+    expect(await getServerSeason()).toBe(null)
+    expect(globalThis.__wzSeasonUnknownAt).toBe(clock)
+    delete globalThis.__wzSeasonUnknownAt
+    answer = 'xmas'
+    clock += 10_000
+    expect(await getServerSeason()).toBe('xmas')
+    answer = new Error('core is down')
+    clock += 60_000
+    // the last answer stands: this render knows its season, so it is not marked
+    expect(await getServerSeason()).toBe('xmas')
+    expect(globalThis.__wzSeasonUnknownAt).toBeUndefined()
+  })
+
   it('makes one request for renders that arrive together', async () => {
     const all = await Promise.all([getServerSeason(), getServerSeason(), getServerSeason()])
     expect(all).toEqual(['xmas', 'xmas', 'xmas'])

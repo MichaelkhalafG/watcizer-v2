@@ -16,6 +16,12 @@ export const SEASONS = ['xmas']
 /** where the last stamp answer's season is kept in the server process (cache-handler.js writes the same record) */
 export const SEASON_GLOBAL = '__wzSeason'
 
+/**
+ * When a server render last had to go WITHOUT knowing the season (core had never answered this process), as a time in
+ * ms. cache-handler.js reads it under the same name: a page rendered then is kept for a few seconds only (2026-12-05).
+ */
+export const SEASON_UNKNOWN_GLOBAL = '__wzSeasonUnknownAt'
+
 /** a season this app can draw, or null */
 export function cleanSeason(value) {
   return typeof value === 'string' && SEASONS.includes(value) ? value : null

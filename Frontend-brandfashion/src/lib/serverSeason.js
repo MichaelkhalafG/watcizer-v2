@@ -1,6 +1,6 @@
 import serverHttp from './serverFetch'
 import { STOREFRONT_CODE } from './env'
-import { SEASON_GLOBAL, cleanSeason } from './season'
+import { SEASON_GLOBAL, SEASON_UNKNOWN_GLOBAL, cleanSeason } from './season'
 
 // THE SEASON THAT IS ON NOW, FOR THE SERVER RENDER (the Christmas release, 2026-11-29). A TWIN. Server only.
 //
@@ -15,6 +15,10 @@ import { SEASON_GLOBAL, cleanSeason } from './season'
 // request to core, at most one every FRESH_MS for each server process, with a short timeout).
 //
 // Core slow or down: the last answer stands. Nothing ever answered: no season - the shop exactly as it always is.
+// THAT RENDER IS MARKED (2026-12-05). Right after a start, core's first answer can come later than TIMEOUT_MS: the page
+// was rendered with no season and the page cache kept it as good for five minutes (seen locally on 4 Dec: the English
+// home without Christmas while every other page had it). The time of such a render is written under
+// SEASON_UNKNOWN_GLOBAL, and cache-handler.js keeps a page stored just after it for a few seconds only.
 // Through serverHttp (axios), not fetch(): a fetch() here would make every page that renders this layout dynamic, and
 // no page could be cached.
 
@@ -56,5 +60,7 @@ export async function getServerSeason() {
   const record = held()
   if (record && seasonState.now() - record.at < FRESH_MS) return cleanSeason(record.season)
   await refresh()
-  return cleanSeason(held()?.season)
+  const after = held()
+  if (!after) globalThis[SEASON_UNKNOWN_GLOBAL] = seasonState.now()
+  return cleanSeason(after?.season)
 }

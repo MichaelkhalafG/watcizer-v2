@@ -76,6 +76,17 @@ function keepable(key, data) {
 
 // the season of the last stamp answer, for the render (src/lib/season.js names the same record; tests/season.test.mjs)
 const SEASON_GLOBAL = '__wzSeason'
+// A PAGE RENDERED WITHOUT KNOWING THE SEASON (2026-12-05): src/lib/serverSeason.js writes the time of a render that
+// core's season never reached (a start, with core slow to give its first answer). A page stored within UNKNOWN_WINDOW_MS
+// of it may be a Christmas page drawn without Christmas: it is kept for UNKNOWN_MAX_AGE_MS, not five minutes, so the
+// next visitor after that gets it rendered again, with the season core has given by then.
+const SEASON_UNKNOWN_GLOBAL = '__wzSeasonUnknownAt'
+const UNKNOWN_WINDOW_MS = 60 * 1000
+const UNKNOWN_MAX_AGE_MS = 15 * 1000
+function seasonUnknownLately() {
+  const at = globalThis[SEASON_UNKNOWN_GLOBAL]
+  return typeof at === 'number' && state.now() - at >= 0 && state.now() - at < UNKNOWN_WINDOW_MS
+}
 // `stamp` rides the same record: what the season's layer was read under (src/lib/serverSeasonLayer.js holds its answer
 // for exactly as long as the stamp stands)
 function recordSeason(season, stamp) {
@@ -208,12 +219,13 @@ class CacheHandler {
     }
     const page = data.kind === 'APP_PAGE'
     const revalidate = ctx?.cacheControl?.revalidate ?? ctx?.revalidate
-    const maxAgeMs = page ? MAX_AGE_MS : typeof revalidate === 'number' && revalidate > 0 ? revalidate * 1000 : 365 * 86400 * 1000
+    const unsure = page && seasonUnknownLately()
+    const maxAgeMs = page ? (unsure ? Math.min(MAX_AGE_MS, UNKNOWN_MAX_AGE_MS) : MAX_AGE_MS) : typeof revalidate === 'number' && revalidate > 0 ? revalidate * 1000 : 365 * 86400 * 1000
     const stamp = page ? await currentStamp() : undefined
     entries.delete(key)
     entries.set(key, { value: data, lastModified: state.now(), maxAgeMs, stamp, tags: Array.isArray(ctx?.tags) ? ctx.tags : [], bytes: sizeOf(data) })
     evict()
-    debug('stored', key, data.kind, stamp)
+    debug('stored', key, data.kind, stamp, unsure ? 'season unknown: short' : '')
   }
 
   async revalidateTag(tags) {
@@ -226,4 +238,4 @@ class CacheHandler {
 
 module.exports = CacheHandler
 // for the tests (tests/cacheHandler.test.mjs)
-module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES, recordSeason, MAX_ENTRIES, MAX_BYTES, sizeOf }
+module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES, recordSeason, MAX_ENTRIES, MAX_BYTES, sizeOf, SEASON_UNKNOWN_GLOBAL, UNKNOWN_WINDOW_MS, UNKNOWN_MAX_AGE_MS }

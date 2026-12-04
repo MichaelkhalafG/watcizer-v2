@@ -1,6 +1,6 @@
 import serverHttp from './serverFetch'
 import { STOREFRONT_CODE } from './env'
-import { SEASON_GLOBAL } from './season'
+import { SEASON_GLOBAL, SEASON_UNKNOWN_GLOBAL } from './season'
 import { seasonCopy } from '../season/copy'
 
 // WHAT THE SEASON'S LAYER DRAWS, FOR THE SERVER RENDER (the Christmas release, 2026-11-29). A TWIN. Server only.
@@ -65,6 +65,9 @@ const list = (v) => (Array.isArray(v) ? v : [])
 export async function getServerSeasonLayer(season, lang) {
   if (!season) return null
   if (!fresh()) await refresh()
+  // nothing ever answered: this render draws no tiles, no picks and no add-on notice. It is marked like a render that
+  // did not know the season (serverSeason.js), so the page cache keeps such a page for a few seconds only (2026-12-05)
+  if (!layerState.held) globalThis[SEASON_UNKNOWN_GLOBAL] = layerState.now()
   const data = layerState.held?.data || {}
   // an answer for another season than the one being rendered (the season changed between the two requests): its
   // words and art are drawn, its data is not
