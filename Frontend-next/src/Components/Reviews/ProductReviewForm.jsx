@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { API_BASE, STOREFRONT_CODE } from '../../lib/env'
 import { deviceId, loadTurnstile, turnstileToken } from '../../lib/turnstile'
+import { testingModeWords } from '../../lib/testingMode'
 import GoogleReviewButtons from './GoogleReviewButtons'
 
 // WRITE A REVIEW, FROM THE PRODUCT PAGE (Michael's decisions, 2026-11-17). A TWIN, under the product's reviews.
@@ -118,7 +119,9 @@ export default function ProductReviewForm({ productId, lang = 'en', form = null 
       }
       setState(res.status === 409 ? 'already' : 'idle')
       if (res.status === 409) return
-      setError(res.status === 429 ? t.limited : res.status === 422 ? t.check : t.failed)
+      // Testing Mode (an update is running): core's own words, in the page's language
+      const closed = res.status === 503 ? testingModeWords(503, await res.json().catch(() => null), lang) : null
+      setError(closed || (res.status === 429 ? t.limited : res.status === 422 ? t.check : t.failed))
     } catch {
       setState('idle')
       setError(t.failed)

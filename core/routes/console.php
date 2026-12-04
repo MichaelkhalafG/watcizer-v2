@@ -196,3 +196,14 @@ Schedule::command('seo:weekly-report')->weeklyOn(1, '07:00')->withoutOverlapping
 Schedule::command('seo:quick-wins')->dailyAt('06:40')->withoutOverlapping();
 // ARTICLES WEEK BY WEEK (Michael, 2026-11-14): on day 6 of a publishing week, a reminder when next week is not written.
 Schedule::command('blog:week reminder')->timezone('Africa/Cairo')->dailyAt('09:00')->withoutOverlapping();
+
+/*
+| THE MODES (2026-12-04, App\Domain\Modes\Modes). Testing Mode pauses the jobs that change orders or stock or send a
+| message; Emergency Mode pauses the expiry of unpaid online orders and the marketing messages. Which lines, exactly, is
+| Modes::PAUSED - one list, read here for EVERY entry above, so a job added later is paused by adding its name there.
+| A paused job is skipped, not queued: it runs at its next tick after the mode is off, and each of them is written to
+| catch up (they work from what is due, not from the tick). Keep this block LAST.
+*/
+foreach (Schedule::events() as $event) {
+    $event->skip(fn (): bool => \App\Domain\Modes\Modes::pausesScheduled((string) $event->command));
+}

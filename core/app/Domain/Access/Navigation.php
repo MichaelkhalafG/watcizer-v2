@@ -173,6 +173,8 @@ final class Navigation
                     self::item('storefronts', ManageText::t('common.storefronts', 'المتاجر'), 'Store', Role::MANAGE_STOREFRONT_SETUP, route: 'manage.storefronts.index'),
                     // Each shop's season and its dates (2026-11-29): developer only, like the Storefronts page.
                     self::item('seasons', ManageText::t('seasons.title', 'المواسم'), 'Snowflake', Role::MANAGE_SEASONS, route: 'manage.seasons.index'),
+                    // Testing, Emergency and Lock Mode (2026-12-04): developer only.
+                    self::item('modes', ManageText::t('modes.title', 'الأوضاع'), 'ShieldAlert', Role::MANAGE_MODES, route: 'manage.modes.index'),
                     self::item('users', ManageText::t('users.title', 'المستخدمون والصلاحيات'), 'Users', Role::MANAGE_USERS, route: 'manage.users.index'),
                     // Who changed what (wave 4D). Beside the users screen because it answers the
                     // question that screen raises: these people can change things — what did they?

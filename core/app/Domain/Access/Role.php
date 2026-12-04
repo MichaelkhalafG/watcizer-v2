@@ -100,6 +100,7 @@ enum Role: string
         self::MANAGE_SEASONS,
         self::MANAGE_STOREFRONT_SETUP,
         self::MANAGE_PAYMENT_SETUP,
+        self::MANAGE_MODES,
     ];
 
     /** Every ability that exists, restricted ones included. Used to register the gates. */
@@ -209,6 +210,9 @@ enum Role: string
      * 2026-11-29 it no longer opens the Payment methods page ({@see self::MANAGE_PAYMENT_SETUP}).
      */
     public const MANAGE_PAYMENTS = 'manage-payments';
+
+    /** THE MODES PAGE (Testing, Emergency, Lock: App\Domain\Modes\Modes): developer only, new on 2026-12-04. */
+    public const MANAGE_MODES = 'manage-modes';
 
     /** THE PAYMENT METHODS PAGE (providers, methods, their order, the badges): developer only since 2026-11-29. */
     public const MANAGE_PAYMENT_SETUP = 'manage-payment-setup';

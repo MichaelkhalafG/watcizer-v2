@@ -34,6 +34,7 @@ use App\Http\Controllers\Manage\MailCampaignController;
 use App\Http\Controllers\Manage\ReEngagementController;
 use App\Http\Controllers\Manage\NotFoundController;
 use App\Http\Controllers\Manage\ReviewController;
+use App\Http\Controllers\Manage\ModeController;
 use App\Http\Controllers\Manage\SeasonController;
 use App\Http\Controllers\Manage\SeoTextController;
 use App\Http\Controllers\Manage\ShippingController;
@@ -130,6 +131,15 @@ Route::prefix('manage')->name('manage.')->group(function (): void {
         | THE SEASONS PAGE (2026-11-29): DEVELOPER ONLY (manage-seasons). Each shop's season and the dates that switch
         | it on and off; the shops read what is on now from the cache-stamp answer.
         */
+        /*
+        | THE MODES PAGE (2026-12-04): DEVELOPER ONLY (manage-modes). Testing, Emergency and Lock Mode: on or off, with
+        | a reason. The same switch as `php artisan mode:on|off` (App\Domain\Modes\Modes).
+        */
+        Route::middleware('can:'.Role::MANAGE_MODES)->group(function (): void {
+            Route::get('modes', [ModeController::class, 'index'])->name('modes.index');
+            Route::put('modes/{mode}', [ModeController::class, 'update'])->where('mode', '[a-z]+')->name('modes.update');
+        });
+
         Route::middleware('can:'.Role::MANAGE_SEASONS)->group(function (): void {
             Route::get('seasons', [SeasonController::class, 'index'])->name('seasons.index');
             Route::put('seasons/{storefront}', [SeasonController::class, 'update'])

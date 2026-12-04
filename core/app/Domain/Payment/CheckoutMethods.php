@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Payment;
 
+use App\Domain\Modes\Modes;
 use App\Models\Storefront\StorefrontPaymentProvider;
 use App\Support\Coerce;
 use Illuminate\Support\Facades\DB;
@@ -144,6 +145,9 @@ final class CheckoutMethods
      */
     public function onlineLive(int $storefrontId): bool
     {
+        if (Modes::on(Modes::EMERGENCY)) {
+            return false;                       // EMERGENCY MODE: no online payment can be started (see rows())
+        }
         $ids = DB::table('storefront_payment_providers')->where('storefront_id', $storefrontId)
             ->whereNotIn('provider', OfflineProvider::KEYS)->pluck('id')->all();
         foreach ($ids as $id) {
@@ -172,10 +176,19 @@ final class CheckoutMethods
         $winners = MethodList::forCustomer($storefrontId, 'ar');
         $settings = self::settings(array_map(fn (array $row): int => $row['id'], $winners));
 
+        // EMERGENCY MODE (2026-12-04, App\Domain\Modes\Modes): the online methods are not offered and an order that
+        // names one is refused before it is written - on both shops, at once. No setting is read differently or
+        // written: the rows, their order, limits and contracts are untouched, so the mode off is the list as it was.
+        // Cash on delivery, pay at the store and WhatsApp stay. Callbacks never come through here.
+        $emergency = Modes::on(Modes::EMERGENCY);
+
         $out = [];
         foreach ($winners as $row) {
             $full = $admin[$row['id']] ?? null;
             if ($full === null || $full['unusable'] !== null || ! $this->contractLive($full['provider_id'])) {
+                continue;
+            }
+            if ($emergency && ! in_array($full['provider'], OfflineProvider::KEYS, true)) {
                 continue;
             }
             // A row with no English label: forCustomer falls back to the KEY, and "bank_installment"

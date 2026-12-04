@@ -6,6 +6,7 @@ use App\Domain\Access\Navigation;
 use App\Domain\Access\Preferences;
 use App\Domain\Access\Role;
 use App\Domain\Access\Roles;
+use App\Domain\Modes\Modes;
 use App\Models\User;
 use App\Support\Branding;
 use Illuminate\Http\Request;
@@ -91,6 +92,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'abilities' => $user === null ? [] : self::abilities($roles, $user),
             'nav' => $user === null ? [] : Navigation::for($user),
+            // THE MODES THAT ARE ON (2026-12-04): the banner every dashboard page shows while one is. A guest gets none.
+            'modes' => $user === null ? [] : Modes::active(),
             // One-shot messages set with `->with('status', …)`; the shell renders and forgets them.
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

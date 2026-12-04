@@ -66,6 +66,8 @@ export interface SharedProps {
     /** The active locale's dictionary. Empty until the i18n backlog's step 1 — `t()` falls back. */
     translations: Translations;
     flash: { status: string | null; error: string | null; warning: string | null };
+    /** the modes that are ON (Testing, Emergency, Lock): the banner of every dashboard page */
+    modes: Array<{ name: string; reason: string; by: string; at: string }>;
     errors: Record<string, string>;
     [key: string]: unknown;
 }

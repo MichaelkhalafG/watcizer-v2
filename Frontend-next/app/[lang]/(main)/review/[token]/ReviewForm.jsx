@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { API_BASE, STOREFRONT_CODE } from '@/src/lib/env'
+import { testingModeWords } from '@/src/lib/testingMode'
 import GoogleReviewButtons from '@/src/Components/Reviews/GoogleReviewButtons'
 
 // ONE product's review form on the review page (SEO Phase 5, 2026-11-14) — a TWIN. Stars, words, the name to show and
@@ -65,6 +66,9 @@ export default function ReviewForm({ token, product, lang = 'en', google = [] })
       }
       if (res.status === 409) return setState('done')
       setState('idle')
+      // Testing Mode (an update is running): core's own words, in the page's language
+      const closed = res.status === 503 ? testingModeWords(503, await res.json().catch(() => null), ar ? 'ar' : 'en') : null
+      if (closed) return setError(closed)
       setError(
         res.status === 422
           ? ar

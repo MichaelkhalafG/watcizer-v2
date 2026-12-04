@@ -3,6 +3,7 @@
 namespace App\Storefront;
 
 use App\Domain\Campaigns\CampaignPrices;
+use App\Domain\Modes\Modes;
 use App\Domain\Seasons\Seasons;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
@@ -120,7 +121,10 @@ final class StorefrontCache
         $season = Seasons::active($storefrontId);
 
         return substr(hash('sha256', $this->version($storefrontId).'|'.(is_int($edits) ? $edits : 0).'|'.CampaignPrices::liveKey($storefrontId)
-            .($season === Seasons::NONE ? '' : '|season:'.$season)), 0, 20);
+            .($season === Seasons::NONE ? '' : '|season:'.$season)
+            // EMERGENCY MODE (2026-12-04): the pages name the payment methods (the footer's badges), so the shops drop
+            // them when it is switched on and again when it is switched off. With it off the stamp is what it was.
+            .(Modes::on(Modes::EMERGENCY) ? '|emergency' : '')), 0, 20);
     }
 
     /** The counter forgetProduct() and forgetCard() bump (part of stamp()); kept forever, like the version. */

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Access\Roles;
+use App\Domain\Modes\DashboardGate;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -37,10 +38,13 @@ final class EnsureDashboardAccess
                 : redirect()->guest(route('manage.login'));
         }
 
-        if (! app(Roles::class)->hasAnyRole($user)) {
+        $roles = app(Roles::class);
+        if (! $roles->hasAnyRole($user)) {
             abort(403, 'This account has no dashboard access.');
         }
 
-        return $next($request);
+        // THE MODES (2026-12-04): Lock and Emergency end other people's sessions, Testing makes the dashboard read-only.
+        // Never the developer's. With no mode on this is one is_file on a path that does not exist.
+        return DashboardGate::refusal($request, $roles->isDeveloper($user)) ?? $next($request);
     }
 }

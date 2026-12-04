@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Manage\Auth;
 use App\Domain\Access\Preferences;
 use App\Domain\Access\Roles;
 use App\Domain\Activity\ActivityLog;
+use App\Domain\Modes\DashboardGate;
+use App\Domain\Modes\Modes;
 use App\Models\User;
 use App\Support\Coerce;
 use App\Support\ManageText;
@@ -106,8 +108,19 @@ final class LoginController
             ]);
         }
 
+        // LOCK MODE (2026-12-04): nobody but the developer signs in. The credentials were right, so the reason is said.
+        if (Modes::on(Modes::LOCK) && ! app(Roles::class)->isDeveloper($user)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages(['email' => DashboardGate::lockedMessage()]);
+        }
+
         RateLimiter::clear($key);
         $request->session()->regenerate();
+        // when this session signed in: Emergency and Lock end the sessions older than their switch (Modes::sessionsCutAt)
+        $request->session()->put(Modes::SESSION_LOGIN_AT, time());
         // who opened the dashboard, and when (M1w) — the signed-in user is the actor
         ActivityLog::record('users', Coerce::nint($user->getAuthIdentifier()), ActivityLog::LOGIN, label: $user->email);
 

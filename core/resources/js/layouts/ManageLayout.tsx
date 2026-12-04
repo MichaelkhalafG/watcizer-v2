@@ -27,7 +27,7 @@ export default function ManageLayout({
     actions,
     children,
 }: PropsWithChildren<{ title?: string; crumbs?: Crumb[]; actions?: ReactNode }>) {
-    const { dir, locale, branding, credit, flash } = usePage<SharedProps>().props;
+    const { dir, locale, branding, credit, flash, modes } = usePage<SharedProps>().props;
     const [collapsed, setCollapsed] = useState(false);
     const [navOpen, setNavOpen] = useState(false);
 
@@ -78,6 +78,21 @@ export default function ManageLayout({
 
                 <main className="flex-1 px-4 py-6 sm:px-6">
                     <div className="mx-auto w-full max-w-7xl space-y-6">
+                        {/* THE MODES THAT ARE ON (2026-12-04): on every page, above everything, until switched off */}
+                        {(modes ?? []).map((mode) => (
+                            <Alert key={mode.name} tone={mode.name === 'testing' ? 'warning' : 'error'}>
+                                <span data-testid={`mode-banner-${mode.name}`}>
+                                    <strong>
+                                        {mode.name === 'testing'
+                                            ? t('modes.banner_testing', 'وضع الاختبار مفعّل: المتجران للتصفح فقط ولوحة التحكم للقراءة فقط.')
+                                            : mode.name === 'emergency'
+                                              ? t('modes.banner_emergency', 'وضع الطوارئ مفعّل: الدفع أونلاين متوقف في المتجرين. الدفع عند الاستلام والاستلام من المتجر يعملان.')
+                                              : t('modes.banner_lock', 'وضع القفل مفعّل: لوحة التحكم مغلقة أمام الجميع عدا المطوّر.')}
+                                    </strong>{' '}
+                                    {t('modes.banner_reason', 'السبب: :reason', { reason: mode.reason })}
+                                </span>
+                            </Alert>
+                        ))}
                         {flash.status ? <Alert tone="success">{flash.status}</Alert> : null}
                         {flash.warning ? <Alert tone="warning">{flash.warning}</Alert> : null}
                         {flash.error ? <Alert tone="error">{flash.error}</Alert> : null}

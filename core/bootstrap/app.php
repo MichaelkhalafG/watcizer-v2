@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\ManageError;
+use App\Http\Middleware\ApiModeGate;
 use App\Http\Middleware\CheckApiCode;
 use App\Http\Middleware\CompatAuth;
 use App\Http\Middleware\CompatGuestCart;
@@ -34,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->throttleApi();
+        // TESTING MODE (2026-12-04): a shop's write is answered before the throttle, a controller or a query (ApiModeGate)
+        $middleware->api(prepend: [ApiModeGate::class]);
 
         // The dashboard's login route is `manage.login`, not the framework's default `login`.
         // Without this, `auth` throws RouteNotFoundException for a guest — a 500 where a redirect

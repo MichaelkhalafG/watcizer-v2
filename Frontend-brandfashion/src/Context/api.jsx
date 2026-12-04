@@ -1,5 +1,7 @@
 import axios from 'axios'
 import { useAuthStore } from '../Store/authStore'
+import { useToastStore } from '../Store/toastStore'
+import { testingModeMessage } from '../lib/testingMode'
 import { API_BASE, PUBLIC_API_KEY } from '../lib/env'
 
 const http = axios.create({
@@ -47,6 +49,13 @@ http.interceptors.response.use(
       sessionStorage.getItem('token')
     ) {
       useAuthStore.getState().logout()
+    }
+    // TESTING MODE (2026-12-04, src/lib/testingMode.js): during an update core closes every write for a few minutes
+    // and says so in both languages. Said here, once, in the page's language, whatever asked; the caller still gets
+    // its failure and keeps the screen as it was.
+    if (typeof window !== 'undefined') {
+      const closed = testingModeMessage(error, document.documentElement.lang)
+      if (closed) useToastStore.getState().showToast(closed, 'warning')
     }
     return Promise.reject(error)
   },

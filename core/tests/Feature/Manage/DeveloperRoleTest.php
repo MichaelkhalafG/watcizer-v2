@@ -115,7 +115,7 @@ it('opens every developer-only page to the developer, and never answers it 403',
     }
 });
 
-it('gives the developer every administrator ability and the three of its own, and an administrator none of the three', function () {
+it('gives the developer every administrator ability and the four of its own, and an administrator none of the four', function () {
     $roles = app(Roles::class);
     $dev = Staff::developer();
     foreach ([...Role::ABILITIES, ...Role::DEVELOPER_ONLY] as $ability) {
@@ -123,7 +123,7 @@ it('gives the developer every administrator ability and the three of its own, an
         expect(actingAs($dev)->get('/manage')->getStatusCode())->toBe(200);
     }
     expect($roles->can($dev, Role::MANAGE_MEDIA_PRUNE))->toBeFalse()
-        ->and(Role::DEVELOPER_ONLY)->toBe([Role::MANAGE_SEASONS, Role::MANAGE_STOREFRONT_SETUP, Role::MANAGE_PAYMENT_SETUP]);
+        ->and(Role::DEVELOPER_ONLY)->toBe([Role::MANAGE_SEASONS, Role::MANAGE_STOREFRONT_SETUP, Role::MANAGE_PAYMENT_SETUP, Role::MANAGE_MODES]);
     $admin = Staff::admin();
     foreach (Role::DEVELOPER_ONLY as $ability) {
         expect($roles->can($admin, $ability))->toBeFalse("an administrator must not hold {$ability}");

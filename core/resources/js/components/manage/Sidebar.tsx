@@ -26,6 +26,7 @@ import {
     Rows3,
     Ruler,
     Scale,
+    ShieldAlert,
     ShoppingCart,
     Snowflake,
     Sparkles,
@@ -79,6 +80,7 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
     Disc3,
     MapPin,
     Snowflake,
+    ShieldAlert,
     PackagePlus,
     Sparkles,
 };

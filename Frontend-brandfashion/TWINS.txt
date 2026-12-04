@@ -596,3 +596,7 @@ tests/homeDescription.test.mjs
 # 2026-12-04, the 500s around catalog:warm: ONE NEW TWIN. The shop waits 15 seconds for core instead of 5
 # (src/lib/serverFetch.js, SERVER_TIMEOUT_MS). Changed on both sides, identically, and still a twin: src/lib/serverFetch.js.
 tests/serverTimeout.test.mjs
+# 2026-12-04, Testing Mode: TWO NEW TWINS. Core closes every write during an update and answers 503 testing_mode with both
+# languages; src/Context/api.jsx says it once, in the page's language (changed on both sides, identically, still a twin).
+src/lib/testingMode.js
+tests/testingMode.test.mjs
