@@ -1219,6 +1219,15 @@ export default function PromotionForm({
                     options={scope_options}
                     storefronts={form.data.storefronts}
                     redemptions={rule?.redemptions}
+                    productLabels={productLabels}
+                    onProductLabel={(id, title) => setProductLabels((labels) => ({ ...labels, [String(id)]: title }))}
+                    productPicker={(onPick) => (
+                        <ProductSearch
+                            storefrontId={storefrontId}
+                            label={t("promotions.exclude_products", "أو منتجات بعينها لا يُخصم منها")}
+                            onPick={(hit) => onPick(hit.id, hit.title)}
+                        />
+                    )}
                 />
                 </details>
 

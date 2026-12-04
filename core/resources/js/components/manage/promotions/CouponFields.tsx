@@ -100,9 +100,13 @@ interface Props {
     options: ScopeOptions;
     storefronts: number[];
     redemptions?: number;
+    /** Single products for the exclusion (2026-12-04): the page's product search, and the titles of the chosen ones. */
+    productPicker?: (onPick: (id: number, title: string) => void) => React.ReactNode;
+    productLabels?: Record<string, string>;
+    onProductLabel?: (id: number, title: string) => void;
 }
 
-export function CouponFields({ data, errors, setField, options, storefronts, redemptions }: Props) {
+export function CouponFields({ data, errors, setField, options, storefronts, redemptions, productPicker, productLabels, onProductLabel }: Props) {
     const t = useT();
 
     const field = (key: keyof CouponData, label: string, hint: string, props: { type?: string; dir?: string } = {}) => (
@@ -216,7 +220,18 @@ export function CouponFields({ data, errors, setField, options, storefronts, red
                     options={options}
                     storefronts={storefronts}
                     errors={errors}
-                />
+                    productLabels={productLabels}
+                >
+                    {productPicker
+                        ? productPicker((id, title) => {
+                              onProductLabel?.(id, title);
+                              const has = data.scopes.some((s) => s.role === "exclude" && s.dimension === "product" && s.value_id === id);
+                              if (!has) {
+                                  setField("scopes", [...data.scopes, { role: "exclude", dimension: "product", value_id: id, value: null }]);
+                              }
+                          })
+                        : null}
+                </ScopePicker>
 
                 <ScopePicker
                     role="qualify"
@@ -247,6 +262,7 @@ function ScopePicker({
     options,
     storefronts,
     errors,
+    productLabels,
     children,
 }: {
     role: ScopeRole;
@@ -257,6 +273,7 @@ function ScopePicker({
     options: ScopeOptions;
     storefronts: number[];
     errors: Props["errors"];
+    productLabels?: Record<string, string>;
     children?: React.ReactNode;
 }) {
     const t = useT();
@@ -291,6 +308,9 @@ function ScopePicker({
     };
     const remove = (index: number) => setField("scopes", data.scopes.filter((_, i) => i !== index));
     const labelOf = (scope: ScopeRow): string => {
+        if (scope.dimension === "product") {
+            return `${t("promotions.scope_product", "منتج")}: ${productLabels?.[String(scope.value_id)] ?? `#${scope.value_id}`}`;
+        }
         const dimension = dimensions.find((d) => d.key === scope.dimension);
         const key = scope.dimension === "family" ? scope.value : String(scope.value_id);
         // a category may sit at any level (Wallets is under another): look in both lists before showing the bare id

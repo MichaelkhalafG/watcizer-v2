@@ -557,6 +557,39 @@ it('takes 10 % off every product EXCEPT the excluded brands\' watches — WR10\'
     expect($included->discount)->toBe(200.0);
 });
 
+it('never takes the code off a single excluded product, beside the watches of the excluded brands (2026-12-04)', function () {
+    $watch = cpProduct('watch', 0, 5000.0);                            // brand X's watch: excluded by brand + type
+    $other = cpProduct('watch', 0, 3000.0, $watch['brand']);          // another brand: discounted
+    $bag = cpProduct('bag', 0, 2000.0);                                 // not a watch, but NAMED: excluded on its own
+    cpRule(['code' => 'WR10P', 'apply_per' => PromotionMoney::PER_ORDER, 'include_sale_items' => 1], [
+        ['role' => 'exclude', 'dimension' => 'brand', 'value_id' => $watch['brand']],
+        ['role' => 'exclude', 'dimension' => 'family', 'value' => 'watch'],
+        ['role' => 'exclude', 'dimension' => 'product', 'value_id' => $bag['id']],
+    ], [PromotionFixture::percentDiscount(10)]);
+    $engine = app(PromotionEngine::class);
+
+    // the named product does not NARROW the brand exclusion to itself: brand X's watch stays out, and so does the bag
+    $mixed = $engine->evaluate(cpSnapshot([[$watch, 1], [$other, 1], [$bag, 1]], 'WR10P'));
+    expect($mixed->discount)->toBe(300.0)
+        ->and(array_column($mixed->lines, 'product_id'))->toBe([$other['id']]);
+
+    $only = $engine->evaluate(cpSnapshot([[$bag, 2]], 'WR10P'));
+    expect($only->discount)->toBe(0.0)
+        ->and($only->coupon['status'] ?? null)->toBe(CouponStatus::NO_ELIGIBLE_ITEMS);
+});
+
+it('excludes a single product with no other exclusion: everything else keeps the discount', function () {
+    $watch = cpProduct('watch', 0, 5000.0);
+    $bag = cpProduct('bag', 0, 2000.0);
+    cpRule(['code' => 'ONEOUT', 'apply_per' => PromotionMoney::PER_ORDER, 'include_sale_items' => 1], [
+        ['role' => 'exclude', 'dimension' => 'product', 'value_id' => $watch['id']],
+    ], [PromotionFixture::percentDiscount(10)]);
+
+    $out = app(PromotionEngine::class)->evaluate(cpSnapshot([[$watch, 1], [$bag, 1]], 'ONEOUT'));
+    expect($out->discount)->toBe(200.0)
+        ->and(array_column($out->lines, 'product_id'))->toBe([$bag['id']]);
+});
+
 it('excludes only the brand AND the product type together: a non-watch of an excluded brand keeps the discount', function () {
     $bag = cpProduct('bag', 0, 2000.0);
     cpRule(['code' => 'BR10', 'apply_per' => PromotionMoney::PER_ORDER], [
