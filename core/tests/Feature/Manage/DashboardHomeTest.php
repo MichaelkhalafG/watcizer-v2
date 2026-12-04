@@ -116,19 +116,24 @@ it('draws a bar for every day of the window, including the days nothing sold', f
 });
 
 it('compares today with the SAME WEEKDAY, and says so when there is no history to compare with', function () {
-    $today = Carbon::now()->startOfDay();
+    // A FROZEN DAY NO REAL ORDER HAS (2026-12-04). The baseline reads every order of the database, and on a copy with
+    // production's rows the real orders of the last four weeks were in it: the old assertions (at least 2 weeks, under
+    // 9999) passed or failed by the day of the week the suite ran on. In 2035 only this test's rows exist.
+    Carbon::setTestNow(Carbon::parse('2035-06-13 12:00:00'));
+    try {
+        $today = Carbon::now()->startOfDay();
+        expect(dashBaseline()['weeks'])->toBe(0, 'no history: the page says so instead of a percentage');
 
-    // two earlier same-weekdays, and one order yesterday that must NOT reach the baseline
-    dashOrder(['status' => 'pending', 'total_price_for_order' => 300, 'created_at' => $today->copy()->subWeek()->addHours(10)]);
-    dashOrder(['status' => 'pending', 'total_price_for_order' => 500, 'created_at' => $today->copy()->subWeeks(2)->addHours(10)]);
-    dashOrder(['status' => 'pending', 'total_price_for_order' => 9999, 'created_at' => $today->copy()->subDay()->addHours(10)]);
+        // two earlier same-weekdays, and one order yesterday that must NOT reach the baseline
+        dashOrder(['status' => 'pending', 'total_price_for_order' => 300, 'created_at' => $today->copy()->subWeek()->addHours(10)]);
+        dashOrder(['status' => 'pending', 'total_price_for_order' => 500, 'created_at' => $today->copy()->subWeeks(2)->addHours(10)]);
+        dashOrder(['status' => 'pending', 'total_price_for_order' => 9999, 'created_at' => $today->copy()->subDay()->addHours(10)]);
 
-    $baseline = dashBaseline();
-
-    // the baseline averages the same weekday over the weeks that HAVE data, and yesterday is not one of them
-    expect($baseline['weeks'])->toBeGreaterThanOrEqual(2)
-        ->and($baseline['ordered'])->toBeGreaterThan(0.0)
-        ->and($baseline['ordered'])->toBeLessThan(9999.0);
+        // the baseline averages the same weekday over the weeks that HAVE data, and yesterday is not one of them
+        expect(dashBaseline())->toBe(['orders' => 1.0, 'ordered' => 400.0, 'weeks' => 2]);
+    } finally {
+        Carbon::setTestNow();
+    }
 });
 
 it('never divides by zero on a shop with no orders at all — Brand Fashion\'s normal state', function () {
