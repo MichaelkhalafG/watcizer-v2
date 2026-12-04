@@ -4,7 +4,7 @@ import { useUIStore } from '../../Store/uiStore'
 import { useToastStore } from '../../Store/toastStore'
 import { cartStore, refusedAddMessage } from '../../Store/cartStore'
 import { localizeHref } from '../../utils/localePath'
-import { productUrl } from '../../utils/productUrl'
+import { productUrl, productPath } from '../../utils/productUrl'
 import { fromLegacyCard } from '../../lib/cardData'
 import BfProductCard from './BfProductCard'
 
@@ -26,7 +26,7 @@ const ProductCard = ({ product, showRating = true, eager = false, first = false 
   if (!product) return null
   const lang = language === 'ar' ? 'ar' : 'en'
   const card = fromLegacyCard(product, lang)
-  const href = localizeHref(card.slug ? `/product/${card.slug}` : productUrl(product), lang)
+  const href = localizeHref(card.slug ? productPath(card.slug) : productUrl(product), lang)
 
   const onAdd = async () => {
     const price = Number(product.selling_price || 0)

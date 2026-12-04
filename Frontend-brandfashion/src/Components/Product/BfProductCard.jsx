@@ -13,6 +13,7 @@ import { livePrice } from '@/src/lib/campaign'
 import OfferStrip, { offerClass } from '@/src/Components/Promo/OfferStrip'
 import { GiftPickTag } from '@/src/Components/Season/SeasonProduct'
 import './BfProductCard.css'
+import { productPath } from '../../utils/productUrl'
 
 /*
  * The Brand Fashion product card — direction C "Shelf", BRAND_FASHION_UI_SPEC v2.11 §8 (B3; re-cut in the
@@ -155,7 +156,7 @@ export default function BfProductCard({
   // a second photo with no recorded rendition: the optimiser's copy at the card's size, as for the cover — measured
   // on a category page, the second photos alone were 1.2 MB of 1200 px files for 190 px tiles (the performance pass)
   const hoverPlain = !!hoverSrc && !hoverSources.avif && !hoverSources.webp
-  const link = href ?? `/product/${product.slug}`
+  const link = href ?? productPath(product.slug)
 
   // ── the picker (only with variant rows, §11.5 / §8.6)
   const hasPicker = variants.length > 0

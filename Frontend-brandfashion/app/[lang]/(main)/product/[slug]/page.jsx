@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation'
+import { noSlug } from '@/src/utils/productUrl'
 import { reportedNotFound } from '@/src/lib/notFoundReport'
 import { getServerV2Pickup, getServerV2Product, getServerV2Related, getServerShippingFees } from '@/src/lib/serverV2'
 import { offerShippingDetails, offerReturnPolicy, offerWarranty } from '@/src/lib/shopSchema'
@@ -25,6 +27,9 @@ export function generateStaticParams() {
 
 async function load(params) {
   const { slug } = await params
+  // '/product/null' (a link once built from a product with no slug, 2026-12-03): a plain 404 at once, with no read
+  // of core and no report
+  if (noSlug(slug)) notFound()
   const detail = await getServerV2Product(slug)   // null = core said no such product; a core failure throws (5xx, never a 404)
   if (!detail) return { slug, detail: null, related: null }
   const related = await getServerV2Related(slug)

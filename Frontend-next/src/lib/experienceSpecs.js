@@ -2,6 +2,7 @@ import { fromV2Product, specRowsIn } from './v2Product'
 import { transformProductData } from '../utils/transformProduct'
 import { buildProductSeo } from './detailSeo'
 import { PRODUCT_ID, CAPTION_KEYS, CAPTION_FEATURE_IDS, COPY } from '../content/grandPrix1513477'
+import { productPath } from '../utils/productUrl'
 
 /*
  * The experience page's model: core's v2 product answer → what the page renders (2026-10-27, the brand model 2026-10-28).
@@ -108,7 +109,7 @@ export function experienceModel(page) {
   return {
     id: Number(p.id),
     slug: String(p.slug || ''),
-    productPath: `/product/${p.slug}`,
+    productPath: productPath(p.slug),
     title: both((l) => txt(p.title, l)),
     brand: both((l) => txt(p.brand?.name, l)),
     modelNumber: p.model_number ? String(p.model_number) : '',

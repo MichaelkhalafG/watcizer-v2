@@ -12,6 +12,7 @@ import { ASSET_BASE } from '@/src/lib/env'
 import { localizeHref } from '@/src/utils/localePath'
 import '@/src/Components/Blog/blog.css'
 import '@/src/Components/Blog/article.css'
+import { productPath } from '../../../../../src/utils/productUrl'
 
 const pick = (pair, lang) => (pair?.[lang] || pair?.[lang === 'ar' ? 'en' : 'ar'] || '').trim()
 
@@ -102,7 +103,7 @@ export default function BlogClient({ blog, team }) {
           {hero.product ? (
             <figcaption className="wz-article__credit">
               {ar ? 'في الصورة: ' : 'Pictured: '}
-              <Link href={`/product/${hero.product.slug}`}>{hero.product.title}</Link>
+              <Link href={productPath(hero.product.slug)}>{hero.product.title}</Link>
             </figcaption>
           ) : null}
         </figure>

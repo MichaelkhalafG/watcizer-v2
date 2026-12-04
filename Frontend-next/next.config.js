@@ -114,6 +114,12 @@ const nextConfig = {
       { source: '/order-list', destination: '/account?tab=orders', permanent: true },
       { source: '/wish-list', destination: '/account', permanent: true }, // the wishlist is gone (batch 1)
       { source: '/Search', destination: '/listing', permanent: true },
+      // Addresses that were asked for and had no page (2026-12-04, Search Console and Bing): the blog's index is
+      // /blogs (/ar/blog was asked 13 times; /blog/<article> and /blog/feed are untouched, the rule is the bare path),
+      // and the two pages people type by their short names. Each has its /ar twin from arabicToo().
+      { source: '/blog', destination: '/blogs', permanent: true },
+      { source: '/about', destination: '/about-us', permanent: true },
+      { source: '/contact', destination: '/contact-us', permanent: true },
       // The 404 map (2026-10-09, Search Console export): old URLs whose page exists under another
       // name, or whose real product is gone. Everything else in the map is handled by the routes (a raw
       // brand name resolves; a raw product title falls through to its brand) or stays a 404.

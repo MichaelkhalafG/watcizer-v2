@@ -3,6 +3,7 @@ import SeasonArt from '@/src/Components/Season/SeasonArt'
 import { GIFT_GUIDE_HREF } from '@/src/Components/Season/SeasonChrome'
 import { pictureSources, optimized, optimizedSet, CARD_MAX } from '@/src/utils/picture'
 import BannerStamp from './BannerStamp'
+import { productPath } from '../../utils/productUrl'
 
 // BRAND FASHION'S CHRISTMAS CAMPAIGN BANNER (the Christmas release, 2026-11-29). This shop's own. A SERVER component.
 //
@@ -25,7 +26,7 @@ function Tag({ card, lang, index }) {
   const plain = !sources.avif && !sources.webp
   const title = card.title?.[lang] || card.title?.en || ''
   return (
-    <Link className={`ssn-bn__tag ssn-bn__tag--${index + 1}`} href={`/product/${card.slug}`} prefetch={false} aria-label={title}>
+    <Link className={`ssn-bn__tag ssn-bn__tag--${index + 1}`} href={productPath(card.slug)} prefetch={false} aria-label={title}>
       <span className="ssn-bn__string" aria-hidden="true" />
       <span className="ssn-bn__bow" aria-hidden="true" />
       <picture>

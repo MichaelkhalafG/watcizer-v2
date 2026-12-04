@@ -58,6 +58,20 @@ describe('the old shop URLs', () => {
     expect(r.headers.get('location')).toBe('https://api.brandfashionegy.com/Uploads_Images/Product/1.webp')
   })
 
+  it('answers 410 to an old picture the map does not know (2026-12-04)', async () => {
+    stubCore()
+    const r = await run('https://www.brandfashionegy.com/wp-content/uploads/2023/11/unknown.jpg')
+    expect(r.status).toBe(410)
+    expect(asked.length).toBe(1)
+  })
+
+  it('does not call an old picture gone while core cannot say (2026-12-04)', async () => {
+    vi.stubGlobal('fetch', async () => new Response('busy', { status: 503 }))
+    expect((await run('https://www.brandfashionegy.com/wp-content/uploads/2024/02/x.jpg')).status).not.toBe(410)
+    vi.stubGlobal('fetch', async () => { throw new Error('timeout') })
+    expect((await run('https://www.brandfashionegy.com/wp-content/uploads/2024/02/x.jpg')).status).not.toBe(410)
+  })
+
   it('drops a trailing slash with one 301 when the map has no row', async () => {
     stubCore()
     const r = await run('https://www.brandfashionegy.com/product/kept-slug/')

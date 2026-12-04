@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { PUBLIC_API_KEY, STOREFRONT_CODE } from './src/lib/env'
 import { askedKey, rememberAsked } from './src/lib/askedStash'
+import { fixedRedirect } from './src/lib/fixedRedirects'
 
 // Arabic URLs (S-AR stage 1, 2026-10-01). English keeps the bare URLs; Arabic lives under /ar/.
 //
@@ -34,7 +35,8 @@ const CANONICAL_HOST = (process.env.SITE_CANONICAL_HOST || '').toLowerCase()
 //     the old post categories /category/blog and /category/uncategorized (they collide with /category/[slug]),
 //     /wp-content/uploads/… (old image URLs) and the old Arabic switch ?lang=ar.
 // A hit is ONE 301 to the new URL (its /ar twin for ?lang=ar). No row: a trailing slash is dropped (301 — what Next
-// would have done), anything else is served as it is. WordPress internals answer 410 Gone here, without asking core.
+// would have done), anything else is served as it is. WordPress internals answer 410 Gone here, without asking core;
+// an old picture under /wp-content/uploads/ that the map does not know answers 410 too (2026-12-04).
 const LEGACY_BASES = /^\/(product-category|brand-category|gender-category|collection|product-tag)(\/|$)/
 const LEGACY_POST_CATEGORY = /^\/category\/(blog|uncategorized)\/?$/
 // A bare old base — WordPress's index of every category, brand, collection or tag (2026-11-14: an imported article links
@@ -63,7 +65,8 @@ function gone() {
 }
 
 // core's answer for one old path, or null (no row, core slow or down — the page is then served as it is)
-async function lookup(path) {
+// `seen.status` (when given) is core's own answer: 404 is a definite "no row", anything else is not knowing
+async function lookup(path, seen = {}) {
   if (!ORIGIN) return null
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 1500)
@@ -75,6 +78,7 @@ async function lookup(path) {
       signal: controller.signal,
       cache: 'no-store',
     })
+    seen.status = r.status
     if (r.status !== 200) return null
     const body = await r.json()
     return typeof body?.data?.to === 'string' && body.data.to !== '' ? body.data.to : null
@@ -87,12 +91,12 @@ async function lookup(path) {
 
 // A 301 that says what it is (2026-11-28): Next's redirect answers carry no Content-Type and the bare target as the
 // body, so Search Console filed a third of Brand Fashion's crawl under "other file type". The same status and Location,
-// plus text/html and a one-link body.
+// plus text/html and a one-link body. `status` 308 for the fixed rules that were `permanent: true` (src/lib/fixedRedirects.js).
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-function moved(url) {
+function moved(url, status = 301) {
   const href = String(url)
   return new NextResponse(`<!doctype html><meta charset="utf-8"><title>Moved</title><a href="${escapeHtml(href)}">${escapeHtml(href)}</a>`, {
-    status: 301,
+    status,
     headers: { Location: href, 'Content-Type': 'text/html; charset=utf-8' },
   })
 }
@@ -153,6 +157,13 @@ export async function middleware(request) {
   const { pathname, searchParams } = request.nextUrl
   const host = (request.headers.get('host') || '').toLowerCase()
 
+  // THE FIXED REDIRECTS FIRST (next.config.js's until 2026-11-28, M4): Next answered them before this middleware ran,
+  // so they still come before the canonical host and everything else - now with a Content-Type.
+  // (Next takes only an absolute Location from a middleware, and writes one on the request's own host back as the path
+  // and query, as its config redirect did; core's targets stay absolute.)
+  const fixed = fixedRedirect(request.nextUrl.pathname, request.nextUrl.search, ORIGIN)
+  if (fixed) return moved(new URL(fixed.location, request.nextUrl.origin), fixed.status)
+
   if (CANONICAL_HOST) {
     const bare = CANONICAL_HOST.replace(/^www\./, '')
     if (host !== CANONICAL_HOST && (host === bare || host === `www.${bare}`)) {
@@ -197,9 +208,13 @@ export async function middleware(request) {
   }
   const slash = pathname.length > 1 && pathname.endsWith('/')
   if (slash || lang || LEGACY_BASES.test(pathname) || LEGACY_POST_CATEGORY.test(pathname) || pathname.startsWith('/wp-content/uploads/')) {
-    const to = await lookup(pathname)
+    const seen = {}
+    const to = await lookup(pathname, seen)
     if (to) return moved(target(request, to, lang === 'ar'))
     if (LEGACY_BASE_INDEX.test(pathname)) return moved(onThisHost(request, lang === 'ar' ? '/ar/listing' : '/listing', ''))
+    // an old WordPress picture the map has no new address for is GONE (2026-12-04): 410, not this app's 404 page.
+    // Only on core's own "no row" (404): a slow or failing core is not knowing, and a 410 is for good.
+    if (pathname.startsWith('/wp-content/uploads/') && seen.status === 404) return gone()
     if (slash || lang) {
       const params = new URLSearchParams(searchParams)
       params.delete('lang')
@@ -241,11 +256,13 @@ export async function middleware(request) {
 export const config = {
   // In the server's own Node process (Next 15.5's Node middleware), so the hand-over above reaches the page's render.
   runtime: 'nodejs',
-  // Pages only: not Next's own assets, the API/image redirects, or files with an extension (robots.txt,
-  // sitemap.xml, images, the manifest) — EXCEPT the old shop's files, which must reach the branch above: its upload
-  // URLs and the WordPress scripts that answer 410.
+  // Pages only: not Next's own assets or files with an extension (robots.txt, sitemap.xml, images, the manifest) —
+  // EXCEPT the old shop's files, which must reach the branch above (its upload URLs and the WordPress scripts that
+  // answer 410), and /api and /Uploads_Images in any case, which the fixed redirects send to core (since 2026-11-28).
   matcher: [
     '/((?!_next/|api/|Uploads_Images/|.*\\.[a-zA-Z0-9]+$).*)',
+    '/:family([Aa][Pp][Ii]|[Uu][Pp][Ll][Oo][Aa][Dd][Ss]_[Ii][Mm][Aa][Gg][Ee][Ss])',
+    '/:family([Aa][Pp][Ii]|[Uu][Pp][Ll][Oo][Aa][Dd][Ss]_[Ii][Mm][Aa][Gg][Ee][Ss])/:path*',
     '/wp-content/:path*',
     '/wp-login.php',
     '/xmlrpc.php',

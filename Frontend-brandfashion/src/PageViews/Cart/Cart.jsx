@@ -29,6 +29,7 @@ import { localizeHref } from '../../utils/localePath'
 import { STOREFRONT_CODE } from '../../lib/env'
 import PaymentBadges from '../../Components/Promo/PaymentBadges'
 import './Cart.css'
+import { productPath } from '../../utils/productUrl'
 
 /*
  * Brand Fashion's cart page (DIVERGED 2026-10-19, B7) — on core's v2 cart. Watchizer's twin reads compat:
@@ -56,7 +57,7 @@ const lineView = (item, lang) => {
     name: txt(p.title, lang),
     brand: txt(p.brand?.name, lang),
     image: p.image?.src || null,
-    url: p.slug ? `/product/${p.slug}` : '/listing',
+    url: p.slug ? productPath(p.slug) : '/listing',
     label,
     unit,
     list,

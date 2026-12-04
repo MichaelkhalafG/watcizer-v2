@@ -1,4 +1,5 @@
-import { permanentRedirect } from 'next/navigation'
+import { permanentRedirect, notFound } from 'next/navigation'
+import { noSlug } from '@/src/utils/productUrl'
 import { reportedNotFound } from '@/src/lib/notFoundReport'
 import { getServerProductCard, fetchProductByName, localizedProduct, getServerTables, getServerNav } from '@/src/lib/serverCatalog'
 import { getServerV2Pickup, getServerV2Product, getServerShippingFees } from '@/src/lib/serverV2'
@@ -141,6 +142,9 @@ async function notFoundOrBrand(param, urlLang) {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params
+  // '/product/null' (a link once built from a product with no slug, 2026-12-03): a plain 404 at once, with no read
+  // of core and no report
+  if (noSlug(slug)) notFound()
   const resolved = await resolveProduct(slug)
   // notFound() HERE (in generateMetadata, before the page streams) is what sets a
   // real 404 status. The route has a loading.jsx boundary, so once the page body
@@ -163,6 +167,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductPage({ params }) {
   const { slug } = await params
+  if (noSlug(slug)) notFound()
   const resolved = await resolveProduct(slug)
   const { urlLang } = await requestLang()
   if (!resolved) await notFoundOrBrand(slug, urlLang)

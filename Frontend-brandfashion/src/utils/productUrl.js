@@ -10,7 +10,7 @@ export const productUrl = (product) => {
   if (!product) return '/listing'
   const englishName = product.name || product.product_title || ''
   const slug = toSlug(englishName)
-  return slug ? `/product/${slug}` : `/product/${product.id ?? ''}`
+  return slug ? `/product/${slug}` : productPath(product.id)
 }
 
 // Readable, language-stable offer URL. Offers carry a flat English name
@@ -24,3 +24,12 @@ export const offerUrl = (offer) => {
 }
 
 export default productUrl
+
+// A product's address from its slug - or the listing when there is no slug (2026-12-03). A template like
+// `/product/${x.slug}` prints '/product/null' for a product that came without one, and search engines kept asking
+// for that address on both shops. Every link built from a slug goes through here (tests/productPath.test.mjs).
+export const noSlug = (slug) => {
+  const s = typeof slug === 'string' ? slug.trim() : typeof slug === 'number' ? String(slug) : ''
+  return !s || s === 'null' || s === 'undefined'
+}
+export const productPath = (slug) => (noSlug(slug) ? '/listing' : `/product/${String(slug).trim()}`)

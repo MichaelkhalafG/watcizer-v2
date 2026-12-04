@@ -46,7 +46,10 @@ describe('the 404 report', () => {
       const src = read(p)
       // the cached product page (M3, 2026-11-28) reports from the middleware's hand-over, never from the headers
       expect(src, p).toMatch(p.includes('product/[slug]') ? /await reportedNotFound\(\{ lang: urlLang, path: `\/product\/\$\{\w+\}` \}\)/ : /await reportedNotFound\(\)/)
-      expect(src.replace(/\/\/.*$/gm, ''), p).not.toMatch(/(^|[^.\w])notFound\(\)/m)   // no unreported 404 left
+      // one 404 is unreported on purpose (2026-12-03): /product/null and its kind, a link built from a product without a
+      // slug - known, answered before anything is read, and it would only fill the report (tests/productPath.test.mjs)
+      const known = src.replaceAll('if (noSlug(slug)) notFound()', '')
+      expect(known.replace(/\/\/.*$/gm, ''), p).not.toMatch(/(^|[^.\w])notFound\(\)/m)   // no other unreported 404 left
     }
     // Next runs the root 404 component on EVERY page (measured on a production build), so it must not report
     expect(read('app/[lang]/not-found.jsx')).not.toMatch(/reportNotFound|reportedNotFound/)

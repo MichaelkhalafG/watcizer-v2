@@ -20,6 +20,7 @@ import { livePrice } from '@/src/lib/campaign'
 import { money as dealMoney } from '@/src/lib/campaign'
 import { optimized, pictureSources } from '@/src/utils/picture'
 import './BfHome.css'
+import { productPath } from '../../utils/productUrl'
 
 // A SMALL PICTURE AT ITS BOX (2026-11-28, the home's weight): the brand logos and category tiles were the original
 // files (15-75 KB each for a 44-56 px box; Lighthouse: 282 KiB to save). The optimiser's copy at the box's width, and
@@ -287,7 +288,7 @@ export default function BfHome({ home, meta, seasonHero = null, afterHero = null
               products: (r.cards || []).slice(0, 3).map((raw) => ({ ...raw, price: livePrice(raw.price, raw.id, livePriceMap) })).map((c) => ({
                 id: c.id,
                 // each card of the banner opens ITS OWN product
-                href: `/product/${c.slug}`,
+                href: productPath(c.slug),
                 image: c.image?.src,
                 title: txt(c.title, lang),
                 price: dealMoney(c.price?.has_sale ? c.price.sale_amount : c.price?.amount, lang),
@@ -354,7 +355,7 @@ export default function BfHome({ home, meta, seasonHero = null, afterHero = null
             </div>
             <div className="bf-hero__strip" aria-hidden="true">
               {deals.slice(0, 6).map((c, i) => (
-                <a className="bf-hero__photo" key={c.id} href={L(`/product/${c.slug}`)} tabIndex={-1} style={i >= 3 ? { display: 'var(--bf-hero-extra, none)' } : undefined}>
+                <a className="bf-hero__photo" key={c.id} href={L(productPath(c.slug))} tabIndex={-1} style={i >= 3 ? { display: 'var(--bf-hero-extra, none)' } : undefined}>
                   <StripPhoto image={c.image} alt={txt(c.title, lang) || txt(c.name, lang) || ''} eager={i < 3} />
                 </a>
               ))}
@@ -397,7 +398,7 @@ export default function BfHome({ home, meta, seasonHero = null, afterHero = null
             </div>
             {deals.slice(0, 6).map((c, i) => (
               <div key={c.id} className={i >= 4 ? 'bf-deals__desktop-only' : undefined}>
-                <BfProductCard product={c} lang={lang} ground="white" href={L(`/product/${c.slug}`)} />
+                <BfProductCard product={c} lang={lang} ground="white" href={L(productPath(c.slug))} />
               </div>
             ))}
           </div>

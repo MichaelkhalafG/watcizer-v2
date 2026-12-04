@@ -14,6 +14,7 @@ import { getServerV2Meta } from './serverV2'
 import { dealerBrands, dealerSentence } from './dealers'
 import { SHOP_NAME } from './siteAddress'
 import { withDefaultOg } from './defaultOg'
+import { productPath } from '../utils/productUrl'
 
 // THE ORIGINAL WATCHES PAGE (Michael, 2026-11-14). A TWIN. The existing listing — the same grid, filters, sorting and
 // pages — over core's `collection=original-watches`: the watches the hide-from-search rule leaves alone (never a
@@ -77,7 +78,7 @@ export async function OriginalWatchesPage() {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: c.heading[lang],
-        itemListElement: cards.map((card, i) => ({ '@type': 'ListItem', position: i + 1, url: urlOf(`/product/${card.slug}`, lang) })),
+        itemListElement: cards.map((card, i) => ({ '@type': 'ListItem', position: i + 1, url: urlOf(productPath(card.slug), lang) })),
       }
     : null
   const qc = new QueryClient()

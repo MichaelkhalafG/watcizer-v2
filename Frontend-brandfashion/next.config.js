@@ -92,60 +92,9 @@ const nextConfig = {
       { source: '/sitemap.xml', destination: '/sitemaps/index.xml' },
     ]
   },
-  async redirects() {
-    // Every legacy path below has an ARABIC twin under /ar (S-AR stage 1 puts Arabic there): /ar/offers 404'd
-    // while /offers redirected (Search Console, 2026-10-22), because middleware rewrites /ar/offers onto
-    // /offers AFTER redirects have run, and /offers is a redirect, not a page. So each rule is declared twice,
-    // the second time with /ar on both sides; a destination on another host (core) is left as it is.
-    const arabicToo = (rules) =>
-      rules.flatMap((r) =>
-        r.destination.startsWith('/') ? [r, { ...r, source: `/ar${r.source}`, destination: `/ar${r.destination}` }] : [r],
-      )
-    return arabicToo([
-      // /api/* and /Uploads_Images/* on the storefront's own host are REDIRECTED to core, no longer
-      // proxied (2026-10-01). The proxy had the sitemaps' fault: measured live from Chrome (Brotli on),
-      // /api/catalog/meta, /api/show_shipping_city and /api/all_product_rating answered 200 with an
-      // EMPTY body (content-encoding: br, content-length: 0), and product images intermittently 200
-      // with no bytes — as a browser and as Googlebot; curl never showed it. Nothing on the site
-      // requests these paths (every page uses api.watchizereg.com directly), so only old links and
-      // indexed image URLs arrive here. 308 keeps the method, and the image URL Google holds moves
-      // to the one that serves it.
-      { source: '/api/:path*', destination: process.env.LARAVEL_ORIGIN + '/api/:path*', permanent: true },
-      { source: '/Uploads_Images/:path*', destination: process.env.LARAVEL_ORIGIN + '/Uploads_Images/:path*', permanent: true },
-      // `/offers` is a PAGE on Brand Fashion now — the dashboard's offers (round 5, 2026-10-18); the copied app
-      // redirected it to the discount listing, which is "Sale", a different concept.
-      { source: '/listingsearch', destination: '/listing', permanent: true },
-      { source: '/edit-profile', destination: '/account?tab=profile', permanent: true },
-      { source: '/order-list', destination: '/account?tab=orders', permanent: true },
-      { source: '/wish-list', destination: '/account', permanent: true }, // the wishlist is gone (batch 1)
-      { source: '/Search', destination: '/listing', permanent: true },
-      // The 404 map (2026-10-09, Search Console export): old URLs whose page exists under another
-      // name, or whose real product is gone. Everything else in the map is handled by the routes (a raw
-      // brand name resolves; a raw product title falls through to its brand) or stays a 404.
-      // Written ENCODED: Next matches the request's encoded pathname, so a literal space never matches
-      // (measured on a local build 2026-10-09). The trailing "." is part of the URL Google holds.
-      { source: '/grade/New%20Products.', destination: '/grade/new-arrival', permanent: true },
-      {
-        source: '/product/rolex-datejust-36-two-tone-white-dial-watch-for-women',
-        destination: '/product/rolex-datejust-36mm-white-dial-two-tone-watch-for-women', // product 594, renamed
-        permanent: true,
-      },
-      // Three Rolex products that were real but are gone, under CLEAN slugs — so the raw-title fallback
-      // in the product route does not catch them, by design (widening it would 308 seeder URLs that
-      // never existed). Bounded entries to the brand instead (developer 2026-10-09).
-      { source: '/product/rolex-yacht-master-ii-44-white-dial-watch-for-men', destination: '/brand/rolex', permanent: true },
-      { source: '/product/rolex-cosmograph-daytona-40-gold-white-dial-watch-for-men', destination: '/brand/rolex', permanent: true },
-      { source: '/product/rolex-sky-dweller-42-black-dial-watch-for-men', destination: '/brand/rolex', permanent: true },
-      // Bing's Site Scan (2026-11-27): two subtype addresses our own page texts link to (the Electronics category's
-      // text, written for Watchizer's names) answer 404 here. Exactly these two, and their /ar twins; every live
-      // subtype page of this shop (/subtypes/diver above all) is untouched (tests/subtypesUntouched.test.mjs).
-      // statusCode 301 (Michael asked for 301; Next's permanent: true answers 308)
-      { source: '/subtypes/audio', destination: '/subtypes/earphones-headphones', statusCode: 301 },
-      { source: '/subtypes/watches', destination: '/category/watches', statusCode: 301 },
-      // the third dead link of the same text (2026-11-28): Brand Fashion has no electronics subtype, only the category
-      { source: '/subtypes/electronics', destination: '/category/electronics', statusCode: 301 },
-    ])
-  },
+  // The fixed redirects are not here since 2026-12-04 (M4, written 2026-11-28): Next answered a config redirect with no
+  // Content-Type, so they moved into middleware.js, which answers them first, exactly as Next did, with text/html
+  // (src/lib/fixedRedirects.js holds the table).
   images: {
     // Self-hosted catalog/brand images live on the Laravel origin
     // (api.watchizereg.com in prod, 127.0.0.1:8000 / localhost:8000 in dev);

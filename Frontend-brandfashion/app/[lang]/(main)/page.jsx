@@ -22,10 +22,11 @@ export const dynamic = 'force-dynamic'
 const HOME_TEXT = {
   // The English title and description are the old site's Rank Math text (D-14, 2026-11-11), the old site's
   // "BrandFashion" written "Brand Fashion", as the shop writes its name; the Arabic stays this site's own (the old site had no Arabic SEO).
+  // 2026-12-04: the English description was 167 characters and search engines cut it; the same sentence in 144.
   en: {
     title: 'Original Watches in Egypt | Bags | Sunglasses | Brand Fashion',
     description:
-      'Shop 100% original watches in Egypt, bags, sunglasses, and accessories for men and women at Brand Fashion. Enjoy exclusive discounts and fast delivery on all products.',
+      'Shop 100% original watches in Egypt, bags, sunglasses and accessories for men and women at Brand Fashion. Exclusive discounts and fast delivery.',
     alt: 'Brand Fashion — Luxury Watches',
     locale: 'en_US',
   },

@@ -6,6 +6,7 @@ import { aisleTint, FAMILIES } from '@/src/lib/aisleTint'
 import { txt } from '@/src/lib/cardData'
 import { localizeHref } from '@/src/utils/localePath'
 import './BfRail.css'
+import { productPath } from '../../utils/productUrl'
 
 /*
  * A product rail (spec v2.11 §9 — the repeated blocks). Used on the home (B6) and under the PDP (B5).
@@ -94,7 +95,7 @@ export default function BfRail({ title, cards = [], seeAllHref = null, lang = 'e
       </header>
       <div className="bf-rail__track" ref={trackRef}>
         {cards.map((c) => (
-          <BfProductCard key={c.id} product={c} lang={lang} ground={tinted ? 'tint' : 'white'} href={localizeHref(`/product/${c.slug}`, lang)} onAdd={onAdd} />
+          <BfProductCard key={c.id} product={c} lang={lang} ground={tinted ? 'tint' : 'white'} href={localizeHref(productPath(c.slug), lang)} onAdd={onAdd} />
         ))}
         {short ? (
           <a className="bf-rail__browse" href={localizeHref(browse, lang)}>

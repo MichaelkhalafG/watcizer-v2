@@ -10,6 +10,7 @@ import { faqOf, listedBlocks } from '@/src/lib/dataBlocks'
 import { TRUST_PAGES } from '@/src/content/trustPages'
 import { SHOP_NAME } from '@/src/lib/siteAddress'
 import { heroShareImage } from '@/src/lib/blogHero'
+import { productPath } from '../../../../../src/utils/productUrl'
 
 const SHOP = SHOP_NAME
 
@@ -129,7 +130,7 @@ export default async function BlogPage({ params }) {
       itemListElement: b.block.items.map((item, i) => ({
         '@type': 'ListItem',
         position: i + 1,
-        url: `${SITE}${localePath(`/product/${item.slug}`, urlLang)}`,
+        url: `${SITE}${localePath(productPath(item.slug), urlLang)}`,
         name: inLang(item.title, urlLang),
       })),
     })),

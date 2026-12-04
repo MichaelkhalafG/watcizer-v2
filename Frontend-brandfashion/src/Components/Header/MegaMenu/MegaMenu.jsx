@@ -13,6 +13,7 @@ import { useSeasonLayer, isGiftPick } from '../../../Hooks/useSeason'
 import SeasonArt from '../../Season/SeasonArt'
 import { GiftGuideRow, StarIcon } from '../../Season/SeasonChrome'
 import './megaMenu.css'
+import { productPath } from '../../../utils/productUrl'
 
 // The mega menu (the twelve updates, Part 4, 2026-11-05). A TWIN. It replaces the "Shop" dropdown — one
 // narrow column that scrolled inside itself.
@@ -108,7 +109,7 @@ export const DEFAULT_HREFS = {
   category: (c) => `/category/${nodeSlug(c)}`,
   child: (c, parent) => menuChildHref(c, parent, null),
   brand: (b) => `/brand/${b.slug}`,
-  product: (p) => `/product/${p.slug}`,
+  product: (p) => productPath(p.slug),
   gender: () => '/listing',
   genderChild: () => '/listing',
   sale: () => '/listing',

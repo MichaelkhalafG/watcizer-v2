@@ -1,4 +1,5 @@
 import Link from '@/src/Components/LocaleLink'
+import { productPath } from '../../utils/productUrl'
 
 // ONE live data block of an article (SEO Phase 3, 2026-11-14) — a TWIN. Core resolved it (every LIVE product of its
 // scope, in stock first); this only draws it, in the server HTML. THE STOCK RULE: an out-of-stock product keeps its
@@ -31,7 +32,7 @@ function srcSetOf(image) {
 
 export function BlockCard({ item, lang }) {
   const ar = lang === 'ar'
-  const href = `/product/${item.slug}`
+  const href = productPath(item.slug)
   const title = pick(item.title, lang)
   return (
     <li className={`wz-dblock__card${item.in_stock ? '' : ' is-out'}`}>
@@ -83,7 +84,7 @@ function Compare({ block, lang }) {
             <tr key={item.id}>
               <td>{item.model || '—'}</td>
               <td>
-                <Link href={`/product/${item.slug}`}>{pick(item.title, lang)}</Link>
+                <Link href={productPath(item.slug)}>{pick(item.title, lang)}</Link>
               </td>
               <td>
                 <Price price={item.price} ar={ar} />

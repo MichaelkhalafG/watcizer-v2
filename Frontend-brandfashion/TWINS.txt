@@ -585,3 +585,8 @@ src/lib/cachedPages.js
 tests/cachedPages.test.mjs
 # 2026-12-03 (the shops' memory, the cause): tests/serverQueryClient.test.mjs is NEW and a twin; app/providers.jsx changed on both sides identically (gcTime Infinity on the server: a finite one set a ten-minute timer per query that kept each render in memory).
 tests/serverQueryClient.test.mjs
+# 2026-12-03 (no link to /product/null): tests/productPath.test.mjs is NEW and a twin; src/utils/productUrl.js gained productPath() and noSlug() on both sides identically; every product link built from a slug goes through productPath().
+tests/productPath.test.mjs
+# 2026-12-04 (short addresses with no page): the same three rules on both sides (/blog, /about, /contact), Brand Fashion also the Tommy Hilfiger 1791479 rule. tests/shortAddresses.test.mjs is on both sides but NOT a twin: Watchizer's reads next.config.js's redirects(), Brand Fashion's reads the middleware's table (M4: src/lib/fixedRedirects.js).
+# 2026-12-04 (the home's meta descriptions, 120 to 155 characters): tests/homeDescription.test.mjs is NEW and a twin; each shop's home page keeps its own words.
+tests/homeDescription.test.mjs
