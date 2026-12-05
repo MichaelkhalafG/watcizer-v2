@@ -24,6 +24,13 @@ parameters:
             identifier: argument.type
             path: config/filesystems.php
             count: 1
+        # (Michael, 2026-12-05): checkout's shipping guard keeps `|| $addressId === null` exactly as it ships -
+        # a dependency-upgrade release does not change checkout logic. The newer larastan proves it always false
+        # (the address is created just above when there is no pickup); removing it is CHECKUP L1, with its test.
+        -
+            identifier: identical.alwaysFalse
+            path: app/Storefront/StorefrontCheckout.php
+            count: 1
     # The memory limit lives in CONFIG now, via the bootstrap file: PHPStan has no parameter for it,
     # and every run in this repo's notes carried `--memory-limit=1G` by hand — so a run WITHOUT the
     # flag died at the default and looked like a broken codebase rather than a broken command.

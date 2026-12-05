@@ -192,7 +192,7 @@ final class StorefrontCheckout
             // the prices charged — the storefront shows and sends the same number. A PICKUP order has no delivery at all.
             $freeOver = FreeShipping::threshold($storefrontId);
             $waived = $pickupPlan === null && FreeShipping::applies($freeOver, $subtotal);
-            $shipping = $pickupPlan !== null || $waived ? 0.0 : $this->shippingCost($addressId);
+            $shipping = $pickupPlan !== null || $waived || $addressId === null ? 0.0 : $this->shippingCost($addressId);
             $goodsTotal = round($subtotal + $shipping, 2);
             $serverTotal = round($goodsTotal + $addonTotal, 2);
             if (abs($clientTotal - $serverTotal) > 0.01) {
