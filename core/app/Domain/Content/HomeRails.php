@@ -449,8 +449,9 @@ final class HomeRails
         }
         // A hand-picked rail has no listing of its own: its optional "See more" link (Block A3, 2026-11-12) — an
         // internal path only, so both shops' locale routers can follow it.
-        if ($data['kind'] === self::CUSTOM && self::isPath($data['more_href'] ?? null)) {
-            $settings['more_href'] = trim((string) $data['more_href']);
+        $moreHref = $data['more_href'] ?? null;
+        if ($data['kind'] === self::CUSTOM && self::isPath($moreHref)) {
+            $settings['more_href'] = trim((string) $moreHref);
         }
         if ($data['kind'] === self::BRAND_BANNER) {
             $settings['colors'] = array_map('strtoupper', $data['colors'] ?? []);

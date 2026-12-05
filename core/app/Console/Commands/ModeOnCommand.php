@@ -24,13 +24,12 @@ final class ModeOnCommand extends Command
         $name = $this->argument('name');
         $reason = $this->option('reason');
         try {
-            $result = Modes::switch(is_string($name) ? $name : '', true, is_string($reason) ? $reason : '');
+            $result = Modes::switch($name, true, is_string($reason) ? $reason : '');
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage().'. Example: php artisan mode:on testing --reason="deploy"');
 
             return self::INVALID;
         }
-        $name = is_string($name) ? $name : '';
         $this->info($result['changed'] ? "{$name} mode is ON." : "{$name} mode was already on: nothing written, no e-mail sent.");
         self::reportMail($this, $result);
 

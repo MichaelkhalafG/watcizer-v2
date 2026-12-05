@@ -391,7 +391,7 @@ final class StorefrontCart
                 }
             }
             $line = $unit === null ? null : round($unit * $quantity, 2);
-            if ($problem === null && $line !== null) {
+            if ($problem === null) {
                 $count += $quantity;
                 $subtotal += $line;
                 $promoLines[] = new CartLine(productId: $productId, variantId: $variantId, offerId: null,

@@ -23,13 +23,12 @@ final class ModeOffCommand extends Command
         $name = $this->argument('name');
         $reason = $this->option('reason');
         try {
-            $result = Modes::switch(is_string($name) ? $name : '', false, is_string($reason) ? $reason : '');
+            $result = Modes::switch($name, false, is_string($reason) ? $reason : '');
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
             return self::INVALID;
         }
-        $name = is_string($name) ? $name : '';
         $this->info($result['changed'] ? "{$name} mode is off." : "{$name} mode was already off: nothing written, no e-mail sent.");
         ModeOnCommand::reportMail($this, $result);
 

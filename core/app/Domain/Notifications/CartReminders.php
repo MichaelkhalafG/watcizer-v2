@@ -226,7 +226,7 @@ final class CartReminders
         if ($s['with_code'] && PromotionRules::moneyRewardsEnabled($sf)) {
             $existing = Row::nint($r, 'code_id');
             $issued = $existing === null ? PersonalCodes::issue($sf, $email, 'cart_reminder', $reminderId, $s['percent'], $s['cap'], $s['valid_days']) : null;
-            $codeRow = Row::cast(DB::table('core_personal_codes')->where('id', $existing ?? ($issued['id'] ?? 0))->first() ?? new \stdClass);
+            $codeRow = Row::cast(DB::table('core_personal_codes')->where('id', $issued['id'] ?? $existing ?? 0)->first() ?? new \stdClass);
             if ($issued !== null) {
                 DB::table('core_cart_reminders')->where('id', $reminderId)->update(['code_id' => $issued['id'], 'updated_at' => now()]);
             }

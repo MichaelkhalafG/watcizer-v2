@@ -71,9 +71,7 @@ final class Routes
 
             $verbs = [];
             foreach ($route->methods() as $verb) {
-                if (is_string($verb)) {
-                    $verbs[] = $verb;
-                }
+                $verbs[] = $verb;
             }
 
             $out[] = [$uri, $verbs];

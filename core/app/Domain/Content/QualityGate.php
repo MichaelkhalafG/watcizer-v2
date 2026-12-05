@@ -601,7 +601,7 @@ final class QualityGate
             $lo = $range === null ? null : Coerce::float(Row::nstr($range, 'lo') ?? '0');
             $hi = $range === null ? null : Coerce::float(Row::nstr($range, 'hi') ?? '0');
             foreach ($prices as $p) {
-                if ($lo === null || $hi === null || $p < floor($lo) || $p > ceil($hi)) {
+                if ($lo === null || $p < floor($lo) || $p > ceil($hi)) {
                     $reasons[] = sprintf('a price outside the page\'s LIVE prices (EGP %s; LIVE EGP %s–%s)', number_format($p), number_format((float) $lo), number_format((float) $hi));
                 }
             }

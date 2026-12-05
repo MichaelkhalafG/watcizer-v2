@@ -24,9 +24,9 @@ final class DeveloperGrantCommand extends Command
     public function handle(DeveloperRole $developers): int
     {
         $email = $this->argument('email');
-        $user = is_string($email) && $email !== '' ? User::query()->where('email', $email)->first() : null;
+        $user = $email !== '' ? User::query()->where('email', $email)->first() : null;
         if (! $user instanceof User) {
-            $this->error('No account with email ['.(is_string($email) ? $email : '').']. This command never creates users - the account must exist first.');
+            $this->error('No account with email ['.$email.']. This command never creates users - the account must exist first.');
 
             return self::INVALID;
         }

@@ -59,8 +59,8 @@ it('has no untagged order at all once the column is NOT NULL', function () {
 
     $nullable = true;
     foreach (Schema::getColumns('orders') as $column) {
-        if (is_array($column) && ($column['name'] ?? null) === 'storefront_id') {
-            $nullable = (bool) ($column['nullable'] ?? true);
+        if ($column['name'] === 'storefront_id') {
+            $nullable = $column['nullable'];
         }
     }
 

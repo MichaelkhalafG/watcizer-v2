@@ -23,9 +23,9 @@ final class DeveloperRevokeCommand extends Command
     public function handle(DeveloperRole $developers): int
     {
         $email = $this->argument('email');
-        $user = is_string($email) && $email !== '' ? User::query()->where('email', $email)->first() : null;
+        $user = $email !== '' ? User::query()->where('email', $email)->first() : null;
         if (! $user instanceof User) {
-            $this->error('No account with email ['.(is_string($email) ? $email : '').'].');
+            $this->error('No account with email ['.$email.'].');
 
             return self::INVALID;
         }

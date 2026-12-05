@@ -180,9 +180,7 @@ function paymentSchemaFingerprint(): array
 
         $columns = [];
         foreach (Schema::getColumnListing($table) as $column) {
-            if (is_string($column)) {
-                $columns[] = $column;
-            }
+            $columns[] = $column;
         }
         sort($columns);
 

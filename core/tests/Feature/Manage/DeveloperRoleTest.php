@@ -49,7 +49,7 @@ function devRoutes(): array
             '{method}' => str_contains($route->uri(), 'badges') ? 'card' : '1',
         ]);
         foreach ($route->methods() as $verb) {
-            if (is_string($verb) && $verb !== 'HEAD') {
+            if ($verb !== 'HEAD') {
                 $out[] = [$verb, $uri, $name];
             }
         }

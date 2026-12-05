@@ -47,10 +47,7 @@ return new class extends Migration
     {
         $out = [];
         foreach (Schema::getIndexes('core_activity_log') as $index) {
-            $name = is_array($index) ? ($index['name'] ?? null) : null;
-            if (is_string($name)) {
-                $out[] = $name;
-            }
+            $out[] = $index['name'];
         }
 
         return $out;

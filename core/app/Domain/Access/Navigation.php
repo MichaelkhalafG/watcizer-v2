@@ -263,7 +263,7 @@ final class Navigation
         // Compared on the route NAME, never on the URL, so a nested path cannot light two items.
         $current = (string) Route::currentRouteName();
         $section = $route === null ? null : (str_ends_with($route, '.index') ? substr($route, 0, -6) : $route);
-        $active = $route !== null && ($current === $route || ($section !== null && str_starts_with($current, $section.'.')));
+        $active = $route !== null && ($current === $route || str_starts_with($current, $section.'.'));
 
         return [
             'key' => $key,
