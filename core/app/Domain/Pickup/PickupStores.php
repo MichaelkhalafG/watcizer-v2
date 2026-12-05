@@ -120,7 +120,7 @@ final class PickupStores
                 'hours_en' => $optional['hours_en'] ?? null, 'hours_ar' => $optional['hours_ar'] ?? null,
                 'map_url' => $map === '' ? null : $map,
                 'phone' => $contact['phone'] ?? null, 'whatsapp' => $contact['whatsapp'] ?? null,
-                'is_active' => in_array($row['is_active'] ?? true, [true, 1, '1'], true),
+                'is_active' => ($row['is_active'] ?? true) === true || ($row['is_active'] ?? null) === 1 || ($row['is_active'] ?? null) === '1',
                 'position' => $i,
             ];
             $clean[] = ['id' => $id, 'data' => $data];

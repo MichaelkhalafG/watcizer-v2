@@ -64,7 +64,10 @@ return new class extends Migration
     {
         $out = [];
         foreach (Schema::getIndexes('orders') as $index) {
-            $out[] = $index['name'];
+            $name = is_array($index) ? ($index['name'] ?? null) : null;
+            if (is_string($name)) {
+                $out[] = $name;
+            }
         }
 
         return $out;

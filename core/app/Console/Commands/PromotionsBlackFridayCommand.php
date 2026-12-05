@@ -83,7 +83,7 @@ final class PromotionsBlackFridayCommand extends Command
             $found[] = $id;
         }
         if ($found === [] || ($missing !== [] && ! $this->option('allow-missing'))) {
-            $this->error('Missing: '.implode(', ', $missing).'. Nothing written (use --allow-missing to go ahead with the rest).');
+            $this->error($missing === [] ? 'No brand found.' : 'Missing: '.implode(', ', $missing).'. Nothing written (use --allow-missing to go ahead with the rest).');
 
             return self::FAILURE;
         }

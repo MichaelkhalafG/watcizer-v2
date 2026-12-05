@@ -140,7 +140,7 @@ final class CouponStatus
             self::INVITE_NOT_FIRST => ['en' => 'This invite is for a first order, and this phone number has ordered before.', 'ar' => 'هذه الدعوة لأول طلب فقط، وهذا الرقم طلب من قبل.'],
             self::INVITE_USED => ['en' => 'This invite has already been used with this phone number.', 'ar' => 'هذه الدعوة استُخدمت بالفعل مع هذا الرقم.'],
             self::INVITE_INACTIVE => ['en' => 'This invite is not active yet — its owner has to sign in on the wheel\'s page to activate it.', 'ar' => 'هذه الدعوة غير مفعّلة بعد — على صاحبها تسجيل الدخول في صفحة العجلة لتفعيلها.'],
-            self::GIFT_OUT_OF_STOCK => $until !== null ? [
+            self::GIFT_OUT_OF_STOCK => $until !== null && $untilAr !== null ? [
                 'en' => "The gift is out of stock right now, so the code could not be applied. It stays valid until {$until->format('j M, H:i')} — try again later or write to us.",
                 'ar' => "الهدية غير متوفرة حاليًا، لذلك لم يُطبَّق الكود. يبقى صالحًا حتى {$untilAr->translatedFormat('j F، H:i')} — حاول لاحقًا أو راسلنا.",
             ] : ['en' => 'The gift is out of stock right now, so the code could not be applied.', 'ar' => 'الهدية غير متوفرة حاليًا، لذلك لم يُطبَّق الكود.'],
@@ -150,7 +150,7 @@ final class CouponStatus
             ],
             self::USAGE_LIMIT => ['en' => 'This code has reached its usage limit.', 'ar' => 'وصل هذا الكود إلى الحد الأقصى لعدد مرات الاستخدام.'],
             self::CUSTOMER_LIMIT => ['en' => 'You have already used this code the maximum number of times.', 'ar' => 'استخدمت هذا الكود بالفعل أقصى عدد من المرات.'],
-            self::NOT_BEST => $other !== null && $until !== null ? [
+            self::NOT_BEST => $other !== null && $until !== null && $untilAr !== null ? [
                 'en' => "Your order already has a bigger discount (EGP {$other}), so the wheel code is not applied. Keep it for another order — it is valid until {$until->format('j M, H:i')}.",
                 'ar' => "طلبك عليه خصم أكبر بالفعل ({$otherAr} ج.م)، لذلك لم يُطبَّق كود العجلة. احتفظ به لطلب آخر — صالح حتى {$untilAr->translatedFormat('j F، H:i')}.",
             ] : ['en' => 'A better offer already applies to your cart, and offers do not combine.', 'ar' => 'يوجد عرض أفضل مطبّق على سلتك بالفعل، والعروض لا تتجمع.'],

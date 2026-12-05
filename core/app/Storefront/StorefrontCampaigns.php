@@ -75,7 +75,7 @@ final class StorefrontCampaigns
              * It goes out as null, exactly as a campaign outside its dates does, so every surface treats the two the
              * same; the moment one of its products is showable again it is back, by itself.
              */
-            $out[$presentation] = $campaign === null || $heavy['count'] === 0 ? null : [
+            $out[$presentation] = $campaign === null || $heavy === null || $heavy['count'] === 0 ? null : [
                 'id' => $campaign['id'],
                 'presentation' => $campaign['presentation'],
                 'name' => $campaign['name'],

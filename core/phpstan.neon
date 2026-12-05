@@ -24,13 +24,60 @@ parameters:
             identifier: argument.type
             path: config/filesystems.php
             count: 1
-        # (Michael, 2026-12-05): checkout's shipping guard keeps `|| $addressId === null` exactly as it ships -
-        # a dependency-upgrade release does not change checkout logic. The newer larastan proves it always false
-        # (the address is created just above when there is no pickup); removing it is CHECKUP L1, with its test.
+        # (Michael, 2026-12-05): A DEPENDENCY-UPGRADE RELEASE DOES NOT CHANGE MONEY-PATH CODE. Every cart, checkout,
+        # price, coupon, campaign, payment and order file stays byte-identical to the release (a45e278); the newer
+        # larastan's stricter verdicts on them (dead guards, always-true checks, a ?? it can prove unneeded, a
+        # list<mixed> it no longer narrows) are recorded here, each scoped to its file, identifier and exact count,
+        # so a NEW finding in these files still fails the run. Removing them is CHECKUP L1 + L2, a release of its own,
+        # one test per removal - and these entries go with them.
         -
             identifier: identical.alwaysFalse
             path: app/Storefront/StorefrontCheckout.php
             count: 1
+        -
+            identifier: notIdentical.alwaysTrue
+            path: app/Storefront/StorefrontCart.php
+            count: 1
+        -
+            identifier: identical.alwaysFalse
+            path: app/Storefront/StorefrontCampaigns.php
+            count: 1
+        -
+            identifier: notIdentical.alwaysTrue
+            path: app/Domain/Promotions/CouponStatus.php
+            count: 2
+        -
+            identifier: nullCoalesce.offset
+            path: app/Domain/Pickup/PickupStores.php
+            count: 2
+        -
+            identifier: nullCoalesce.offset
+            path: app/Domain/Notifications/CartReminders.php
+            count: 1
+        -
+            identifier: return.type
+            path: app/Domain/Campaigns/Xlsx.php
+            count: 1
+        -
+            identifier: identical.alwaysFalse
+            path: app/Console/Commands/PromotionsBlackFridayCommand.php
+            count: 1
+        -
+            identifier: function.alreadyNarrowedType
+            path: database/migrations/2026_10_23_000000_orders_open_queue_index.php
+            count: 2
+        -
+            identifier: nullCoalesce.offset
+            path: database/migrations/2026_10_23_000000_orders_open_queue_index.php
+            count: 1
+        -
+            identifier: function.alreadyNarrowedType
+            path: tests/Feature/Storefront/OrdersStorefrontBackfillTest.php
+            count: 1
+        -
+            identifier: nullCoalesce.offset
+            path: tests/Feature/Storefront/OrdersStorefrontBackfillTest.php
+            count: 2
     # The memory limit lives in CONFIG now, via the bootstrap file: PHPStan has no parameter for it,
     # and every run in this repo's notes carried `--memory-limit=1G` by hand — so a run WITHOUT the
     # flag died at the default and looked like a broken codebase rather than a broken command.

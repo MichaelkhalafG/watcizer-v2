@@ -127,7 +127,10 @@ final class Xlsx
                 $row[$index] = trim($value);
             } elseif ($x->nodeType === XMLReader::END_ELEMENT && $x->localName === 'row' && $row !== null) {
                 $width = $row === [] ? 0 : max(array_keys($row)) + 1;
-                $line = $width === 0 ? [] : array_map(fn (int $i): string => $row[$i] ?? '', range(0, $width - 1));
+                $line = [];
+                for ($i = 0; $i < $width; $i++) {
+                    $line[] = $row[$i] ?? '';
+                }
                 $rows[] = $line;
                 $row = null;
                 if (count($rows) >= $maxRows) {
