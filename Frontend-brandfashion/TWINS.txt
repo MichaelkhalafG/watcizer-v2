@@ -560,7 +560,6 @@ src/lib/askedStash.js
 tests/cacheHandler.test.mjs
 tests/langRoute.test.mjs
 app/[lang]/(main)/(shop)/layout.jsx
-patches/next@15.5.29.patch
 # 2026-11-29 (the Christmas release): the season. src/lib/season.js (the seasons a shop knows), src/lib/serverSeason.js (the season that is on now, read from core's cache-stamp answer), src/Hooks/useSeason.jsx (the same for client components) and their test; cache-handler.js (already a twin) records the season of each stamp answer. The season LAYERS (src/season/, public/season/) are each shop's own and are not twins.
 src/lib/season.js
 src/lib/serverSeason.js
@@ -604,3 +603,7 @@ tests/testingMode.test.mjs
 # app/toast.css. app/toast.jsx stays DIVERGED for the 6 s failure toast (2026-10-19), now as one line of its own timer.
 # Same day (G1): fiber 9.8.2 - its twin patch is re-made as patches/@react-three__fiber@9.8.2.patch (the 9.6.1 line renamed above).
 app/toast.css
+# 2026-12-05 (upgrade-all G6): Next 16.5 matches a rewritten page against the prerender manifest itself, so
+# patches/next@15.5.29.patch is gone from both shops (and with it the webpack hook in next.config.js).
+# Same day: tests/stubs/nextRootParams.mjs (vitest's stand-in for next/root-params) is a new twin.
+tests/stubs/nextRootParams.mjs

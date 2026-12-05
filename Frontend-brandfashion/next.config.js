@@ -53,16 +53,6 @@ const nextConfig = {
   // anywhere else (two cluster instances, each its own copy; nothing on disk).
   cacheHandler: require.resolve('./cache-handler.js'),
   cacheMaxMemorySize: 0,
-  // THE NEXT PATCH IS PART OF THE BUILD CACHE'S KEY (2026-11-28): webpack takes a package in node_modules as unchanged
-  // while its version is, so a build server that keeps .next/cache would compile the page handler from before the patch
-  // (measured here: the first patched build kept the old code until .next/cache/webpack was removed). The patch file is a
-  // build dependency: any change to it starts the cache afresh.
-  webpack: (config) => {
-    if (config.cache && typeof config.cache === 'object') {
-      config.cache.buildDependencies = { ...(config.cache.buildDependencies || {}), wzNextPatch: [require('path').join(__dirname, 'patches', 'next@15.5.29.patch')] }
-    }
-    return config
-  },
   // @react-three/fiber@8 + drei are transpiled WITH the app so they compile
   // against the same React module resolution Next uses. (Do NOT alias react/
   // react-dom via webpack — that overrides Next 15's client React and breaks its

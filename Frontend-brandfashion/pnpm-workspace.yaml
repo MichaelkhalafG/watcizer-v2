@@ -22,7 +22,8 @@ overrides:
   # AVIF SOURCE (isAvifDecodeSafe). Raised 2026-10-30: 0.35.5 is the floor of GHSA-2464-fhr4-w9xw (Critical, RCE in the image
   # optimiser through an upstream library, glibc Linux): the advisory's own workaround is "sharp >= 0.35.5", and
   # next@15.5.28 requires "^0.34.3 || ^0.35.5". The lockfile already resolved 0.35.5; the floor makes it the minimum.
-  sharp: "^0.35.5"
+  # Next 16.5 asks for ^0.35.6 itself (2026-12-05, upgrade-all): the floor follows it.
+  sharp: "^0.35.6"
   postcss: "^8.5.18" # <=8.5.17 → 3 advisories
   # brace-expansion: BOTH lines now have patched releases (2026-10-01) — CVE-2026-102276/-102277/
   # -102278 (DoS: recursion on nested braces, recursion in parseCommaParts, quadratic expansion).
@@ -54,4 +55,3 @@ overrides:
 
 patchedDependencies:
   '@react-three/fiber@9.8.2': patches/@react-three__fiber@9.8.2.patch
-  next@15.5.29: patches/next@15.5.29.patch

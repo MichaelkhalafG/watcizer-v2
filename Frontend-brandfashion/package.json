@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
-    "build": "next build",
+    "dev": "next dev --webpack -p 3001",
+    "build": "next build --webpack",
     "start": "node --max-old-space-size=900 node_modules/next/dist/bin/next start -p 3001",
     "test": "vitest run",
     "lint": "eslint"
@@ -16,17 +16,17 @@
     "axios": "^1.22.0",
     "dompurify": "^3.5.1",
     "embla-carousel-react": "^8.6.0",
-    "next": "15.5.29",
+    "next": "16.5.0",
     "prop-types": "^15.8.1",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-icons": "^5.7.0",
     "react-markdown": "10.1.0",
     "three": "^0.186.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@types/react": "^18.3.31",
+    "@types/react": "^19.3.3",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.5.0",

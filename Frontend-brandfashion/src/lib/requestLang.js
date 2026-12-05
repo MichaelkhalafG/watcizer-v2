@@ -1,4 +1,4 @@
-import { unstable_rootParams } from 'next/server'
+import { lang as routeLang } from 'next/root-params'
 import { localePath } from '../utils/localePath'
 import { SITE } from './siteAddress'
 
@@ -16,8 +16,9 @@ export { localePath }
 export async function requestLang() {
   let urlLang = 'en'
   try {
-    const params = await unstable_rootParams()
-    urlLang = params?.lang === 'ar' ? 'ar' : 'en'
+    // Next 16 (2026-12-05): unstable_rootParams() became one function per root segment, from next/root-params
+    // (on by default in 16.5); it throws in a route handler, as the old one did outside app/[lang].
+    urlLang = (await routeLang()) === 'ar' ? 'ar' : 'en'
   } catch {
     // no root params here (a route handler outside app/[lang]): English
   }
