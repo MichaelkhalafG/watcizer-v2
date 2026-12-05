@@ -1376,6 +1376,16 @@
     --ssn-tilt: 3deg;
   }
 }
+/* phones, English: the three-line headline keeps the button clear of the striped edge (Arabic is two lines) */
+@media (max-width: 768px) {
+  [data-season="xmas"] .ssn-bn:not(:lang(ar)) .ssn-bn__copy {
+    inset-block-start: 12px;
+    gap: 5px;
+  }
+  [data-season="xmas"] .ssn-bn:not(:lang(ar)) .ssn-bn__actions {
+    gap: 5px;
+  }
+}
 
 /* ── the gift guide: a heading with a gift and a line beside it; cream tiles with a double frame and a bow ─── */
 [data-season="xmas"] .ssn-guide {
