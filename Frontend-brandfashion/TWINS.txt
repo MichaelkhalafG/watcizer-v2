@@ -110,7 +110,7 @@ app/cart-modal-host.jsx
 eslint.config.mjs
 instrumentation.js
 jsconfig.json
-patches/@react-three__fiber@9.6.1.patch
+patches/@react-three__fiber@9.8.2.patch
 pnpm-workspace.yaml
 public/Watchizer_Gold.glb
 public/logo.webp
@@ -600,3 +600,7 @@ tests/serverTimeout.test.mjs
 # languages; src/Context/api.jsx says it once, in the page's language (changed on both sides, identically, still a twin).
 src/lib/testingMode.js
 tests/testingMode.test.mjs
+# 2026-12-05 (upgrade-all, G2): MUI and emotion are gone - the toast is the shop's own markup and CSS. ONE NEW TWIN:
+# app/toast.css. app/toast.jsx stays DIVERGED for the 6 s failure toast (2026-10-19), now as one line of its own timer.
+# Same day (G1): fiber 9.8.2 - its twin patch is re-made as patches/@react-three__fiber@9.8.2.patch (the 9.6.1 line renamed above).
+app/toast.css

@@ -1,0 +1,79 @@
+/* The global toast (app/toast.jsx). Positions and colours are MUI's Snackbar + standard Alert, which this replaced
+   (upgrade-all, 2026-12-05); the font is now the shop's own (MUI used Roboto/Helvetica/Arial, wrong for Arabic). */
+.wz-toast {
+  position: fixed;
+  z-index: 3100;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+@media (min-width: 600px) {
+  .wz-toast { top: 24px; left: 24px; right: auto; }
+}
+@media (min-width: 768px) {
+  .wz-toast { top: auto; bottom: 24px; left: 50%; right: auto; transform: translateX(-50%); }
+}
+.wz-toast__alert {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 16px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.43;
+  letter-spacing: 0.01071em;
+  box-shadow: 0 3px 5px -1px rgba(0, 0, 0, 0.2), 0 6px 10px 0 rgba(0, 0, 0, 0.14), 0 1px 18px 0 rgba(0, 0, 0, 0.12);
+  animation: wz-toast-in 225ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (min-width: 600px) {
+  .wz-toast__alert { min-width: 288px; }
+}
+.wz-toast__alert--success { background: #edf7ed; color: #1e4620; }
+.wz-toast__alert--success .wz-toast__icon { color: #2e7d32; }
+.wz-toast__alert--error { background: #fdeded; color: #5f2120; }
+.wz-toast__alert--error .wz-toast__icon { color: #d32f2f; }
+.wz-toast__alert--warning { background: #fff4e5; color: #663c00; }
+.wz-toast__alert--warning .wz-toast__icon { color: #ed6c02; }
+.wz-toast__alert--info { background: #e5f6fd; color: #014361; }
+.wz-toast__alert--info .wz-toast__icon { color: #0288d1; }
+.wz-toast__icon {
+  display: flex;
+  margin-inline-end: 12px;
+  padding: 7px 0;
+  opacity: 0.9;
+}
+.wz-toast__message {
+  padding: 8px 0;
+  min-width: 0;
+  overflow: auto;
+}
+.wz-toast__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-block: -2px;
+  margin-inline: auto -8px;
+  padding-inline-start: 16px;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+}
+.wz-toast__close:hover { background: rgba(0, 0, 0, 0.04); }
+.wz-toast__close:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+@keyframes wz-toast-in {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wz-toast__alert { animation: none; }
+}

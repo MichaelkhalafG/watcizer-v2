@@ -53,5 +53,5 @@ overrides:
   cross-spawn: "^7.1.0"
 
 patchedDependencies:
-  '@react-three/fiber@9.6.1': patches/@react-three__fiber@9.6.1.patch
+  '@react-three/fiber@9.8.2': patches/@react-three__fiber@9.8.2.patch
   next@15.5.29: patches/next@15.5.29.patch
