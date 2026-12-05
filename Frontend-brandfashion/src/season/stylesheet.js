@@ -7,7 +7,7 @@
 //   AFTER ANY CHANGE TO THE FILE, set its version here to the first 10 characters of its sha256
 //   (tests/seasonLayer.test.mjs fails until the two agree, and prints the value).
 
-export const SEASON_CSS_VERSION = { xmas: '641f0c5b14' }
+export const SEASON_CSS_VERSION = { xmas: 'de1553fa65' }
 
 /** the stylesheet's address for the season that is on, or null */
 export function seasonStylesheet(season) {

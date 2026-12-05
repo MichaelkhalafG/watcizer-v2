@@ -12,7 +12,9 @@ import { productPath } from '../../utils/productUrl'
 // of the home's sprite; the words, the button, the chips and the product tags are HTML.
 //
 //   the product tags   the first four of the team's GIFT PICKS that are on sale now (core sends their cards); their
-//                      photos are the catalogue's own. Fewer picks: fewer tags; none: the banner without tags.
+//                      photos are the catalogue's own. ALWAYS FOUR THINGS HANG (2026-12-05): a slot without a pick
+//                      (fewer than four picks, a pick without a photo, none at all) gets a drawn present in CSS -
+//                      not a link, hidden from screen readers - so the banner's right half is never empty.
 //   the chips          the gift guide's tiles (the team's titles and links)
 //   the stamp          "up to N% off": the live Hot Deals campaign's real biggest discount; no campaign, no stamp
 //
@@ -20,6 +22,18 @@ import { productPath } from '../../utils/productUrl'
 // screens, a fixed height on phones), every photo has its width and height, and nothing in it arrives later.
 
 const SIZES = '(max-width: 768px) 96px, 170px'
+const SLOTS = 4
+
+/** an empty slot: the same string and bow as a tag, a drawn present where the photo would be (the season stylesheet) */
+function Gift({ index }) {
+  return (
+    <span className={`ssn-bn__tag ssn-bn__tag--${index + 1} ssn-bn__tag--drawn`} aria-hidden="true">
+      <span className="ssn-bn__string" />
+      <span className="ssn-bn__bow" />
+      <span className="ssn-bn__gift" />
+    </span>
+  )
+}
 
 function Tag({ card, lang, index }) {
   const sources = pictureSources(card.image?.srcset, CARD_MAX)
@@ -51,7 +65,7 @@ function Tag({ card, lang, index }) {
 export default function Banner({ copy, tiles = [], cards = [], lang = 'en' }) {
   const rtl = lang === 'ar'
   const [head1, head2] = copy.bannerHead || []
-  const tags = cards.filter((c) => c?.slug && c.image?.src).slice(0, 4)
+  const tags = cards.filter((c) => c?.slug && c.image?.src).slice(0, SLOTS)
   return (
     <section className={`ssn-bn ssn-bn--tags-${tags.length}`} dir={rtl ? 'rtl' : 'ltr'} lang={lang} aria-labelledby="ssn-bn-title">
       <SeasonArt name="banner" loop scope=".ssn-bn" />
@@ -72,13 +86,14 @@ export default function Banner({ copy, tiles = [], cards = [], lang = 'en' }) {
           <BannerStamp words={copy.bannerStamp} />
         </div>
       </div>
-      {tags.length ? (
-        <div className="ssn-bn__tags">
-          {tags.map((card, i) => (
-            <Tag key={card.id} card={card} lang={lang} index={i} />
-          ))}
-        </div>
-      ) : null}
+      <div className="ssn-bn__tags">
+        {tags.map((card, i) => (
+          <Tag key={card.id} card={card} lang={lang} index={i} />
+        ))}
+        {Array.from({ length: SLOTS - tags.length }, (_, k) => (
+          <Gift key={`gift-${tags.length + k}`} index={tags.length + k} />
+        ))}
+      </div>
       {tiles.length ? (
         <ul className="ssn-bn__chips">
           {tiles.slice(0, 4).map((tile) => (

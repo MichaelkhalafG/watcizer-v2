@@ -1109,6 +1109,48 @@
   --ssn-string: 168px;
   --ssn-tilt: 3deg;
 }
+/* A SLOT WITHOUT A GIFT PICK (2026-12-05): a drawn present on the same string, so the banner always hangs four things.
+   It is not a link and says nothing to a screen reader; sized in % of its tag, so it follows the tag at every width,
+   and it swings with the tag (no motion of its own). Wrapping and ribbon change per slot; the bow is the tag's own. */
+[data-season="xmas"] .ssn-bn__tag--drawn {
+  pointer-events: none;
+}
+[data-season="xmas"] .ssn-bn__gift {
+  position: relative;
+  display: block;
+  inline-size: 80%;
+  aspect-ratio: 10 / 9;
+  border-radius: 4%;
+  background:
+    linear-gradient(90deg, transparent 43%, var(--ssn-rib) 43% 57%, transparent 57%),
+    linear-gradient(transparent 54%, var(--ssn-rib) 54% 66%, transparent 66%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.08), transparent 24% 76%, rgba(0, 0, 0, 0.12)),
+    var(--ssn-wrap);
+  box-shadow: 0 12px 22px rgba(60, 40, 10, 0.18);
+  transform: rotate(var(--ssn-tilt, -3deg));
+}
+[data-season="xmas"] .ssn-bn__gift::before {
+  content: "";
+  position: absolute;
+  inset-inline: -6%;
+  inset-block-start: 0;
+  block-size: 24%;
+  border-radius: 5% / 18%;
+  background:
+    linear-gradient(90deg, transparent 43.75%, var(--ssn-rib) 43.75% 56.25%, transparent 56.25%),
+    linear-gradient(rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.1)),
+    var(--ssn-wrap);
+  box-shadow: 0 3px 4px rgba(40, 25, 5, 0.22);
+}
+[data-season="xmas"] .ssn-bn__tag--1 .ssn-bn__gift { --ssn-wrap: #c8a374; --ssn-rib: var(--ssn-green); }
+[data-season="xmas"] .ssn-bn__tag--2 .ssn-bn__gift { --ssn-wrap: var(--ssn-red); --ssn-rib: var(--ssn-cream); }
+[data-season="xmas"] .ssn-bn__tag--3 .ssn-bn__gift { --ssn-wrap: var(--ssn-green); --ssn-rib: var(--ssn-red); }
+[data-season="xmas"] .ssn-bn__tag--4 .ssn-bn__gift { --ssn-wrap: var(--ssn-gold); --ssn-rib: var(--ssn-red); }
+@media (max-width: 768px) {
+  [data-season="xmas"] .ssn-bn__gift {
+    box-shadow: 0 6px 12px rgba(60, 40, 10, 0.18);
+  }
+}
 /* the four gift chips under the tags */
 [data-season="xmas"] .ssn-bn__chips {
   position: absolute;

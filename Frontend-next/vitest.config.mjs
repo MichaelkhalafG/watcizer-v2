@@ -8,5 +8,12 @@ export default defineConfig({
   esbuild: { jsx: 'automatic' },
   test: { environment: 'node', include: ['tests/**/*.test.mjs'] },
   // next/root-params exists only inside Next's compiler (Next 16, 2026-12-05): tests get tests/stubs/nextRootParams.mjs
-  resolve: { alias: { 'next/root-params': fileURLToPath(new URL('./tests/stubs/nextRootParams.mjs', import.meta.url)) } },
+  // and '@/...' is the app's own root, as jsconfig.json maps it (a test that renders a component importing '@/src/...',
+  // 2026-12-05); the key '@' matches only '@' and '@/...', never a scoped package such as '@tanstack/...'
+  resolve: {
+    alias: {
+      'next/root-params': fileURLToPath(new URL('./tests/stubs/nextRootParams.mjs', import.meta.url)),
+      '@': fileURLToPath(new URL('./', import.meta.url)),
+    },
+  },
 })
