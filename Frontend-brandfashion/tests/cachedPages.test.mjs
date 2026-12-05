@@ -64,8 +64,15 @@ describe('the pages the shop keeps, for its links', () => {
     expect(src).toMatch(/router\.prefetch\(path\)/)
   })
 
+  it('LocaleLink does not prefetch a page the shop does not keep, unless its caller asks (Next 16)', () => {
+    const src = readFileSync(join(root, 'src', 'Components', 'LocaleLink.jsx'), 'utf8')
+    expect(src).toMatch(/prefetch=\{prefetch === undefined \? false : prefetch\}/)
+  })
+
   it('no next/link outside LocaleLink points at a kept page with Next’s default prefetch', () => {
     const footer = readFileSync(join(root, 'src', 'Components', 'Footer', 'SiteFooter.jsx'), 'utf8')
     expect(footer).toMatch(/<Link href=\{href\('\/'\)\} prefetch=\{false\}/)
+    // Next 16 (2026-12-05): no footer link prefetches in view (each would render its whole page on the server)
+    expect(footer.match(/<Link /g).length).toBe(footer.match(/<Link [^>]*prefetch=\{false\}/g).length)
   })
 })

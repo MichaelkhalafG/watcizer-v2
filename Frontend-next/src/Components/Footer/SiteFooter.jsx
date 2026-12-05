@@ -1,4 +1,8 @@
 import Link from 'next/link'
+// NO PREFETCH IN VIEW (2026-12-05, Next 16): every footer link is fetched on the click only. Next 16 prefetches a
+// link in view by rendering its whole page on the server (Next 15 stopped at the layouts: no route has a loading
+// file), and the footer is on every page with its brands and categories - 67 core product reads per journey on
+// the memory bed, against the release's 2. A server component has no hover to prefetch on.
 import Image from 'next/image'
 import { FaFacebook, FaInstagram, FaTiktok, FaWhatsapp } from 'react-icons/fa'
 import { getServerV2Menu } from '@/src/lib/serverV2'
@@ -117,7 +121,7 @@ export default async function SiteFooter() {
           <ul className="wz-sf__links">
             {FOOTER.shop.map((l) => (
               <li key={l.href}>
-                <Link className="wz-sf__link" href={href(l.href)}>{l[lang]}</Link>
+                <Link className="wz-sf__link" prefetch={false} href={href(l.href)}>{l[lang]}</Link>
               </li>
             ))}
             {ShopExtra ? <ShopExtra lang={lang} /> : null}
@@ -128,7 +132,7 @@ export default async function SiteFooter() {
           <ul className="wz-sf__links">
             {account.map(([h, text]) => (
               <li key={h}>
-                <Link className="wz-sf__link" href={href(h)}>{text}</Link>
+                <Link className="wz-sf__link" prefetch={false} href={href(h)}>{text}</Link>
               </li>
             ))}
           </ul>
@@ -138,7 +142,7 @@ export default async function SiteFooter() {
           <ul className="wz-sf__links">
             {support.map(([h, text]) => (
               <li key={h}>
-                <Link className="wz-sf__link" href={href(h)}>{text}</Link>
+                <Link className="wz-sf__link" prefetch={false} href={href(h)}>{text}</Link>
               </li>
             ))}
           </ul>
@@ -158,17 +162,17 @@ export default async function SiteFooter() {
                       </summary>
                       <ul className="wz-sf__sub" aria-label={`${w.more} ${name(c.name)}`}>
                         <li>
-                          <Link className="wz-sf__link" href={href(c.href)}>{w.all(name(c.name))}</Link>
+                          <Link className="wz-sf__link" prefetch={false} href={href(c.href)}>{w.all(name(c.name))}</Link>
                         </li>
                         {c.children.map((s) => (
                           <li key={s.href}>
-                            <Link className="wz-sf__link" href={href(s.href)}>{name(s.name)}</Link>
+                            <Link className="wz-sf__link" prefetch={false} href={href(s.href)}>{name(s.name)}</Link>
                           </li>
                         ))}
                       </ul>
                     </details>
                   ) : (
-                    <Link className="wz-sf__link" href={href(c.href)}>{name(c.name)}</Link>
+                    <Link className="wz-sf__link" prefetch={false} href={href(c.href)}>{name(c.name)}</Link>
                   )}
                 </li>
               ))}
@@ -183,7 +187,7 @@ export default async function SiteFooter() {
           <ul className="wz-sf__brand-list">
             {brands.map((b) => (
               <li key={b.href}>
-                <Link className="wz-sf__link" href={href(b.href)} lang="en">{displayName(txt(b.name, 'en'))}</Link>
+                <Link className="wz-sf__link" prefetch={false} href={href(b.href)} lang="en">{displayName(txt(b.name, 'en'))}</Link>
               </li>
             ))}
           </ul>

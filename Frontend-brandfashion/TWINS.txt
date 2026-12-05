@@ -607,3 +607,7 @@ app/toast.css
 # patches/next@15.5.29.patch is gone from both shops (and with it the webpack hook in next.config.js).
 # Same day: tests/stubs/nextRootParams.mjs (vitest's stand-in for next/root-params) is a new twin.
 tests/stubs/nextRootParams.mjs
+# 2026-12-05 (upgrade-all G6b): Next 16 renders a whole page for a link's prefetch in view, so LocaleLink.jsx no
+# longer prefetches a page the shop does not keep unless its caller asks, and no SiteFooter.jsx link prefetches in view.
+# Changed on both sides identically, still twins: src/Components/LocaleLink.jsx, src/Components/Footer/SiteFooter.jsx,
+# tests/cachedPages.test.mjs. Brand Fashion's own src/Components/Footer/OffersFootLink.jsx follows the footer.

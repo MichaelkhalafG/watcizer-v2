@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+// no prefetch in view (2026-12-05, Next 16): SiteFooter.jsx says why
 import { useHasOffers } from '../../Hooks/queries/useRunningOffers'
 import { localizeHref } from '../../utils/localePath'
 
@@ -10,7 +11,7 @@ export default function OffersFootLink({ lang = 'en' }) {
   if (!has) return null
   return (
     <li>
-      <Link className="wz-sf__link" href={localizeHref('/offers', lang)}>{lang === 'ar' ? 'العروض' : 'Offers'}</Link>
+      <Link className="wz-sf__link" prefetch={false} href={localizeHref('/offers', lang)}>{lang === 'ar' ? 'العروض' : 'Offers'}</Link>
     </li>
   )
 }

@@ -17,13 +17,18 @@ import { useRouter } from '../Hooks/useLocaleRouter'
 // render it on its server for every card a shopper scrolls past (core reads, MySQL connections, memory). It is
 // prefetched when the shopper shows intent instead: the pointer enters it, a finger touches it, or it takes the
 // keyboard's focus - so the page is usually ready by the click, as before. A caller that sets `prefetch` itself keeps
-// its own choice. Every other link prefetches as Next does by default.
+// its own choice.
+// EVERY OTHER PAGE IS NOT PREFETCHED (2026-12-05, Next 16): a brand, a listing, a category ... is rendered for every
+// request, and Next 16's prefetch of a link in view renders that whole page on the server (Next 15 stopped at the
+// layouts, which - no route has a loading file - carried nothing the click did not fetch again). Measured on the
+// memory bed: 86 core product reads per journey for the brand logos in view, against the release's 2. So such a
+// link is fetched on the click only, unless its caller sets `prefetch`.
 const LocaleLink = forwardRef(function LocaleLink({ href, prefetch, onMouseEnter, onTouchStart, onFocus, ...rest }, ref) {
   const language = useUIStore((s) => s.language)
   const router = useRouter()
   const target = localizeHref(href, language)
   if (prefetch !== undefined || !isCachedPage(target)) {
-    return <NextLink ref={ref} href={target} prefetch={prefetch} onMouseEnter={onMouseEnter} onTouchStart={onTouchStart} onFocus={onFocus} {...rest} />
+    return <NextLink ref={ref} href={target} prefetch={prefetch === undefined ? false : prefetch} onMouseEnter={onMouseEnter} onTouchStart={onTouchStart} onFocus={onFocus} {...rest} />
   }
   const path = typeof target === 'string' ? target : target.pathname
   const onIntent = (handler) => (event) => {
