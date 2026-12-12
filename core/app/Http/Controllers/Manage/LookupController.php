@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Manage;
 
+use App\Models\User;
 use App\Domain\Activity\ActivityLog;
 use App\Domain\Catalog\LookupWriter;
 use App\Domain\Catalog\PreSwitch;
@@ -134,6 +135,8 @@ final class LookupController
             ],
             'lists' => self::allLists(),
             'rows' => $rows,
+            // 12 Dec 2026: the brands list carries a switch per shop and the banners to check (BrandVisibilityController)
+            'brand_shops' => $def['key'] === 'brands' ? BrandVisibilityController::props($request->user() instanceof User ? $request->user() : null) : null,
             'pre_switch' => PreSwitch::state('lookup'),
         ]);
     }

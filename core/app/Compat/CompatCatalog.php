@@ -87,6 +87,7 @@ final class CompatCatalog
                 'market_stock' => Row::int($row, 'stock_market'),
                 'created_at' => LegacyJson::ts(Row::nstr($row, 'created_at')),
                 'translations' => self::leanTranslations($titles[$id] ?? []),
+                'storefront_slug' => Row::str($row, 'storefront_slug'),
             ];
         }
 
@@ -224,6 +225,9 @@ final class CompatCatalog
             $r['active'] = Row::int($row, 'is_active');
             $r['created_at'] = LegacyJson::ts(Row::nstr($row, 'created_at'));
             $r['updated_at'] = LegacyJson::ts(Row::nstr($row, 'updated_at'));
+            // NEW KEY (2026-12-06): the product page's address on THIS storefront (`storefront_product.slug`). Links
+            // are built from it, never from the title: a title edit must not move a URL (the Tissot ads, 6 Dec).
+            $r['storefront_slug'] = Row::str($row, 'storefront_slug');
             // astrotomic appends the current-locale translated attributes (null when the locale row is missing).
             $r['product_title'] = $current['title'] ?? null;
             $r['model_name'] = $current['model_name'] ?? null;

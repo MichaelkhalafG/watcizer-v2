@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Manage;
 use App\Domain\Activity\ActivityLog;
 use App\Domain\Notifications\ReEngagement;
 use App\Models\Storefront\Storefront;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Transform\Row;
@@ -46,9 +47,9 @@ final class ReEngagementController
                 'audience' => Row::str($r, 'audience'),
                 'status' => Row::str($r, 'status'),
                 'recipients' => Row::int($r, 'recipients'),
-                'previewed_at' => Row::nstr($r, 'previewed_at'),
+                'previewed_at' => CairoTime::show(Row::nstr($r, 'previewed_at')),
                 'send_after' => Row::nstr($r, 'send_after'),
-                'sent_at' => Row::nstr($r, 'sent_at'),
+                'sent_at' => CairoTime::show(Row::nstr($r, 'sent_at')),
                 'manual' => Row::nstr($r, 'manual_product_ids') !== null,
             ];
         }
@@ -66,7 +67,7 @@ final class ReEngagementController
             // customers a run would reach today.
             'state' => [
                 'week' => now()->format('o-\WW'),
-                'next_plan_at' => ReEngagement::nextPlanAt()->toDateTimeString(),
+                'next_plan_at' => CairoTime::show(ReEngagement::nextPlanAt()),
                 'customers_estimate' => ReEngagement::audienceEstimate($storefront->id),
             ],
             'runs' => $runs,

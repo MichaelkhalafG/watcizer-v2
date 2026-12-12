@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\V2;
 
+use App\Support\Coerce;
+use App\Storefront\BrandsOff;
 use App\Compat\CompatRelated;
 use App\Compat\CompatServices;
 use App\Compat\CompatStorefront;
@@ -33,6 +35,10 @@ class RelatedController extends Controller
         $productId = DB::table('storefront_product')
             ->where('storefront_id', $ctx->id())->where('slug', $slug)->where('is_visible', 1)
             ->value('product_id');
+        // 12 Dec 2026: a product of a brand switched off on this shop has no page here, so nothing related either
+        if (is_numeric($productId) && BrandsOff::isOff($ctx->id(), Coerce::nint(DB::table('catalog_products')->where('id', (int) $productId)->value('brand_id')))) {
+            $productId = null;
+        }
         if (! is_numeric($productId)) {
             throw new NotFoundHttpException('Product not found');
         }
@@ -46,7 +52,7 @@ class RelatedController extends Controller
         $byId = [];
         $ids = array_values(array_unique([...$addons, ...$similar]));
         if ($ids !== []) {
-            $rows = $cards->base()->whereIn('sp.product_id', $ids)->select(ProductCards::columns())->get()->all();
+            $rows = $cards->listed()->whereIn('sp.product_id', $ids)->select(ProductCards::columns())->get()->all();
             foreach ($cards->build($rows) as $card) {
                 $byId[Val::int($card, 'id')] = $card;
             }

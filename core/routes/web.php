@@ -10,6 +10,7 @@ use App\Http\Controllers\Manage\ActivityController;
 use App\Http\Controllers\Manage\AddonController;
 use App\Http\Controllers\Manage\Auth\LoginController;
 use App\Http\Controllers\Manage\BannerController;
+use App\Http\Controllers\Manage\BrandVisibilityController;
 use App\Http\Controllers\Manage\BlogController;
 use App\Http\Controllers\Manage\CampaignController;
 use App\Http\Controllers\Manage\CategoryController;
@@ -223,7 +224,17 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
             | ability, same storefront scope and the same writer the bulk action calls -- the
             | route is new, the rule is not.
             */
-            Route::delete('storefronts/{storefront}/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+            /*
+            | 12 Dec 2026 (Michael): DELETE IS AN ADMINISTRATOR'S. The single delete, the trash, a restore from it and a
+            | permanent delete answer 403 to every other role (Role::DELETE_PRODUCTS); the bulk delete/restore checks the
+            | same ability in the action itself. `trash` before `{product}` so the word is never read as an id.
+            */
+            Route::middleware('can:'.Role::DELETE_PRODUCTS)->group(function (): void {
+                Route::get('storefronts/{storefront}/products/trash', [ProductController::class, 'trash'])->name('products.trash');
+                Route::delete('storefronts/{storefront}/products/{product}', [ProductController::class, 'destroy'])->whereNumber('product')->name('products.destroy');
+                Route::post('storefronts/{storefront}/products/{product}/restore', [ProductController::class, 'restoreOne'])->whereNumber('product')->name('products.restore');
+                Route::delete('storefronts/{storefront}/products/{product}/purge', [ProductController::class, 'purge'])->whereNumber('product')->name('products.purge');
+            });
 
             /*
             | The category tree, per storefront -- and SPLIT BY BLAST RADIUS (item 6, 2026-09-18).
@@ -385,6 +396,11 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
                 ->where('blog', '[0-9]+')->name('blogs.update');
             Route::put('blogs/{blog}/publish', [BlogController::class, 'publish'])
                 ->where('blog', '[0-9]+')->name('blogs.publish');
+            // D1 (2026-12-06): schedule / reschedule in Cairo time, and back to a draft - the same roles as the screen
+            Route::put('blogs/{blog}/schedule', [BlogController::class, 'schedule'])
+                ->where('blog', '[0-9]+')->name('blogs.schedule');
+            Route::put('blogs/{blog}/unschedule', [BlogController::class, 'unschedule'])
+                ->where('blog', '[0-9]+')->name('blogs.unschedule');
             Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])
                 ->where('blog', '[0-9]+')->name('blogs.destroy');
         });
@@ -668,6 +684,11 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
             Route::post('lookups/{list}', [LookupController::class, 'store'])->name('lookups.store');
             Route::put('lookups/{list}/{id}', [LookupController::class, 'update'])->name('lookups.update');
             Route::delete('lookups/{list}/{id}', [LookupController::class, 'destroy'])->name('lookups.destroy');
+            // 12 Dec 2026 (Michael): a brand's switch per shop - "Shown on Watchizer" / "Shown on Brand Fashion". The shop is
+            // in the path; EnsureStorefrontScope and the controller both check this user's scope against THAT shop (a 404 otherwise).
+            Route::put('lookups/brands/{brand}/shops/{storefront}', [BrandVisibilityController::class, 'update'])
+                ->whereNumber(['brand', 'storefront'])->middleware(EnsureStorefrontScope::with(Role::MANAGE_CATALOG))
+                ->name('lookups.brand_shops');
 
             /*
              * The units cleanup screen (wave 4D, task C3). Its own routes rather than a mode of the

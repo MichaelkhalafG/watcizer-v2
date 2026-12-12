@@ -12,6 +12,13 @@ use Illuminate\Support\Facades\Schedule;
 | shared-hosting cron entry stays a single `schedule:run` (§5.2.1).
 */
 
+/*
+| THE SPREAD (2026-12-06, B3): the every-5 and every-10 jobs start on minute offsets 1-4 (never on :00/:05), seo:gate at
+| :37 and cache:prune-expired at :33, so no minute starts more than 8 artisan processes (the five every-minute jobs
+| included) - the deploy minute of 5 Dec had about 15 starting in the same second at :00 and 11 at :25. A job's
+| command string is unchanged (Modes::PAUSED matches on it). Before/after: checkpoints/2026-12-05_followup/b3.
+*/
+
 // Legacy defect #6: an order cancelled anywhere — the Blade dashboard, a hand-edited row, a
 // future customer-cancel button — gives its reserved stock back within a minute (deviation D-20).
 Schedule::command('inventory:reconcile-cancellations')->everyMinute()->withoutOverlapping();
@@ -26,7 +33,7 @@ Schedule::command('orders:expire-unpaid')->everyMinute()->withoutOverlapping();
 | Pickup reservations (click & collect, 2026-11-14): a pay-at-the-store pickup not collected by its collect-by time is
 | released and its stock returned. Claimed per row, so it is idempotent. Same cron entry.
 */
-Schedule::command('orders:expire-pickups')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('orders:expire-pickups')->cron('3-59/5 * * * *')->withoutOverlapping();     // every 5 min at :03, :08 ... (B3 spread)
 
 // The Morabaa connector does not exist yet, so the outbox is drained by a no-op consumer to keep
 // the table bounded (study §4.2). The `mail` channel is deliberately never drained.
@@ -54,11 +61,11 @@ Schedule::command('mail:drain --reclaim')->everyMinute()->withoutOverlapping();
 | order mail above keeps its reserve. Stock alerts past keeping are pruned daily at 03:20, after
 | the 03:00 backup.
 */
-Schedule::command('bulk-mail:drain')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('bulk-mail:drain')->cron('2-59/5 * * * *')->withoutOverlapping();           // every 5 min at :02, :07 ... (B3), one minute after campaigns:dispatch
 // the abandoned-cart e-mail (2026-11-24): hourly; nothing happens on a shop whose switch is off (the default)
 Schedule::command('cart-reminders run')->hourlyAt(10)->withoutOverlapping();
 // the e-mail campaigns (2026-11-24): every five minutes, ONE throttled batch per shop into the bulk outbox
-Schedule::command('campaigns:dispatch')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('campaigns:dispatch')->cron('1-59/5 * * * *')->withoutOverlapping();        // every 5 min at :01, :06 ... (B3)
 Schedule::command('stock-alerts:prune')->dailyAt('03:20');
 
 /*
@@ -67,7 +74,7 @@ Schedule::command('stock-alerts:prune')->dailyAt('03:20');
 | its 24 hours have passed — unless the storefront is paused on the dashboard by then.
 */
 Schedule::command('reengagement prices')->dailyAt('02:45');
-Schedule::command('reengagement plan')->weeklyOn(1, '10:00')->withoutOverlapping();
+Schedule::command('reengagement plan')->timezone('Africa/Cairo')->weeklyOn(1, '10:00')->withoutOverlapping();   // Monday 10:00 CAIRO (B4)
 Schedule::command('reengagement send')->hourly()->withoutOverlapping();
 
 // The invariant that makes the ledger trustworthy: Σ quantity_delta = the stock column. Reports
@@ -129,23 +136,23 @@ Schedule::command('tiktok:drain')->everyMinute()->withoutOverlapping();
 | sorts by is never more than 5 minutes old. A write that makes it stale rebuilds it at once
 | (`compat.warm_on_write`); this tick covers everything else. Same `schedule:run` entry.
 */
-Schedule::command('catalog:warm')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('catalog:warm')->cron('4-59/5 * * * *')->withoutOverlapping();              // every 5 min at :04, :09 ... (B3)
 
 /*
 | Expired cache files (2026-10-09, backlog C-GROW). Every version bump strands a whole storefront
 | generation on disk, and Laravel's FileStore deletes an expired file only when its key is read —
 | which an old generation's never is. This deletes files whose own expiry stamp is over an hour past
-| (never a live-generation file; ExpiredCachePrune). Nightly at 03:25 while only Watchizer is warmed;
+| (never a live-generation file; ExpiredCachePrune). Nightly at 03:33 while only Watchizer is warmed;
 | HOURLY as soon as COMPAT_WARM_STOREFRONTS lists a second storefront, because a bump then writes
 | ~8,740 files instead of ~978 (measured 2026-10-09) — the cadence follows the setting, so switching
 | Brand Fashion's warm on cannot forget it. It CONTAINS the growth; the fix is narrower invalidation
 | (backlog C-NARROW).
 */
 $cachePrune = Schedule::command('cache:prune-expired --force')->withoutOverlapping();
-count(config()->array('compat.warm_storefronts', [])) > 1 ? $cachePrune->hourlyAt(25) : $cachePrune->dailyAt('03:25');
+count(config()->array('compat.warm_storefronts', [])) > 1 ? $cachePrune->hourlyAt(33) : $cachePrune->dailyAt('03:33');   // :33 (B3)
 
 /*
-| The Meta catalogue feeds (2026-10-10, config/feeds.php). Hourly at :40 — clear of the prune at :25 —
+| The Meta catalogue feeds (2026-10-10, config/feeds.php). Hourly at :40 — clear of the prune at :33 —
 | each configured storefront's file is rewritten from the warm's listing index and chunked product
 | reads, and replaced only when its content changed. The URL serves that file and never builds it, so
 | a missed tick leaves the previous hour's feed in place. Meta's own scheduled fetch can be hourly.
@@ -164,18 +171,18 @@ Schedule::command('feeds:public')->hourlyAt(50)->withoutOverlapping();
 | IndexNow (SEO Phase 1, 2026-11-14): the addresses product, article and page-text saves queued, sent in batches every ten
 | minutes. Nothing is sent until INDEXNOW_ENABLED=true (after go-live); until then the queue only fills.
 */
-Schedule::command('indexnow:flush')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('indexnow:flush')->cron('1-59/10 * * * *')->withoutOverlapping();           // every 10 min at :01, :11 ... (B3)
 
 // THE 404 MONITOR (SEO Phase 1, 2026-11-14): paths nobody asked for in 90 days leave the dashboard's list.
 Schedule::command('seo:prune-not-found')->dailyAt('04:20')->withoutOverlapping();
 
 // THE QUALITY GATE over page texts (SEO Phase 2, 2026-11-14): a landing page is indexed only once its copy passed in both
 // languages; a saved text loses its verdict and is checked again here within the hour.
-Schedule::command('seo:gate')->hourlyAt(25)->withoutOverlapping();
+Schedule::command('seo:gate')->hourlyAt(37)->withoutOverlapping();   // :37 (B3); it flushes a shop only when a verdict changed there
 
 // THE BLOG ENGINE (SEO Phase 3, 2026-11-14): scheduled articles go live when their time (UTC) comes, unless the shop's
 // publishing is paused on the dashboard; failures are retried the next run and held after five.
-Schedule::command('blog:publish-due')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('blog:publish-due')->cron('2-59/10 * * * *')->withoutOverlapping();         // every 10 min at :02, :12 ... (B3)
 // LIVING ARTICLES (SEO Phase 3): every night the articles' data blocks are re-resolved; a real change dates and announces
 // the article (at most 20 a shop a night), stale prose is flagged needs-update. 04:40, after the backup and the prunes.
 Schedule::command('blog:refresh-blocks')->dailyAt('04:40')->withoutOverlapping();
@@ -185,15 +192,19 @@ Schedule::command('blog:heroes --apply')->dailyAt('04:55')->withoutOverlapping()
 
 // VERIFIED REVIEWS (SEO Phase 5): the review links of orders delivered a few days ago; e-mailed only while
 // REVIEW_REQUESTS_ENABLED is on (the team can always send a link on WhatsApp from the Reviews screen).
-Schedule::command('reviews:request')->dailyAt('09:00')->withoutOverlapping();
+Schedule::command('reviews:request')->timezone('Africa/Cairo')->dailyAt('09:05')->withoutOverlapping();   // 09:05 CAIRO (B4), clear of blog:week's 09:00 (B3)
 
 // SEO MEASUREMENT AND SAFETY (SEO Phase 5): the daily safety check of automatic publishing (a short queue alerts; a sharp
 // search fall pauses, once Search Console is connected) and the weekly report of every shop, Mondays.
-Schedule::command('blog:safety')->dailyAt('08:30')->withoutOverlapping();
-Schedule::command('seo:weekly-report')->weeklyOn(1, '07:00')->withoutOverlapping();
+Schedule::command('blog:safety')->timezone('Africa/Cairo')->dailyAt('08:30')->withoutOverlapping();   // 08:30 CAIRO (B4)
+Schedule::command('seo:weekly-report')->timezone('Africa/Cairo')->weeklyOn(1, '07:07')->withoutOverlapping();   // Monday 07:07 CAIRO (B4; :07 = B3)
 // QUICK WINS (2026-12-04): the searches each shop is shown for at positions 8 to 20, kept for the dashboard's home (the
 // page itself never calls Google). Does nothing until Search Console is connected.
 Schedule::command('seo:quick-wins')->dailyAt('06:40')->withoutOverlapping();
+// CAIRO CLOCK (B4, 2026-12-06): the jobs whose time the TEAM reads - the review links (09:05), the re-engagement plan
+// (Monday 10:00), the safety check (08:30), the weekly report (Monday 07:07), the week reminder (09:00) - run on the
+// Cairo clock, summer time included. The night jobs (backup 03:00, the prunes, inventory:verify, the blog blocks and
+// heroes, reengagement prices, quick-wins) stay on UTC: 05:00-07:00 in Cairo, still quiet, and nobody reads their minute.
 // ARTICLES WEEK BY WEEK (Michael, 2026-11-14): on day 6 of a publishing week, a reminder when next week is not written.
 Schedule::command('blog:week reminder')->timezone('Africa/Cairo')->dailyAt('09:00')->withoutOverlapping();
 

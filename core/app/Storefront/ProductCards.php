@@ -69,6 +69,16 @@ final class ProductCards
     }
 
     /**
+     * What a shop SHOWS (Michael, 12 Dec 2026): `base()` without the brands switched off on this shop
+     * ({@see BrandsOff}). Every list, page, sitemap and feed reads this; the cart and the campaign prices keep
+     * `base()`, so a cart or an order holding a product of a switched-off brand is not changed.
+     */
+    public function listed(?string $plan = null): Builder
+    {
+        return BrandsOff::exclude($this->base($plan), $this->ctx->id());
+    }
+
+    /**
      * The ONE rule for "this product's page answers on this storefront" (`sp` = storefront_product, `p` = catalog_products):
      * placed on the storefront, visible, published (no date or a past one), active, not deleted. v2's product page
      * (ProductDetail::bySlug, through base()) and a storefront's sitemap (CompatLocaleSitemap, 2026-11-14 — Brand
@@ -84,6 +94,12 @@ final class ProductCards
             })
             ->where('p.is_active', 1)
             ->whereNull('p.deleted_at');
+    }
+
+    /** visibleOn() without the brands switched off on the shop - what the shop SHOWS ({@see self::listed()}) */
+    public static function listedOn(Builder $query, int $storefrontId): Builder
+    {
+        return BrandsOff::exclude(self::visibleOn($query, $storefrontId), $storefrontId);
     }
 
     /** @return list<string> */

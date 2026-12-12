@@ -41,12 +41,15 @@ it('resolves every visible product by its slug to the first product in catalogue
         ->and(count($first))->toBeGreaterThan(50);
 });
 
-it('reads the slug from the English title with the storefront rule, and digits as an id', function () {
+it('links by the STORED slug and keeps the English title slug only to find old links, and digits as an id', function () {
     $listing = app(CompatServices::class)->listing;
     $e = $listing->entries()[0];
     $title = T::str(DB::table('catalog_product_translations')->where('product_id', $e['id'])->where('locale', 'en')->value('title'));
+    $stored = T::str(DB::table('storefront_product')->where('storefront_id', 1)->where('product_id', $e['id'])->value('slug'));
 
-    expect($e['slug'])->toBe(LegacySlug::make($title))
+    // 2026-12-06 (the Tissot ads): the index's `slug` is the storefront's stored one, never the title's
+    expect($e['slug'])->toBe($stored)
+        ->and($e['titleSlug'])->toBe(LegacySlug::make($title))
         ->and($listing->idForParam((string) $e['id']))->toBe($e['id'])
         ->and($listing->idForParam('no-such-watch-anywhere'))->toBeNull()
         ->and($listing->idForParam(''))->toBeNull();

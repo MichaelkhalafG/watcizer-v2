@@ -35,6 +35,20 @@ final class Warranty
     }
 
     /**
+     * IS THE LENGTH IN THE DATA (D2, Michael 2026-12-06: the product page's warranty badge shows "only for products whose
+     * warranty is recorded in data ... never a default")? True for the product's own length or its brand's default, when
+     * above 0; false for the shop-wide fallback of rule 3 and for "no warranty".
+     */
+    public static function recorded(?int $own, ?int $brandDefault, ?string $family): bool
+    {
+        if ($own !== null) {
+            return $own > 0;
+        }
+
+        return $family === 'watch' && $brandDefault !== null && $brandDefault > 0;
+    }
+
+    /**
      * WHO GIVES IT (Michael, 2026-11-14): 'agent' (the brand's agent) or 'store' (the shop's own) — or null when the
      * product carries no warranty, or is not a watch and records no provider of its own.
      *

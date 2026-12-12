@@ -11,6 +11,7 @@ use App\Domain\Inventory\StockTarget;
 use App\Models\Catalog\Product;
 use App\Models\Storefront\Storefront;
 use App\Storefront\ImageUrl;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\LocalisedName;
 use App\Support\ManageText;
@@ -454,11 +455,11 @@ final class InventoryController
         }
         $from = Coerce::nstr($filters['from'] ?? null);
         if ($from !== null && $from !== '') {
-            $query->where('im.created_at', '>=', $from.' 00:00:00');
+            $query->where('im.created_at', '>=', CairoTime::dayStart($from) ?? $from.' 00:00:00');
         }
         $to = Coerce::nstr($filters['to'] ?? null);
         if ($to !== null && $to !== '') {
-            $query->where('im.created_at', '<=', $to.' 23:59:59');
+            $query->where('im.created_at', '<=', CairoTime::dayEnd($to) ?? $to.' 23:59:59');
         }
 
         $map = function (object $raw): array {
@@ -484,7 +485,7 @@ final class InventoryController
                 'storefront_id' => Row::nint($row, 'storefront_id'),
                 'note' => Row::nstr($row, 'note'),
                 'external_ref' => Row::nstr($row, 'external_ref'),
-                'created_at' => Row::nstr($row, 'created_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
             ];
         };
 

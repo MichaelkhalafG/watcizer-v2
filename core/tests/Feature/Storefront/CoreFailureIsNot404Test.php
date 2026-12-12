@@ -34,7 +34,9 @@ it('treats 404 and 422 as a miss, retries a failure once, serves the last good c
     file_put_contents($dir.DIRECTORY_SEPARATOR.'coreRead.mjs', storefrontSource('src/lib/coreRead.js'));
     file_put_contents($dir.DIRECTORY_SEPARATOR.'run.mjs', <<<'JS'
         import { coreRead, CoreUnavailableError, __resetCoreRead } from './coreRead.mjs'
-        const fail = (status) => Object.assign(new Error('http ' + status), { response: { status } })
+        // core answers every /api/* error as JSON (P1, 2026-12-06): a fake error carries core's real content type; a
+        // 404 without it is the hosting edge or a proxy page, a FAILURE (html404 below)
+        const fail = (status, type = 'application/json') => Object.assign(new Error('http ' + status), { response: { status, headers: { 'content-type': type } } })
         const timeout = () => Object.assign(new Error('timeout'), { code: 'ECONNABORTED' })
         const seq = (...steps) => { let i = 0; const calls = { n: 0 }; const fn = async () => { calls.n++; const s = steps[Math.min(i++, steps.length - 1)]; if (s instanceof Error) throw s; return s }; fn.calls = calls; return fn }
         const out = {}
@@ -52,6 +54,7 @@ it('treats 404 and 422 as a miss, retries a failure once, serves the last good c
         out.goneStaysGone = await outcome('h', seq(fail(500), fail(500)))
         await outcome('i', seq(fail(429), fail(429)))
         out.heldFailure = await outcome('i', seq('would succeed'))
+        out.html404 = await outcome('j', seq(fail(404, 'text/html'), fail(404, 'text/html')))
         __resetCoreRead()
         console.log(JSON.stringify(out))
         JS);
@@ -73,6 +76,7 @@ it('treats 404 and 422 as a miss, retries a failure once, serves the last good c
         'staleCopy' => ['value' => 'good', 'calls' => 2],        // the last good copy beats an error page
         'goneStaysGone' => ['threw' => 'CoreUnavailableError', 'calls' => 2], // a 404 erases the copy
         'heldFailure' => ['threw' => 'CoreUnavailableError', 'calls' => 0],   // within 5 s: no new request
+        'html404' => ['threw' => 'CoreUnavailableError', 'calls' => 2],       // not core's JSON verdict: never a 404 page
     ]);
 })->skip(fn () => coreReadNode() === '', 'node is not installed here');
 

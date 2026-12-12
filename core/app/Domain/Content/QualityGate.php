@@ -10,6 +10,7 @@ use App\Domain\Catalog\SearchExposure;
 use App\Domain\Seo\LandingPages;
 use App\Storefront\AuthorizedDealer;
 use App\Storefront\ProductCards;
+use App\Storefront\StorefrontUrls;
 use App\Support\Coerce;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
@@ -561,8 +562,14 @@ final class QualityGate
     private function catalogue(array &$reasons, int $storefrontId, string $text, array $scope): array
     {
         $t = Words::westernDigits($text);
+        // the shop's OWN WhatsApp number (Michael, 6 Dec 2026, item 12) is not a model number: Watchizer's 01551096234,
+        // Brand Fashion's 01014179820, read from the shop's settings, in any written form (0155..., +20 155 ..., 20155...).
+        // Another shop's number is still read as an unknown model number: an article must not carry it. (A product
+        // description is not one shop's - both show it - so productFacts() keeps refusing any number.)
+        $own = self::ownNumberPattern($storefrontId);
+        $tm = $own === null ? $t : (string) preg_replace($own, ' ', $t);
         // model numbers: letters + digits codes (MK6953, 1513477, GW0066G2, NF9172) — at least 4 digits, as model numbers are
-        preg_match_all('/\b(?=[A-Z0-9-]*\d{4})[A-Z]{0,5}-?\d[A-Z0-9-]{3,14}\b/', $t, $mm);
+        preg_match_all('/\b(?=[A-Z0-9-]*\d{4})[A-Z]{0,5}-?\d[A-Z0-9-]{3,14}\b/', $tm, $mm);
         // a year (a brand's founding, a collection's launch: 1600–2099) is not a model number
         $models = array_values(array_unique(array_filter($mm[0], fn (string $m): bool => ! preg_match('/^(1[6-9]|20)\d\d$/', $m) && ! preg_match('/^\d{1,3}(,\d{3})+$/', $m))));
         sort($models);
@@ -601,7 +608,7 @@ final class QualityGate
             $lo = $range === null ? null : Coerce::float(Row::nstr($range, 'lo') ?? '0');
             $hi = $range === null ? null : Coerce::float(Row::nstr($range, 'hi') ?? '0');
             foreach ($prices as $p) {
-                if ($lo === null || $p < floor($lo) || $p > ceil($hi)) {
+                if ($lo === null || $p < floor($lo) || $p > ceil($hi ?? 0.0)) {   // $hi is null only with $lo
                     $reasons[] = sprintf('a price outside the page\'s LIVE prices (EGP %s; LIVE EGP %s–%s)', number_format($p), number_format((float) $lo), number_format((float) $hi));
                 }
             }
@@ -622,6 +629,9 @@ final class QualityGate
         $hosts = array_values(array_map(fn (mixed $h): string => Coerce::str($h), Coerce::arr(config('content_gate.sources'))));
         foreach ($doc->links as $link) {
             $href = $link['href'];
+            if (self::ownWhatsApp($storefrontId, $href)) {
+                continue;                                       // the shop's own WhatsApp (item 12): its contact, not a source
+            }
             if (str_starts_with($href, '/')) {
                 if (! SitePaths::exists($storefrontId, $href)) {
                     $reasons[] = 'a link to a page the shop does not have: '.$href;
@@ -762,7 +772,7 @@ final class QualityGate
     /** @return \Illuminate\Database\Query\Builder LIVE products search engines are shown, on one storefront */
     private function live(int $storefrontId): \Illuminate\Database\Query\Builder
     {
-        return ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
+        return ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
             ->whereRaw('COALESCE('.SearchExposure::effectiveSql('p').", '') <> ?", [SearchExposure::HIDDEN]);
     }
 
@@ -794,6 +804,39 @@ final class QualityGate
         $id = DB::table('catalog_brands')->where('slug', $slug)->value('id');
 
         return is_numeric($id) ? (int) $id : null;
+    }
+
+    /**
+     * The shop's own customer-service number (settings.identity.whatsapp_support, international digits) as a pattern
+     * for its written forms: its last ten digits, each optionally followed by a space or a dash, after "0", "20" or
+     * "+20" (or nothing). Null when the shop has none.
+     */
+    public static function ownNumberPattern(int $storefrontId): ?string
+    {
+        $ten = self::ownNumber($storefrontId);
+
+        return $ten === null ? null : '/(?<![0-9])(?:[+]?20[ -]?|0)?'.implode('[ -]?', str_split($ten)).'(?![0-9])/';
+    }
+
+    /** A wa.me / api.whatsapp.com link to the shop's own number (whatever text follows it). */
+    public static function ownWhatsApp(int $storefrontId, string $href): bool
+    {
+        $ten = self::ownNumber($storefrontId);
+        if ($ten === null || preg_match('#^https://(?:wa[.]me/|api[.]whatsapp[.]com/send/?[?]phone=)[+]?([0-9]+)#i', $href, $m) !== 1) {
+            return false;
+        }
+
+        return substr($m[1], -10) === $ten;
+    }
+
+    /** The last ten digits of the shop's customer-service number, or null. */
+    private static function ownNumber(int $storefrontId): ?string
+    {
+        $identity = StorefrontUrls::settingsOf($storefrontId)['identity'] ?? null;
+        $raw = is_array($identity) ? ($identity['whatsapp_support'] ?? null) : null;
+        $digits = is_string($raw) ? (string) preg_replace('/[^0-9]/', '', $raw) : '';
+
+        return strlen($digits) >= 10 ? substr($digits, -10) : null;
     }
 
     /** @param  list<string>  $hosts */

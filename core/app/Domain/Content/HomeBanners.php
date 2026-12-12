@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Content;
 
+use App\Storefront\BrandsOff;
 use App\Compat\CompatHome;
 use App\Storefront\ImageUrl;
 use App\Storefront\StorefrontHome;
@@ -136,6 +137,11 @@ final class HomeBanners
 
         $out = [];
         foreach ($rows as $row) {
+            // a banner tied to a brand switched off on this shop (its product, a /brand/ or /product/ link) is not served
+            // (12 Dec 2026, BrandsOff); one that cannot be tied to a brand is listed on the brands screen for the team
+            if (! BrandsOff::bannerShown($storefrontId, Row::nint($row, 'product_id'), Row::nstr($row, 'link_url'))) {
+                continue;
+            }
             $categoryId = Row::nint($row, 'storefront_category_id');
             $out[] = [
                 'id' => Row::int($row, 'id'),

@@ -19,6 +19,39 @@ abstract class TestCase extends BaseTestCase
      */
     protected array $connectionsToTransact = [null, 'legacy'];
 
+    /** A database name the suite may run on (Michael, 6 Dec 2026): a scratch copy or a testing database, nothing else. */
+    public const SAFE_DATABASE = '/^(scratch_|testing_)/';
+
+    /** Set once the guard below has passed: a test it refused never opened a transaction to check. */
+    private bool $databaseAllowed = false;
+
+    /**
+     * THE TEST-DATABASE GUARD (Michael's rule, 6 Dec 2026): tests never touch the dev database or any database that is
+     * not a scratch copy. Checked right after the application boots and BEFORE DatabaseTransactions opens its first
+     * transaction, on both connections the suite wraps (the default and `legacy`), from the config the app will use -
+     * so a forgotten env-scratch, a .env pointing at the dev copy or a stray DB_DATABASE fails the run at once, with
+     * no connection made.
+     */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+
+        $config = $app->make('config');
+        $default = $config->get('database.default');
+        foreach ([is_string($default) ? $default : '', 'legacy'] as $name) {
+            $database = $config->get("database.connections.{$name}.database");
+            $database = is_string($database) ? $database : '';
+            if (preg_match(self::SAFE_DATABASE, $database) !== 1) {
+                throw new RuntimeException("Tests refused: the [{$name}] connection names database [{$database}]. "
+                    .'Tests run only on a database whose name starts with scratch_ or testing_ (load the scratch env first).');
+            }
+        }
+
+        $this->databaseAllowed = true;
+
+        return $app;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -88,7 +121,8 @@ abstract class TestCase extends BaseTestCase
          * BEFORE `parent::tearDown()`, which is where `DatabaseTransactions` does its own
          * rollback: after that call the level is legitimately 0 and the check would be meaningless.
          */
-        if (in_array(DatabaseTransactions::class, class_uses_recursive(static::class), true)
+        // the database guard refused this test before anything connected: there is no transaction to check
+        if ($this->databaseAllowed && in_array(DatabaseTransactions::class, class_uses_recursive(static::class), true)
             && DB::transactionLevel() < 1) {
             parent::tearDown();
 

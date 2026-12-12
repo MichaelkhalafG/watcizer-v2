@@ -26,6 +26,13 @@ final class BlogPublisher
 {
     public const MAX_ATTEMPTS = 5;
 
+    /**
+     * At most this many articles go live per run (Michael, 6 Dec 2026): a queue that piled up - a shop paused for days,
+     * a job that did not run - is published three at a time, ten minutes apart, never all at once. The oldest first;
+     * articles waiting on a paused shop do not use the batch.
+     */
+    public const BATCH = 3;
+
     public function __construct(private readonly StorefrontCache $cache) {}
 
     /** Is publishing paused for this shop? */
@@ -37,13 +44,15 @@ final class BlogPublisher
     }
 
     /**
-     * Publish what is due. Returns per shop: published, failed, paused (articles waiting because the shop is paused).
+     * Publish what is due, at most BATCH attempts per run (published or failed), oldest first. Returns per shop:
+     * published, failed, paused (articles waiting because the shop is paused); what the batch left waits for the next run.
      *
      * @return array<int, array{published: int, failed: int, paused: int}>
      */
     public function publishDue(): array
     {
         $out = [];
+        $tried = 0;
         $due = DB::table('core_blogs')->where('status', 'scheduled')->whereNotNull('publish_at')->where('publish_at', '<=', now())
             ->orderBy('publish_at')->orderBy('id')->get(['id', 'storefront_id', 'publish_at', 'publish_attempts']);
         foreach ($due as $raw) {
@@ -56,6 +65,10 @@ final class BlogPublisher
 
                 continue;
             }
+            if ($tried >= self::BATCH) {
+                break;
+            }
+            $tried++;
             try {
                 $done = DB::table('core_blogs')->where('id', $id)->where('status', 'scheduled')->update([
                     'status' => 'published',

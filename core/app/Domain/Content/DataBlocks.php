@@ -302,7 +302,7 @@ final class DataBlocks
     /** LIVE products of the storefront: its page answers and search engines are not kept away from it. */
     private static function live(int $sf): Builder
     {
-        return ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
+        return ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
             ->whereRaw('COALESCE('.SearchExposure::effectiveSql('p').", '') <> ?", [SearchExposure::HIDDEN]);
     }
 

@@ -9,6 +9,7 @@ use App\Domain\Inventory\Actor;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Orders\OrderFulfilment;
 use App\Domain\Wheel\WheelReferrals;
+use App\Support\CairoTime;
 use App\Support\ManageText;
 use App\Transform\Row;
 use Illuminate\Support\Carbon;
@@ -300,11 +301,7 @@ final class PickupLifecycle
     /** A time on the app clock, as the customer and the team read it (Cairo). */
     public static function cairo(?string $time, string $format = 'j M Y, H:i'): ?string
     {
-        if ($time === null || $time === '') {
-            return null;
-        }
-
-        return Carbon::parse($time, config()->string('app.timezone'))->timezone('Africa/Cairo')->format($format);
+        return CairoTime::show($time, $format);   // the one display helper (B4)
     }
 
     /**

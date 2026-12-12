@@ -10,6 +10,7 @@ use App\Domain\Customers\Customers;
 use App\Domain\Customers\GuestOrderLink;
 use App\Models\Storefront\Storefront;
 use App\Models\User;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Support\Table\TableQuery;
@@ -137,8 +138,8 @@ final class CustomerController
                 'orders_count' => Row::int($row, 'orders_count'),
                 'spent' => Row::str($row, 'spent'),
                 'ordered' => Row::str($row, 'ordered'),
-                'last_order_at' => Row::nstr($row, 'last_order_at'),
-                'joined_at' => Row::nstr($row, 'joined_at'),
+                'last_order_at' => CairoTime::show(Row::nstr($row, 'last_order_at')),
+                'joined_at' => CairoTime::show(Row::nstr($row, 'joined_at')),
                 'storefronts' => self::storefrontLabels(Row::nstr($row, 'storefronts'), $names),
                 'url' => route('manage.customers.show', ['customer' => Row::str($row, 'ckey')]),
             ];
@@ -292,8 +293,8 @@ final class CustomerController
                 'orders_count' => Row::int($customerRow, 'orders_count'),
                 'spent' => Row::str($customerRow, 'spent'),
                 'ordered' => Row::str($customerRow, 'ordered'),
-                'last_order_at' => Row::nstr($customerRow, 'last_order_at'),
-                'joined_at' => Row::nstr($customerRow, 'joined_at'),
+                'last_order_at' => CairoTime::show(Row::nstr($customerRow, 'last_order_at')),
+                'joined_at' => CairoTime::show(Row::nstr($customerRow, 'joined_at')),
                 'storefronts' => self::storefrontLabels(Row::nstr($customerRow, 'storefronts'), $names),
             ],
             'orders' => array_map(static function (array $order): array {
@@ -307,7 +308,7 @@ final class CustomerController
                     'payment_method' => Row::nstr($row, 'payment_method'),
                     'provider' => Row::nstr($row, 'paid_via_provider'),
                     'storefront' => Row::nstr($row, 'storefront_name'),
-                    'created_at' => Row::nstr($row, 'created_at'),
+                    'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
                     'url' => route('manage.orders.show', ['order' => Row::int($row, 'id')]),
                 ];
             }, Customers::orders($customer, $scope)),
@@ -320,7 +321,7 @@ final class CustomerController
                     'city' => Row::nstr($row, 'city_name'),
                     'phone_one' => Row::nstr($row, 'phone_number_one'),
                     'phone_two' => Row::nstr($row, 'phone_number_two'),
-                    'updated_at' => Row::nstr($row, 'updated_at'),
+                    'updated_at' => CairoTime::show(Row::nstr($row, 'updated_at')),
                 ];
             }, Customers::addresses($customer, $scope)),
         ]);

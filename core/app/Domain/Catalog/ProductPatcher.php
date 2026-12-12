@@ -166,6 +166,10 @@ final class ProductPatcher
             [$write, $diff] = self::dropNoops($write, $diff);
 
             $translationDiff = $this->applyTranslations($productId, $translations);
+            if (isset($translationDiff['title.en'])) {
+                // a title edit moves no URL, and a link built from the old or the new title still lands (2026-12-06)
+                TitleRedirects::afterTitleEdit($productId, $translationDiff['title.en']['from']);
+            }
 
             $changed = array_merge($diff, $translationDiff);
 

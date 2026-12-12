@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Manage;
 
 use App\Domain\Activity\ActivityLog;
 use App\Domain\Catalog\UnitCleanup;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Support\Table\TableExport;
@@ -201,7 +202,7 @@ final class UnitController
 
         return [
             'code' => Row::str($unit, 'code'),
-            'retired_at' => Row::nstr($unit, 'retired_at'),
+            'retired_at' => CairoTime::show(Row::nstr($unit, 'retired_at')),
         ];
     }
 

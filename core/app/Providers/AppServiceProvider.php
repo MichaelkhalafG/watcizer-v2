@@ -11,6 +11,8 @@ use App\Domain\Inventory\StockWriteGuard;
 use App\Domain\Payment\ProviderRegistry;
 use App\Storefront\CategoryTree;
 use App\Storefront\StorefrontCache;
+use App\Support\Database\RetryingMariaDbConnector;
+use App\Support\Database\RetryingMySqlConnector;
 use App\Support\LegacyReadOnly;
 use App\Support\StorefrontServerKey;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -34,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
         // One instance per request: Roles memoises grants, and two instances would mean two
         // queries and — worse — two answers if a grant changed mid-request.
         $this->app->singleton(Roles::class);
+
+        // The database CONNECT tried again on "could not reach / no room" (2026-12-06, item 2; ConnectRetry): Laravel
+        // asks the container for `db.connector.<driver>` first. Only the connect - never a statement.
+        $this->app->bind('db.connector.mariadb', RetryingMariaDbConnector::class);
+        $this->app->bind('db.connector.mysql', RetryingMySqlConnector::class);
 
         /*
          * ONE image cache per process. `CoverImages` is built while the import command's
@@ -73,8 +80,11 @@ class AppServiceProvider extends ServiceProvider
         // visitor from ONE address, so under the per-IP 60 the whole site had ~60 page views a minute
         // before pages failed. With the server-only secret it gets its own bucket, per server address,
         // at `compat.server_rate_per_minute` (1200). See App\Support\StorefrontServerKey.
+        // PER SHOP since 2026-12-06 (item 1c): both shops' servers may share one address, and a crawler on one shop
+        // used the other's 1200. Each shop asks core through its OWN API host (api.watchizereg.com,
+        // api.brandfashionegy.com), so the host splits the bucket with no lookup.
         RateLimiter::for('api', fn (Request $request) => StorefrontServerKey::matches($request)
-            ? Limit::perMinute(max(60, config()->integer('compat.server_rate_per_minute')))->by('storefront-server:'.($request->ip() ?? 'unknown'))
+            ? Limit::perMinute(max(60, config()->integer('compat.server_rate_per_minute')))->by('storefront-server:'.strtolower($request->getHost()).':'.($request->ip() ?? 'unknown'))
             : Limit::perMinute(60)->by($request->ip() ?? 'unknown'));
 
         /*

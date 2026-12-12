@@ -78,3 +78,53 @@ it('keeps the key out of every browser bundle: one server-only file reads it, ne
     }
     expect($readers)->toBe(['serverFetch.js']);
 });
+
+/** The same, through a named API host: each shop's server calls core through its own (2026-12-06, item 1c). */
+function throughBefore429OnHost(int $n, string $host, string $ip, ?string $key): int
+{
+    for ($i = 1; $i <= $n; $i++) {
+        $headers = [StorefrontServerKey::HEADER => $key ?? ''];
+        $status = withHeaders($headers)->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->getJson("http://{$host}/api/v2/watchizer/payment-methods")->status();
+        if ($status === 429) {
+            return $i - 1;
+        }
+    }
+
+    return $n;
+}
+
+it('gives each shop its own server bucket, though both servers share one address (item 1c)', function () {
+    // one shop's server spends its whole 150 at the shared address; the other's still has all of its own
+    expect(throughBefore429OnHost(160, 'api.shop-one.test', '10.77.0.9', SERVER_KEY))->toBe(150)
+        ->and(throughBefore429OnHost(100, 'api.shop-two.test', '10.77.0.9', SERVER_KEY))->toBe(100);
+});
+
+it('counts core\'s 429s per host, bucket and minute: one line at 1 and at 10, never an address (item 13)', function () {
+    /** @var ArrayObject<int, string> $lines */
+    $lines = new ArrayObject;
+    Illuminate\Support\Facades\Event::listen(Illuminate\Log\Events\MessageLogged::class, function (Illuminate\Log\Events\MessageLogged $m) use ($lines): void {
+        if (str_starts_with($m->message, 'api 429 ')) {
+            $lines[] = $m->message;
+        }
+    });
+    $refused = 0;
+    for ($i = 0; $i < 75; $i++) {                                          // 60 through, then 15 refused
+        $status = withHeaders([StorefrontServerKey::HEADER => ''])->withServerVariables(['REMOTE_ADDR' => '10.77.0.10'])
+            ->getJson('http://api.shop-one.test/api/v2/watchizer/payment-methods')->status();
+        $refused += $status === 429 ? 1 : 0;
+    }
+    expect($refused)->toBe(15);
+
+    $lines = $lines->getArrayCopy();
+    expect($lines)->toHaveCount(2)
+        ->and($lines[0])->toMatch('/^api 429 host=api\.shop-one\.test bucket=visitor minute=\d{4}-\d\d-\d\d \d\d:\d\dZ count reached 1$/')
+        ->and($lines[1])->toEndWith('count reached 10')
+        ->and(implode("\n", $lines))->not->toContain('10.77.0.10');
+});
+
+it('never lets the 429 counter break the 429 answer', function () {
+    Illuminate\Support\Facades\Cache::shouldReceive('add')->andThrow(new RuntimeException('cache down'));
+    App\Support\ThrottleLog::record(Illuminate\Http\Request::create('http://api.shop-one.test/api/v2/watchizer/meta'));
+    expect(true)->toBeTrue();
+});

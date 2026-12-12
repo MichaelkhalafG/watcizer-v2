@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Storefront;
 
+use Illuminate\Database\Query\Builder;
 use App\Transform\Row;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -124,6 +125,7 @@ final class CategoryImages
             ->join('catalog_products as p', 'p.id', '=', 'sp.product_id')
             ->whereIn('scp.storefront_category_id', array_keys($ancestors))
             ->where('sp.is_visible', 1)->where('p.is_active', 1)->whereNull('p.deleted_at')
+            ->tap(fn (Builder $q) => BrandsOff::exclude($q, $storefrontId))
             ->selectRaw('scp.storefront_category_id AS node_id, p.id AS product_id, p.in_stock AS in_stock, p.created_at AS created_at, '
                 .'EXISTS (SELECT 1 FROM catalog_product_images i WHERE i.product_id = p.id) AS has_image')
             ->cursor();

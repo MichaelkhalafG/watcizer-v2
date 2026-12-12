@@ -262,16 +262,16 @@ it('answers GET catalog/home with the API key, and only with it', function () {
  * A hand-made index entry.
  *
  * @param  array<string, mixed>  $o
- * @return array{id: int, brands: ?int, categories: ?int, subTypes: ?int, grades: ?int, materials: ?int, movements: ?int, shapes: ?int, displayTypes: ?int, genders: list<string>, dialColors: list<int>, bandColors: list<int>, pct: float, price: float, sellingRaw: ?string, saleRaw: ?string, rating: ?float, search: list<string>, words: list<string>, slug: string, family: ?string, inStock: bool, created: int}
+ * @return array{id: int, brands: ?int, categories: ?int, subTypes: ?int, grades: ?int, materials: ?int, movements: ?int, shapes: ?int, displayTypes: ?int, genders: list<string>, dialColors: list<int>, bandColors: list<int>, pct: float, price: float, sellingRaw: ?string, saleRaw: ?string, rating: ?float, search: list<string>, words: list<string>, slug: string, titleSlug: string, family: ?string, inStock: bool, created: int}
  */
 function homeEntry(int $id, array $o = []): array
 {
-    /** @var array{id: int, brands: ?int, categories: ?int, subTypes: ?int, grades: ?int, materials: ?int, movements: ?int, shapes: ?int, displayTypes: ?int, genders: list<string>, dialColors: list<int>, bandColors: list<int>, pct: float, price: float, sellingRaw: ?string, saleRaw: ?string, rating: ?float, search: list<string>, words: list<string>, slug: string, family: ?string, inStock: bool, created: int} */
+    /** @var array{id: int, brands: ?int, categories: ?int, subTypes: ?int, grades: ?int, materials: ?int, movements: ?int, shapes: ?int, displayTypes: ?int, genders: list<string>, dialColors: list<int>, bandColors: list<int>, pct: float, price: float, sellingRaw: ?string, saleRaw: ?string, rating: ?float, search: list<string>, words: list<string>, slug: string, titleSlug: string, family: ?string, inStock: bool, created: int} */
     return array_merge([
         'id' => $id, 'brands' => 1, 'categories' => 1, 'subTypes' => 1, 'grades' => null, 'materials' => null,
         'movements' => null, 'shapes' => null, 'displayTypes' => null, 'genders' => ['Men'], 'dialColors' => [], 'bandColors' => [],
         'pct' => 0.0, 'price' => 1000.0, 'sellingRaw' => '1000.00', 'saleRaw' => null, 'rating' => null, 'search' => [], 'words' => [],
-        'slug' => 'p'.$id, 'family' => 'watch', 'inStock' => true, 'created' => $id,
+        'slug' => 'p'.$id, 'titleSlug' => 'p'.$id, 'family' => 'watch', 'inStock' => true, 'created' => $id,
     ], $o);
 }
 

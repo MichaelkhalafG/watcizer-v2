@@ -16,6 +16,7 @@ use App\Mail\CartReminderMail;
 use App\Models\Storefront\Storefront;
 use App\Storefront\StorefrontIdentity;
 use App\Storefront\StorefrontUrls;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Transform\Row;
@@ -170,6 +171,10 @@ final class MailCampaignController
     {
         $sf = (int) $storefront->id;
         $c = self::own($sf, $campaign);
+        // typed on the Cairo clock (B4, 2026-12-06): stored on the app clock, so 'after:now' compares like with like
+        if (is_string($request->input('scheduled_at')) && $request->input('scheduled_at') !== '') {
+            $request->merge(['scheduled_at' => CairoTime::fromInput($request->string('scheduled_at')->toString()) ?? $request->input('scheduled_at')]);
+        }
         $data = Coerce::arr($request->validate(['when' => ['required', 'in:now,schedule'], 'scheduled_at' => ['nullable', 'required_if:when,schedule', 'date', 'after:now']]));
         if (! in_array(Row::str($c, 'status'), ['draft', 'scheduled'], true)) {
             throw ValidationException::withMessages(['status' => ManageText::t('mailcampaigns.locked', 'الحملة بدأت الإرسال؛ لا يمكن تعديلها. انسخها في حملة جديدة.')]);
@@ -295,7 +300,8 @@ final class MailCampaignController
             'audience' => EmailCampaigns::audience(Coerce::arr(json_decode(Row::str($c, 'audience'), true))),
             'with_code' => Row::nfloat($c, 'code_percent') !== null,
             'code_percent' => Row::nfloat($c, 'code_percent'), 'code_cap' => Row::nfloat($c, 'code_cap'), 'code_days' => Row::nint($c, 'code_days'),
-            'scheduled_at' => Row::nstr($c, 'scheduled_at'), 'started_at' => Row::nstr($c, 'started_at'), 'finished_at' => Row::nstr($c, 'finished_at'),
+            'scheduled_at' => CairoTime::show(Row::nstr($c, 'scheduled_at')), 'started_at' => CairoTime::show(Row::nstr($c, 'started_at')),
+            'finished_at' => CairoTime::show(Row::nstr($c, 'finished_at')),
             'recipients' => Row::int($c, 'recipients'),
         ];
     }

@@ -198,7 +198,7 @@ final class StockAlerts
                 $j->on('sp.product_id', '=', 'p.id')->where('sp.storefront_id', '=', $storefrontId)->where('sp.is_visible', '=', 1);
             })
             ->where('p.id', $productId)->whereNull('p.deleted_at')->where('p.is_active', 1)
-            ->first(['p.id', 'p.selling_price', 'p.sale_price', 'p.stock_express', 'p.stock_market']);
+            ->first(['p.id', 'p.selling_price', 'p.sale_price', 'p.stock_express', 'p.stock_market', 'sp.slug']);
         if (! is_object($raw)) {
             return null;
         }
@@ -207,7 +207,9 @@ final class StockAlerts
         $en = is_string($titles['en'] ?? null) ? $titles['en'] : '';
         $name = is_string($titles[$locale] ?? null) && $titles[$locale] !== '' ? $titles[$locale] : $en;
         $cover = DB::table('catalog_product_images')->where('product_id', $productId)->orderByDesc('is_cover')->orderBy('sort')->value('path');
-        $slug = LegacySlug::make($en);
+        // the page's STORED address on this storefront (2026-12-06), never the title's: a title edit moves no link
+        $slug = rawurlencode(trim(Row::str($p, 'slug')));
+        $slug = $slug !== '' ? $slug : LegacySlug::make($en);
         $path = '/product/'.($slug !== '' ? $slug : (string) $productId);
 
         return [

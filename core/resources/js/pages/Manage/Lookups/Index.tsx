@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Num } from '@/components/ui/bidi';
-import { useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
+import { localisedTitle } from '@/lib/title';
 import { cn } from '@/lib/utils';
 import type { PreSwitchState, SharedProps } from '@/types';
 import { ExportLink } from '@/components/table/ExportLink';
@@ -29,10 +30,18 @@ interface Row {
     uses: number;
 }
 
+/** 12 Dec 2026: the brands list's switch per shop, and per shop with a brand off, the banners nothing ties to a brand */
+interface BrandShops {
+    shops: Array<{ id: number; code: string; name: string; can: boolean }>;
+    off: Record<string, number[]>;
+    untied: Record<string, Array<{ id: number; placement: string; image: string; link: string | null }>>;
+}
+
 interface Props {
     list: { key: string; label: string; extra: Record<string, ExtraField>; usage_counts: 'products' | 'variants' };
     lists: Array<{ key: string; label: string; url: string }>;
     rows: Row[];
+    brand_shops?: BrandShops | null;
     pre_switch: PreSwitchState;
 }
 
@@ -57,8 +66,9 @@ interface Props {
  * Fallback is off (AGENTS §2.17), so an empty English name is DELETED rather than stored blank: a
  * blank row and a missing row look the same to a reader and completely different to the storefront.
  */
-export default function LookupsIndex({ list, lists, rows: allRows, pre_switch }: Props) {
+export default function LookupsIndex({ list, lists, rows: allRows, brand_shops = null, pre_switch }: Props) {
     const t = useT();
+    const locale = useLocale();
     // M1x: the whole list is on the page, so the search filters it here; the term stays in the URL
     const [term, setTerm] = useQueryTerm();
     const rows = allRows.filter((row) => matchesTerm(term, ...Object.values(row.name)));
@@ -178,6 +188,45 @@ export default function LookupsIndex({ list, lists, rows: allRows, pre_switch }:
                         Arabic wrapped to about one word per line and each row grew to ~300px. It
                         explains a state, not a row — so it is said once, and only when a row on
                         this page is actually in that state. */}
+                    {/* 12 Dec 2026: what a switched-off brand takes with it, and the banners nothing ties to a brand */}
+                    {brand_shops ? (
+                        <p className="text-xs leading-snug text-muted-foreground">
+                            {t(
+                                'lookups.shown_on_explained',
+                                'إيقاف «يظهر على» يخفي العلامة من ذلك المتجر وحده: منتجاتها من كل القوائم والبحث والفلاتر، وصفحاتها (404)، وشعارها، والبانرات المرتبطة بها، ومن خرائط الموقع وملفات جوجل وميتا. السلات والطلبات لا تتغير، والمتجر الآخر لا يتأثر.',
+                            )}
+                        </p>
+                    ) : null}
+                    {brand_shops?.shops
+                        .filter((shop) => (brand_shops.untied[String(shop.id)] ?? []).length > 0)
+                        .map((shop) => (
+                            <Alert key={`untied-${shop.id}`} tone="warning" title={t('lookups.untied_title', 'بانرات على :shop للمراجعة بالعين', { shop: shop.name })}>
+                                <p className="mb-2">
+                                    {t(
+                                        'lookups.untied_explained',
+                                        'هذه البانرات لا ترتبط بعلامة (لا منتج ولا رابط علامة أو منتج)، فلا تُخفى تلقائيًا. افتحها وتأكد أن صورتها لا تُظهر علامة مخفية.',
+                                    )}
+                                </p>
+                                <ul className="space-y-1 text-xs">
+                                    {(brand_shops.untied[String(shop.id)] ?? []).map((banner) => (
+                                        <li key={banner.id}>
+                                            <Num>#{banner.id}</Num> · {banner.placement}
+                                            {banner.link ? (
+                                                <>
+                                                    {' '}
+                                                    · <span dir="ltr">{banner.link}</span>
+                                                </>
+                                            ) : (
+                                                <> · {t('lookups.untied_no_link', 'بدون رابط')}</>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                                <Link href={`/manage/storefronts/${shop.id}/banners`} className="mt-2 inline-block text-xs underline">
+                                    {t('lookups.untied_open', 'افتح بانرات :shop', { shop: shop.name })}
+                                </Link>
+                            </Alert>
+                        ))}
                     {rows.some((row) => row.uses === 0) ? (
                         <p className="text-xs leading-snug text-muted-foreground">
                             {t(
@@ -203,6 +252,11 @@ export default function LookupsIndex({ list, lists, rows: allRows, pre_switch }:
                                     <TableHead>{t('common.name_en', 'الاسم (إنجليزي)')}</TableHead>
                                     {columns.map(([column, field]) => (
                                         <TableHead key={column}>{field.label}</TableHead>
+                                    ))}
+                                    {brand_shops?.shops.map((shop) => (
+                                        <TableHead key={`shop-${shop.id}`} className="whitespace-nowrap">
+                                            {t('lookups.shown_on', 'يظهر على :shop', { shop: shop.name })}
+                                        </TableHead>
                                     ))}
                                     <TableHead>{t('lookups.uses', 'الاستخدام')}</TableHead>
                                     <TableHead className="text-end">{t('common.actions', 'إجراءات')}</TableHead>
@@ -252,6 +306,31 @@ export default function LookupsIndex({ list, lists, rows: allRows, pre_switch }:
                                                 />
                                             </TableCell>
                                         ))}
+
+                                        {/* 12 Dec 2026 (Michael): shown on each shop - one switch, one shop; saved at once */}
+                                        {brand_shops?.shops.map((shop) => {
+                                            const off = (brand_shops.off[String(shop.id)] ?? []).includes(row.id);
+                                            const name = localisedTitle(row.name, locale).text;
+                                            return (
+                                                <TableCell key={`shop-${shop.id}`}>
+                                                    <div className="flex min-h-11 items-center gap-2">
+                                                        <Switch
+                                                            checked={!off}
+                                                            disabled={!shop.can}
+                                                            aria-label={t('lookups.shown_on_row', ':brand يظهر على :shop', { brand: name, shop: shop.name })}
+                                                            onCheckedChange={(shown) =>
+                                                                router.put(`/manage/lookups/brands/${row.id}/shops/${shop.id}`, { shown }, { preserveScroll: true })
+                                                            }
+                                                        />
+                                                        {off ? (
+                                                            <Badge variant="warning" className="whitespace-nowrap">
+                                                                {t('lookups.hidden_chip', 'مخفية')}
+                                                            </Badge>
+                                                        ) : null}
+                                                    </div>
+                                                </TableCell>
+                                            );
+                                        })}
 
                                         {/* ── The same contradiction as the category tree, and the
                                                same correction to how it is SHOWN ────────────

@@ -9,6 +9,7 @@ use App\Domain\Campaigns\Campaigns;
 use App\Domain\Campaigns\CampaignWriter;
 use App\Models\Storefront\Storefront;
 use App\Storefront\StorefrontCache;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Transform\Row;
@@ -61,9 +62,10 @@ final class CampaignController
                 'id' => $id,
                 'name' => Row::str($row, 'name'),
                 'presentation' => Row::str($row, 'presentation'),
-                // `datetime-local` form: what the two inputs read and write, in the shop's own time.
-                'starts_at' => Carbon::parse($startsAt)->format('Y-m-d\TH:i'),
-                'ends_at' => Carbon::parse($endsAt)->format('Y-m-d\TH:i'),
+                // `datetime-local` form: what the two inputs read and write, in CAIRO time (Michael, 6 Dec 2026:
+                // stored UTC, shown and typed in Africa/Cairo - CairoTime; saving unchanged keeps the time)
+                'starts_at' => CairoTime::toInput($startsAt) ?? '',
+                'ends_at' => CairoTime::toInput($endsAt) ?? '',
                 'is_active' => $active,
                 'state' => Campaigns::state($active, $startsAt, $endsAt),
                 'product_ids' => Campaigns::productIds($id),
@@ -84,9 +86,9 @@ final class CampaignController
             'campaigns' => $rows,
             'presentations' => Campaigns::PRESENTATIONS,
             'max_products' => Campaigns::MAX_PRODUCTS,
-            // The shop's clock, so "starts now" on the form means now in the time zone the dates are stored in.
-            'now' => now()->format('Y-m-d\TH:i'),
-            'timezone' => config()->string('app.timezone'),
+            // CAIRO's clock (6 Dec 2026), so "starts now" on the form means now in the time zone the team types in
+            'now' => Carbon::now(CairoTime::ZONE)->format('Y-m-d\TH:i'),
+            'timezone' => CairoTime::ZONE,
             // the purchase price and the margin show only to whom the product form shows cost (MANAGE_CATALOG)
             'can_see_cost' => Gate::allows(Role::MANAGE_CATALOG),
             'confirm_percent' => CampaignPrices::CONFIRM_PERCENT,
@@ -307,14 +309,22 @@ final class CampaignController
         return [
             'name' => Coerce::str($data['name'] ?? null),
             'presentation' => Coerce::str($data['presentation'] ?? null),
-            // Stored as the shop's wall clock, seconds dropped: the form has none and a countdown that ends
-            // at :37 seconds would only ever be an accident.
-            'starts_at' => Carbon::parse(Coerce::str($data['starts_at'] ?? null))->format('Y-m-d H:i:00'),
-            'ends_at' => Carbon::parse(Coerce::str($data['ends_at'] ?? null))->format('Y-m-d H:i:00'),
+            // Typed in CAIRO, stored on the app clock (UTC on production) - Michael, 6 Dec 2026 - seconds dropped: the
+            // form has none and a countdown that ends at :37 seconds would only ever be an accident.
+            'starts_at' => self::stored(Coerce::str($data['starts_at'] ?? null)),
+            'ends_at' => self::stored(Coerce::str($data['ends_at'] ?? null)),
             'is_active' => (bool) ($data['is_active'] ?? false),
             'product_ids' => $ids,
             'confirm_prices' => (bool) ($data['confirm_prices'] ?? false),
         ] + ($request->exists('prices') ? ['prices' => $prices] : []);   // absent = the prices stay as they are; empty = none
+    }
+
+    /** A typed Cairo time ('Y-m-d\TH:i') on the stored clock, seconds dropped; validation has already read it as a date. */
+    private static function stored(string $cairo): string
+    {
+        $at = CairoTime::fromInput($cairo) ?? Carbon::parse($cairo)->format('Y-m-d H:i:s');
+
+        return substr($at, 0, 16).':00';
     }
 
     private static function requireCampaign(int $storefrontId, int $campaignId): void

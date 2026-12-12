@@ -196,14 +196,16 @@ it('puts every image on the configured host, absolute, the gallery in its order 
         ->and(feedRow($rows, $bare)['additional_image_link'] ?? null)->toBe('');
 });
 
-it('links the URL the shop routes, on the configured domain, never storefronts.domain', function () {
+it('links the STORED slug on the configured domain, never the title slug, never storefronts.domain', function () {
     DB::table('storefronts')->where('id', 1)->update(['domain' => 'wrong.example.test']);
     $id = feedProduct();
+    // a title edit (the Tissot ads, 6 Dec 2026): the ad link must not move with it
     DB::table('catalog_product_translations')->where('product_id', $id)->where('locale', 'en')->update(['title' => 'Feed Link Probe 42']);
+    $stored = T::str(DB::table('storefront_product')->where('storefront_id', 1)->where('product_id', $id)->value('slug'));
 
-    $slug = T::str(feedEntry($id)['slug'] ?? null);
-    expect(feedRow(feedRows(), $id)['link'] ?? null)->toBe('https://watchizereg.com/product/'.$slug)
-        ->and($slug)->toBe('feed-link-probe-42');
+    expect(feedRow(feedRows(), $id)['link'] ?? null)->toBe('https://watchizereg.com/product/'.rawurlencode($stored))
+        ->and(T::str(feedEntry($id)['slug'] ?? null))->toBe($stored)
+        ->and($stored)->not->toBe('feed-link-probe-42');
 });
 
 it('writes the shop category path, brand and top category, and omits the path when there is none', function () {

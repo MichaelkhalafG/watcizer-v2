@@ -175,7 +175,7 @@ final class StorefrontHome
         if ($ids === []) {
             return [];
         }
-        $rows = $this->cards->base()->whereIn('sp.product_id', $ids)->select(ProductCards::columns())->get()->all();
+        $rows = $this->cards->listed()->whereIn('sp.product_id', $ids)->select(ProductCards::columns())->get()->all();
         $out = [];
         foreach ($this->cards->build($rows) as $card) {
             $out[Val::int($card, 'id')] = $card;
@@ -187,7 +187,7 @@ final class StorefrontHome
     /** @return list<array<string, mixed>> ≥ 30% off and in stock, newest first */
     private function deals(): array
     {
-        $rows = $this->cards->base()
+        $rows = $this->cards->listed()
             ->where('p.in_stock', 1)
             // a VALID sale, its discount ROUNDED AS THE CARD PRINTS IT (2026-10-19): the band and its "See all" — the Sale
             // page's `min_discount`, the same rounding — then agree on every card; a −30 % card is a 30 % deal
@@ -214,12 +214,12 @@ final class StorefrontHome
             // on 2026-10-17) the newest product's photo — an entry with a count and no picture was an empty
             // tile on the home (bug 3 of the 2026-10-17 review).
             $subtree = $this->tree->subtreeIds(Val::int($node, 'id'));
-            $row = $this->cards->placedIn($this->cards->base()->where('p.in_stock', 1), $subtree)
+            $row = $this->cards->placedIn($this->cards->listed()->where('p.in_stock', 1), $subtree)
                 ->select(ProductCards::columns())
                 ->orderByDesc('p.created_at')->orderByDesc('p.id')
                 ->limit(1)->get()->all();
             if ($row === []) {
-                $row = $this->cards->placedIn($this->cards->base(), $subtree)
+                $row = $this->cards->placedIn($this->cards->listed(), $subtree)
                     ->select(ProductCards::columns())
                     ->orderByDesc('p.created_at')->orderByDesc('p.id')
                     ->limit(1)->get()->all();
@@ -243,7 +243,7 @@ final class StorefrontHome
      */
     private function brands(): array
     {
-        $rows = $this->cards->base()
+        $rows = $this->cards->listed()
             ->selectRaw('p.brand_id, COUNT(*) AS n')
             ->groupBy('p.brand_id')
             ->orderByDesc('n')->orderBy('p.brand_id')

@@ -2,6 +2,7 @@
 
 namespace App\Compat;
 
+use App\Storefront\BrandsOff;
 use App\Storefront\StorefrontCache;
 use App\Storefront\StorefrontUrls;
 use App\Transform\Row;
@@ -58,7 +59,8 @@ final class CompatMeta
         return [
             'tables' => [
                 'categoryTypes' => $this->categoryTypes($appLocale),
-                'brands' => $rows('brands'),
+                // not a brand switched off on this shop (12 Dec 2026, BrandsOff): its brand page answers 404 here
+                'brands' => BrandsOff::filterRows($rows('brands'), $this->storefrontId),
                 'grades' => $rows('grades'),
                 'subTypes' => $this->subTypes($appLocale),
                 'colors' => $colors,
@@ -69,12 +71,12 @@ final class CompatMeta
                 'closureTypes' => $rows('closure_types'),
                 'movementTypes' => $rows('movement_types'),
             ],
-            'brands' => array_map(fn (int $id) => [
+            'brands' => BrandsOff::filterRows(array_map(fn (int $id) => [
                 'id' => $id,
                 'name_en' => $this->names->name('brands', $id, 'en'),
                 'name_ar' => $this->names->name('brands', $id, 'ar'),
                 'logo_url' => $this->folderUrl('Brand', self::nstr($this->names->master('brands', $id)['image'] ?? null)),
-            ], $this->names->ids('brands')),
+            ], $this->names->ids('brands')), $this->storefrontId),
             'categories' => $this->legacyCategories(),
             'sub_types' => array_map(fn (array $node) => [
                 'id' => CompatCategories::legacyIdOf($node),

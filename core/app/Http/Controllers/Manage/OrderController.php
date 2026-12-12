@@ -21,6 +21,7 @@ use App\Domain\Pickup\PickupCheckout;
 use App\Domain\Pickup\PickupLifecycle;
 use App\Domain\Promotions\PromotionDiscounts;
 use App\Models\User;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\LocalisedName;
 use App\Support\ManageText;
@@ -204,7 +205,7 @@ final class OrderController
                 'phone' => $customer instanceof OrderCustomer ? $customer->phone : null,
                 'storefront' => Row::nstr($row, 'storefront_name'),
                 'storefront_id' => Row::nint($row, 'storefront_id'),
-                'created_at' => Row::nstr($row, 'created_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
                 'items' => Coerce::int($extras['items'][$id] ?? null),
                 // the order's cart add-ons by name (gift wrapping and the like, 2026-11-29): a badge on the row, so
                 // whoever packs the order sees it from the list. Empty for an order with none.
@@ -325,8 +326,8 @@ final class OrderController
                 ],
                 'storefront' => Row::nstr($orderRow, 'storefront_name'),
                 'storefront_id' => Row::nint($orderRow, 'storefront_id'),
-                'created_at' => Row::nstr($orderRow, 'created_at'),
-                'updated_at' => Row::nstr($orderRow, 'updated_at'),
+                'created_at' => CairoTime::show(Row::nstr($orderRow, 'created_at')),
+                'updated_at' => CairoTime::show(Row::nstr($orderRow, 'updated_at')),
             ],
             'items' => $items,
             'totals' => self::totals($orderRow, $items),
@@ -512,7 +513,7 @@ final class OrderController
         return view('manage.pickup-slip', [
             'number' => Row::str($orderRow, 'order_number'),
             'storefront' => Row::nstr($orderRow, 'storefront_name'),
-            'placed' => Row::nstr($orderRow, 'created_at'),
+            'placed' => CairoTime::show(Row::nstr($orderRow, 'created_at')),
             'note' => Row::nstr($orderRow, 'note'),
             'customer' => ['name' => $customer?->name, 'phone' => $customer?->phone],
             'pickup' => $facts,
@@ -617,10 +618,10 @@ final class OrderController
             ->orderBy('ps.created_at')->orderBy('ps.id');
 
         if ($from !== null && $from !== '') {
-            $query->where('ps.created_at', '>=', $from.' 00:00:00');
+            $query->where('ps.created_at', '>=', CairoTime::dayStart($from) ?? $from.' 00:00:00');
         }
         if ($to !== null && $to !== '') {
-            $query->where('ps.created_at', '<=', $to.' 23:59:59');
+            $query->where('ps.created_at', '<=', CairoTime::dayEnd($to) ?? $to.' 23:59:59');
         }
 
         /*
@@ -712,7 +713,7 @@ final class OrderController
                 $minor = Row::nint($row, 'amount_cents');
 
                 yield [
-                    'date' => Row::nstr($row, 'created_at'),
+                    'date' => CairoTime::show(Row::nstr($row, 'created_at')),
                     'order_number' => Row::nstr($row, 'order_number') ?? '',
                     'provider' => Row::nstr($row, 'provider') ?? '',
                     'method' => Row::nstr($row, 'method') ?? '',
@@ -854,11 +855,11 @@ final class OrderController
 
         $from = Coerce::nstr($filters['from'] ?? null);
         if ($from !== null && $from !== '') {
-            $query->where('o.created_at', '>=', $from.' 00:00:00');
+            $query->where('o.created_at', '>=', CairoTime::dayStart($from) ?? $from.' 00:00:00');
         }
         $to = Coerce::nstr($filters['to'] ?? null);
         if ($to !== null && $to !== '') {
-            $query->where('o.created_at', '<=', $to.' 23:59:59');
+            $query->where('o.created_at', '<=', CairoTime::dayEnd($to) ?? $to.' 23:59:59');
         }
 
         $provider = Coerce::nstr($filters['provider'] ?? null);
@@ -1141,7 +1142,7 @@ final class OrderController
                 'refused' => is_array($detail) && is_string($detail['refused'] ?? null) ? $detail['refused'] : null,
                 'amount' => $minor === null ? null : number_format($minor / 100, 2, '.', ''),
                 'status' => OrderFulfilment::label(Row::str($row, 'status')),
-                'created_at' => Row::nstr($row, 'created_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
                 'url' => '/manage/orders/'.$orderId,
             ];
         }
@@ -1189,8 +1190,8 @@ final class OrderController
                 'newer_orders' => $newer,
                 'order_status' => Row::nstr($row, 'order_status'),
                 'amount' => $minor === null ? null : number_format($minor / 100, 2, '.', ''),
-                'created_at' => Row::nstr($row, 'created_at'),
-                'resolved_at' => Row::nstr($row, 'resolved_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
+                'resolved_at' => CairoTime::show(Row::nstr($row, 'resolved_at')),
                 'resolved_by' => Row::nstr($row, 'resolved_by_email'),
                 'note' => Row::nstr($row, 'note'),
             ];
@@ -1352,7 +1353,7 @@ final class OrderController
                 // NOT a credential: Paymob puts the integration id in the signed payload, and it is
                 // what the admin needs to match a row in the portal.
                 'integration_id' => Row::nstr($row, 'integration_id'),
-                'created_at' => Row::nstr($row, 'created_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
             ];
         }
 
@@ -1395,7 +1396,7 @@ final class OrderController
                 'reason' => Row::str($row, 'reason'),
                 'actor' => Row::nstr($row, 'actor_type'),
                 'note' => Row::nstr($row, 'note'),
-                'created_at' => Row::nstr($row, 'created_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
             ];
         }
 

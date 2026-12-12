@@ -247,6 +247,8 @@ interface Props {
     slug_lock: PreSwitchState;
     /** Whether THIS operator may type a slug at all (item 6) — the person, not the calendar. */
     slug_role: { allowed: boolean; message: string | null };
+    /** 12 Dec 2026: may this user delete the product (administrators only) */
+    can_delete: boolean;
     family: FamilyExplanation;
     blocks: Record<string, SpecBlockDef>;
     /** Family => the colour questions it is asked. `default` answers for the rest (J-6). */
@@ -305,6 +307,7 @@ export default function ProductForm({
     sections,
     slug_lock,
     slug_role,
+    can_delete,
     family,
     blocks,
     color_roles,
@@ -1014,27 +1017,29 @@ export default function ProductForm({
                             not that. */}
                             {product === null ? null : (
                                 <>
+                                    {/* 12 Dec 2026: the delete is an administrator's - no button for anyone else (the route answers 403) */}
+                                    {can_delete ? (
                                     <ConfirmAction
                                         title={t(
-                                            "products.archive_title",
-                                            "أرشفة المنتج",
+                                            "products.delete_title",
+                                            "حذف المنتج",
                                         )}
                                         confirmLabel={t(
-                                            "products.archive_confirm",
-                                            "أرشف المنتج",
+                                            "products.delete_confirm",
+                                            "احذف المنتج",
                                         )}
                                         consequence={
                                             <div className="space-y-2">
                                                 <p>
                                                     {t(
-                                                        "products.archive_consequence",
-                                                        "سيختفي المنتج من كل المتاجر ومن البحث فورًا، ويخرج من قوائم اللوحة إلا قائمة «المؤرشف».",
+                                                        "products.delete_consequence",
+                                                        "سيختفي المنتج من المتجرين فورًا: صفحته تجيب 410، ويخرج من خرائط الموقع وملفات المنتجات لجوجل وميتا.",
                                                     )}
                                                 </p>
                                                 <p>
                                                     {t(
-                                                        "products.archive_keeps",
-                                                        "لا يُحذف شيء: الطلبات القديمة وسجل المخزون تبقى كما هي، ويمكن إرجاع المنتج من قائمة «المؤرشف» في أي وقت.",
+                                                        "products.delete_keeps",
+                                                        "الطلبات القديمة وسجل المخزون تبقى كما هي، ويمكن إرجاع أي منتج من سلة المحذوفات.",
                                                     )}
                                                 </p>
                                             </div>
@@ -1051,14 +1056,15 @@ export default function ProductForm({
                                                 size="sm"
                                                 className="gap-1.5 text-destructive"
                                             >
-                                                <Trash2 className="h-3.5 w-3.5" />
+                                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                                 {t(
-                                                    "products.archive_action",
-                                                    "أرشفة",
+                                                    "products.delete_action",
+                                                    "حذف",
                                                 )}
                                             </Button>
                                         }
                                     />
+                                    ) : null}
                                     <Badge variant="neutral">
                                         #{product.id}
                                     </Badge>

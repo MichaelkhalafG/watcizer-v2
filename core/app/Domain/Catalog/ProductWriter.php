@@ -3,6 +3,7 @@
 namespace App\Domain\Catalog;
 
 use App\Domain\Activity\ActivityLog;
+use App\Domain\Seo\IndexNow;
 use App\Models\Catalog\Product;
 use App\Storefront\StorefrontCache;
 use App\Support\Coerce;
@@ -177,6 +178,10 @@ final class ProductWriter
             DB::table('catalog_products')->where('id', $productId)->update($row);
 
             $this->writeTranslations($productId, $data);
+            // a title edit moves no URL, and a link built from the old or the new title still lands (2026-12-06)
+            // (every save: an unchanged title only confirms its row - idempotent, two small reads per placement)
+            $oldTitleEn = $before['title_en'] ?? null;
+            TitleRedirects::afterTitleEdit($productId, is_string($oldTitleEn) ? $oldTitleEn : null);
             $this->writeSpecs($productId, $family, $data);
             $this->writePivots($productId, $data);
             $this->writeImages($productId, $data);
@@ -409,6 +414,9 @@ final class ProductWriter
     public function archive(int $productId, ?int $actorId): void
     {
         DB::transaction(function () use ($productId, $actorId): void {
+            // 12 Dec 2026 (the product delete): what the row WAS is written to the log, so a restore can put back
+            // exactly that - a product that was switched off before its delete comes back switched off
+            $wasActive = (bool) DB::table('catalog_products')->where('id', $productId)->value('is_active');
             DB::table('catalog_products')->where('id', $productId)->update([
                 'deleted_at' => now(),
                 'is_active' => false,
@@ -418,28 +426,61 @@ final class ProductWriter
 
             ActivityLog::record(
                 'catalog_products', $productId, ActivityLog::DELETED,
+                before: ['is_active' => $wasActive],
+                after: ['is_active' => false],
                 label: $this->labelFor($productId),
             );
 
             $this->flush($productId);
+            // its page now answers 410 on every shop that placed it: the search engines are told (IndexNow, queued)
+            app(IndexNow::class)->queueProduct($productId, 'product deleted');
         });
     }
 
+    /**
+     * Back from the trash. `is_active` returns to what the delete found (the log's `is_active.from`); a product
+     * archived before 12 Dec has no such record and stays switched off, as a restore always left it.
+     */
     public function restore(int $productId, ?int $actorId): void
     {
         DB::transaction(function () use ($productId, $actorId): void {
-            DB::table('catalog_products')->where('id', $productId)->update([
+            $update = [
                 'deleted_at' => null,
                 'updated_by' => $actorId,
                 'updated_at' => now(),
-            ]);
+            ];
+            if (self::wasActiveBeforeDelete($productId)) {
+                $update['is_active'] = true;
+            }
+            DB::table('catalog_products')->where('id', $productId)->update($update);
 
             ActivityLog::record(
                 'catalog_products', $productId, ActivityLog::RESTORED,
+                before: ['is_active' => false],
+                after: ['is_active' => $update['is_active'] ?? false],
                 label: $this->labelFor($productId),
             );
             $this->flush($productId);
+            app(IndexNow::class)->queueProduct($productId, 'product restored');
         });
+    }
+
+    /** the last delete's record says the product was switched on when it was deleted */
+    public static function wasActiveBeforeDelete(int $productId): bool
+    {
+        $changes = DB::table(ActivityLog::TABLE)
+            ->where('subject_type', 'catalog_products')->where('subject_id', $productId)->where('action', ActivityLog::DELETED)
+            ->orderByDesc('id')->value('changes');
+        if (! is_string($changes)) {
+            return false;
+        }
+        $decoded = json_decode($changes, true);
+        if (! is_array($decoded) || isset($decoded['permanently_deleted'])) {
+            return false;
+        }
+        $from = is_array($decoded['is_active'] ?? null) ? ($decoded['is_active']['from'] ?? null) : null;
+
+        return $from === true || $from === 1 || $from === '1';
     }
 
     /**

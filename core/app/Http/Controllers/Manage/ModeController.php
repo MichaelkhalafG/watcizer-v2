@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Manage;
 
 use App\Domain\Modes\Modes;
 use App\Models\User;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ final class ModeController
                 'on' => $row['on'],
                 'reason' => $row['reason'],
                 'by' => $row['by'],
-                'at' => $row['at'],
+                'at' => $row['at'] === '' ? '' : (CairoTime::show($row['at'], 'Y-m-d H:i') ?? $row['at']),   // Cairo (B4)
                 'paused' => Modes::PAUSED[$name],
             ];
         }

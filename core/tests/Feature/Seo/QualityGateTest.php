@@ -112,3 +112,20 @@ it('treats a model code held only in sku as LIVE, for the gate and for a compare
         ->and(array_column($items, 'id'))->toBe([$id])
         ->and(T::arr($items[0])['model'])->toBe($code);
 });
+
+it('takes the shop\'s OWN WhatsApp number as its contact, in any written form, and still holds another shop\'s (item 12, 6 Dec 2026)', function () {
+    // storefront 2 (Brand Fashion) speaks: its number, from its settings, is neither a model number nor an unapproved link
+    $own = "\n\nWrite to us on WhatsApp at 01014179820, +20 101 417 9820 or 20-1014179820, or [send a message](https://wa.me/201014179820?text=hi).";
+    $ownAr = "\n\nراسلنا على واتساب ٠١٠١٤١٧٩٨٢٠ أو [أرسل رسالة](https://wa.me/201014179820).";
+    $r = qgCheck(qgText('en', $own), qgText('ar', $ownAr));
+    expect($r['en']['reasons'])->toBe([])
+        ->and($r['ar']['reasons'])->toBe([]);
+
+    // Watchizer's number in a Brand Fashion text: still an unknown model number, and its wa.me link an unapproved host
+    $held = qgCheck(qgText('en', "\n\nCall 01551096234 or [write](https://wa.me/201551096234)."), qgText('ar'))['en']['reasons'];
+    expect(implode(' | ', $held))->toContain('model number the shop does not have LIVE: 01551096234')
+        ->and(implode(' | ', $held))->toContain('outside the approved sources: wa.me');
+
+    // a longer number that merely contains the shop's digits is not the shop's number
+    expect(implode(' | ', qgCheck(qgText('en', "\n\nRef 9010141798201."), qgText('ar'))['en']['reasons']))->toContain('9010141798201');
+});

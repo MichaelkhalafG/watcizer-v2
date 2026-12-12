@@ -164,7 +164,7 @@ final class BlogHero
         if (SearchExposure::effective($p) !== null || in_array(Row::int($p, 'brand_id'), $this->leftBrands($sf), true)) {
             return 'kept-from-search';
         }
-        $visible = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
+        $visible = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
             ->where('p.id', Row::int($p, 'id'))->exists();
         if (! $visible) {
             return 'not-on-shop';
@@ -215,7 +215,7 @@ final class BlogHero
      */
     private function best(int $sf, ?int $brandId, ?string $family, array $words, array $taken): ?array
     {
-        $q = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
+        $q = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
             ->where('p.in_stock', 1)
             ->whereRaw(SearchExposure::effectiveSql('p').' IS NULL')
             ->whereNotIn('p.brand_id', $this->leftBrands($sf));
@@ -361,7 +361,7 @@ final class BlogHero
         $best = null;
         $bestN = 19;
         foreach ($words as $word) {
-            $rows = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
+            $rows = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $sf)
                 ->join('catalog_product_translations as pt', fn (JoinClause $j) => $j->on('pt.product_id', '=', 'p.id')->where('pt.locale', '=', 'en'))
                 ->where('pt.title', 'like', '%'.$word.'%')
                 ->groupBy('p.family')->selectRaw('p.family, COUNT(*) AS n')->orderByDesc('n')->limit(1)->get();

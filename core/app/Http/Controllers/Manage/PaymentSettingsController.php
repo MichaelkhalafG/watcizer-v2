@@ -12,6 +12,7 @@ use App\Models\Storefront\Storefront;
 use App\Models\Storefront\StorefrontPaymentMethod;
 use App\Models\Storefront\StorefrontPaymentProvider;
 use App\Models\User;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Transform\Row;
@@ -652,7 +653,7 @@ final class PaymentSettingsController
                 'credentials_complete' => $row->credentialsComplete($fields),
                 'needs_credentials' => $fields !== [],
                 'methods' => self::methodRows(Coerce::int($row->getAttribute('id'))),
-                'updated_at' => Coerce::nstr($row->getAttribute('updated_at')),
+                'updated_at' => CairoTime::show(Coerce::nstr($row->getAttribute('updated_at'))),
             ];
         }
 

@@ -351,7 +351,8 @@ final class MetaFeed
             'condition' => 'new',
             'price' => self::money((float) $selling, $cfg['currency']),
             'sale_price' => $effective < (float) $selling ? self::money($effective, $cfg['currency']) : '',
-            'link' => $cfg['domain'].'/product/'.$entry['slug'],
+            // the STORED slug (2026-12-06; CompatListing's index carries it): a title edit never moves an ad's link
+            'link' => $cfg['domain'].'/product/'.rawurlencode($entry['slug']),
             'image_link' => (string) LegacyJson::imageUrl(is_string($row['image'] ?? null) && $row['image'] !== '' ? $row['image'] : null, 'Product', $cfg['image_host']),
             'additional_image_link' => implode(',', $gallery),
             'brand' => $brand,

@@ -724,5 +724,8 @@ final class PlacementWriter
             ['storefront_id' => $storefrontId, 'from_hash' => StorefrontRedirect::hashPath($from)],
             ['from_path' => $from, 'to_path' => $to, 'status' => 301, 'source' => 'slug_change'],
         );
+        // a title URL that led to the old slug now leads to the new one, in one step (2026-12-06, TitleRedirects)
+        DB::table('storefront_redirects')->where('storefront_id', $storefrontId)->where('source', TitleRedirects::SOURCE)
+            ->where('to_path', $from)->update(['to_path' => $to, 'updated_at' => now()]);
     }
 }

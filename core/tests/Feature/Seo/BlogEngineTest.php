@@ -2,6 +2,7 @@
 
 use App\Console\Commands\BlogImportCommand;
 use App\Domain\Content\ArabicSlug;
+use App\Domain\Content\BlogPublisher;
 use App\Domain\Content\BlogWriter;
 use App\Domain\Content\DataBlocks;
 use App\Domain\Inventory\StockWriteGuard;
@@ -88,7 +89,14 @@ it('makes Arabic slugs without diacritics, hyphenated, cut at a word, unique, an
         ->and(T::str($blog['published_at']))->toMatch('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/');
 });
 
+/** The copy's own queue (overdue rows) set aside inside the test's transaction: publish-due works in batches of three. */
+function engineQueueAside(): void
+{
+    DB::table('core_blogs')->where('status', 'scheduled')->update(['status' => 'held']);
+}
+
 it('publishes what is due, never early, and waits while the shop is paused', function () {
+    engineQueueAside();
     $due = engineArticle('due', 'x', 'scheduled', now()->subMinute()->format('Y-m-d H:i:s'));
     $later = engineArticle('later', 'x', 'scheduled', now()->addDay()->format('Y-m-d H:i:s'));
 
@@ -106,6 +114,31 @@ it('publishes what is due, never early, and waits while the shop is paused', fun
         ->and(DB::table('core_blogs')->where('id', $later)->value('status'))->toBe('scheduled');
     withHeaders(['Api-Code' => ENGINE_KEY])->getJson('/api/catalog/blog?slug=due')->assertOk();
     withHeaders(['Api-Code' => ENGINE_KEY])->getJson('/api/catalog/blog?slug=later')->assertNotFound();
+});
+
+it('publishes a piled-up queue three at a time, oldest first; a paused shop does not use the batch (Michael, 6 Dec)', function () {
+    engineQueueAside();
+    $ids = [];
+    foreach (range(1, 5) as $i) {
+        $ids[] = engineArticle("pile-{$i}", 'x', 'scheduled', now()->subDays(10 - $i)->format('Y-m-d H:i:s'));
+    }
+    // two older rows on a PAUSED shop 2: skipped, and not counted in the batch
+    $settings2 = DB::table('storefronts')->where('id', 2)->value('settings');
+    DB::table('storefronts')->where('id', 2)->update(['settings' => json_encode(['blog' => ['paused' => true]])]);
+    foreach ([1, 2] as $i) {
+        $p = engineArticle("pile-paused-{$i}", 'x', 'scheduled', now()->subDays(20)->format('Y-m-d H:i:s'));
+        DB::table('core_blogs')->where('id', $p)->update(['storefront_id' => 2, 'slug_ar' => "pile-paused-ar-{$i}"]);
+    }
+
+    $first = app(BlogPublisher::class)->publishDue();
+    $published = fn (): array => DB::table('core_blogs')->whereIn('id', $ids)->where('status', 'published')->orderBy('id')->pluck('id')->map(fn ($v): int => T::int($v))->all();
+    expect($first[1]['published'] ?? null)->toBe(3)
+        ->and($first[2]['paused'] ?? null)->toBe(2)
+        ->and($published())->toBe(array_slice($ids, 0, 3));
+
+    app(BlogPublisher::class)->publishDue();
+    expect($published())->toBe($ids);
+    DB::table('storefronts')->where('id', 2)->update(['settings' => $settings2]);
 });
 
 it('resolves the data blocks: every LIVE product, in stock first; counts and ranges over all LIVE products', function () {

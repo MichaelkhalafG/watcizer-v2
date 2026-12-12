@@ -648,6 +648,9 @@ export default function PromotionForm({
                                         </p>
                                     ) : null}
                                 </div>
+                                <p className="text-xs text-muted-foreground sm:col-span-2">
+                                    {t("promotions.window_cairo", "التاريخ والوقت بتوقيت القاهرة.")}
+                                </p>
                             </div>
 
                             <div className="space-y-2">

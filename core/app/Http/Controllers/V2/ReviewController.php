@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\V2;
 
+use App\Storefront\BrandsOff;
 use App\Domain\Reviews\GuestReviews;
 use App\Domain\Reviews\Reviews;
 use App\Http\Controllers\Controller;
@@ -112,7 +113,8 @@ final class ReviewController extends Controller
     {
         $shown = DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id')
             ->where('sp.storefront_id', $ctx->id())->where('sp.product_id', $product)->where('sp.is_visible', true)
-            ->where('p.is_active', true)->whereNull('p.deleted_at')->exists();
+            ->where('p.is_active', true)->whereNull('p.deleted_at')
+            ->whereNotIn('p.brand_id', BrandsOff::ids($ctx->id()) ?: [0])->exists();
         if (! $shown) {
             return response()->json(['message' => 'Not found'], 404);
         }

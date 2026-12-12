@@ -18,6 +18,7 @@ use App\Domain\Promotions\PromotionState;
 use App\Domain\Promotions\PromotionWriter;
 use App\Domain\Wheel\WheelPrizes;
 use App\Storefront\ImageUrl;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\LocalisedName;
 use App\Support\ManageText;
@@ -176,8 +177,9 @@ final class PromotionController
                 'name' => Row::str($row, 'name'),
                 'priority' => Row::int($row, 'priority'),
                 'is_active' => Row::bool($row, 'is_active'),
-                'starts_at' => Row::nstr($row, 'starts_at'),
-                'ends_at' => Row::nstr($row, 'ends_at'),
+                // shown in CAIRO time (6 Dec 2026); the state beside it is computed on the stored clock
+                'starts_at' => CairoTime::show(Row::nstr($row, 'starts_at')),
+                'ends_at' => CairoTime::show(Row::nstr($row, 'ends_at')),
                 'summary' => self::summary($id),
                 // THE at-a-glance cell: state, label, tone, per-storefront visibility, skips.
                 ...PromotionState::of($row),
@@ -228,7 +230,7 @@ final class PromotionController
 
     public function store(Request $request): RedirectResponse
     {
-        $data = Coerce::arr($request->validate(self::rules()));
+        $data = self::cairoWindow(Coerce::arr($request->validate(self::rules())));
         $forWheel = Coerce::bool($data['for_wheel'] ?? false);
         if ($forWheel) {
             // an offer for the wheel is copied at each spin: it never runs by itself (switched off, no code)
@@ -253,7 +255,7 @@ final class PromotionController
     public function update(Request $request, int $promotion): RedirectResponse
     {
         self::requireRule($promotion);
-        $data = Coerce::arr($request->validate(self::rules()));
+        $data = self::cairoWindow(Coerce::arr($request->validate(self::rules())));
         if (DB::table('promotion_rules')->where('id', $promotion)->value('issuer') === WheelPrizes::TEMPLATE_ISSUER) {
             // a wheel offer stays one: switched off and without a code (the spin's own rule carries the code)
             $data['is_active'] = false;
@@ -424,6 +426,7 @@ final class PromotionController
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
         ] + self::parameterRules()));
+        $data = self::cairoWindow($data);   // the form's window is typed in Cairo time (6 Dec 2026)
 
         $storefrontId = Coerce::int($data['storefront_id'] ?? null, 1);
         // the code test's pasted SKUs join the picked lines; what this shop does not sell is named back, never guessed
@@ -647,6 +650,9 @@ final class PromotionController
         $issuer = DB::table('promotion_rules')->where('id', $promotion)->value('issuer');
         $data = [
             'name' => mb_substr(Row::str($rule, 'name'), 0, 110).' '.ManageText::t('promotions.copy_suffix', '(نسخة)'),
+            // the STORED window, not the payload's (that one is shown in Cairo time): a copy runs when the original runs
+            'starts_at' => Row::nstr($rule, 'starts_at'),
+            'ends_at' => Row::nstr($rule, 'ends_at'),
             'is_active' => false,
             'code' => null,
             'conditions' => array_map(fn (mixed $c): array => array_intersect_key(Coerce::arr($c), array_flip(['type', 'product_id', 'variant_id', 'storefront_category_id', 'brand_id', 'quantity', 'amount', 'methods'])), Coerce::arr($payload['conditions'])),
@@ -762,8 +768,9 @@ final class PromotionController
             'name' => Row::str($rule, 'name'),
             'priority' => Row::int($rule, 'priority'),
             'is_active' => Row::bool($rule, 'is_active'),
-            'starts_at' => Row::nstr($rule, 'starts_at'),
-            'ends_at' => Row::nstr($rule, 'ends_at'),
+            // the form's window in CAIRO time (6 Dec 2026): what the team typed is what they see; cairoWindow() stores it
+            'starts_at' => CairoTime::show(Row::nstr($rule, 'starts_at')),
+            'ends_at' => CairoTime::show(Row::nstr($rule, 'ends_at')),
             'code' => Row::nstr($full, 'code'),
             'label_en' => Row::nstr($full, 'label_en'),
             'label_ar' => Row::nstr($full, 'label_ar'),
@@ -1272,6 +1279,25 @@ final class PromotionController
              */
             'rewards.*.amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
         ];
+    }
+
+    /**
+     * The window as TYPED (Cairo, Michael's decision 6 Dec 2026) on the stored clock (UTC on production): an offer typed
+     * "10 Dec 00:00" starts at 00:00 in Cairo. Validation has already read both as dates; null stays null.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function cairoWindow(array $data): array
+    {
+        foreach (['starts_at', 'ends_at'] as $field) {
+            $typed = Coerce::nstr($data[$field] ?? null);
+            if ($typed !== null) {
+                $data[$field] = CairoTime::fromInput($typed) ?? $typed;
+            }
+        }
+
+        return $data;
     }
 
     private static function requireRule(int $promotion): \stdClass

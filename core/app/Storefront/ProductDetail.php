@@ -58,7 +58,7 @@ final class ProductDetail
          * The storefront gains by it: the model line on a product page used to appear for 295
          * products and now appears for 6,858.
          */
-        $row = $this->cards->base()->select(array_merge(ProductCards::columns(), ['p.sku', 'p.warranty_years', 'p.warranty_provider', 'p.specs']))
+        $row = $this->cards->listed()->select(array_merge(ProductCards::columns(), ['p.sku', 'p.warranty_years', 'p.warranty_provider', 'p.specs']))
             ->selectRaw(Warranty::BRAND_SUBSELECT)->where('sp.slug', $slug)->first();
         if ($row === null) {
             return null;
@@ -171,6 +171,9 @@ final class ProductDetail
             // who gives it (Michael, 2026-11-14): 'agent' | 'store' | null — a product the hide-from-search rule matches is 'store'
             'warranty_provider' => Warranty::provider(Row::nstr($row, 'warranty_provider'), Row::nbool($row, 'brand_warranty_by_store'),
                 Row::nstr($row, 'family'), SearchExposure::effective($row), $warrantyYears),
+            // whether that length is in the DATA (the product's own or its brand's default), not the shop-wide fallback:
+            // the product page's warranty badge (D2, 2026-12-11) shows only then
+            'warranty_recorded' => Warranty::recorded(Row::nint($row, 'warranty_years'), Row::nint($row, 'brand_warranty_years'), Row::nstr($row, 'family')),
             'images' => $images,
             'specs' => array_merge($ws === null ? [] : $this->watchSpecs($ws), is_array($family) ? $this->familySpecs($family) : []),
             'attributes' => [
@@ -221,7 +224,7 @@ final class ProductDetail
      */
     private function related(int $productId, ?array $primary, int $brandId): array
     {
-        $query = $this->cards->base()->where('sp.product_id', '!=', $productId)->where('p.in_stock', 1);
+        $query = $this->cards->listed()->where('sp.product_id', '!=', $productId)->where('p.in_stock', 1);
         if ($primary !== null) {
             $this->cards->placedIn($query, $this->tree->subtreeIds(Val::int($primary, 'id')));
         } else {

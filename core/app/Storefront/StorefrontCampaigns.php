@@ -192,9 +192,10 @@ final class StorefrontCampaigns
                     return ['count' => 0, 'max_discount' => 0, 'cards' => [], 'page_ids' => [], 'page_cards' => [], 'progress' => [], 'product_ids' => []];
                 }
 
-                // Only what THIS storefront shows: `base()` is the listing's own rule (visible, active, not deleted).
+                // Only what THIS storefront shows: `listed()` is the listing's own rule (visible, active, not deleted,
+                // the brand not switched off here - 12 Dec 2026). DISPLAY only: the prices above keep `base()`.
                 $byId = [];
-                foreach ($this->cards->build($this->cards->base()->whereIn('sp.product_id', $ids)->select(ProductCards::columns())->get()->all()) as $card) {
+                foreach ($this->cards->build($this->cards->listed()->whereIn('sp.product_id', $ids)->select(ProductCards::columns())->get()->all()) as $card) {
                     $byId[Val::int($card, 'id')] = $card;
                 }
 

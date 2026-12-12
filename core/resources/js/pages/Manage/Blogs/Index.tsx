@@ -1,7 +1,8 @@
 import { Link, router, usePage } from "@inertiajs/react";
 import { QuickSearch, matchesTerm, useQueryTerm } from "@/components/table/QuickSearch";
-import { Select } from "@/components/ui/input";
-import { Pencil, Plus } from "lucide-react";
+import { Input, Select } from "@/components/ui/input";
+import { CalendarClock, Pencil, Plus } from "lucide-react";
+import { useState } from "react";
 
 import ManageLayout from "@/layouts/ManageLayout";
 import { ConfirmAction } from "@/components/manage/ConfirmAction";
@@ -78,7 +79,8 @@ export default function BlogsIndex({
     const rows = allRows.filter(
         (row) =>
             matchesTerm(term, ...Object.values(row.title), row.slug) &&
-            (status === "" || (status === "published") === row.is_published) &&
+            (status === "" ||
+                (status === "scheduled" || status === "held" ? row.status === status : (status === "published") === row.is_published)) &&
             (shop === "" || row.storefront === shop),
     );
 
@@ -129,9 +131,17 @@ export default function BlogsIndex({
 
             {errors.is_published ? (
                 <Alert tone="error" title={t("common.action_failed", "تعذّر تنفيذ العملية")}>
-                    {errors.is_published}
+                    <span dir="auto">{errors.is_published}</span>
                 </Alert>
             ) : null}
+            {errors.publish_at ? (
+                <Alert tone="error" title={t("blogs.schedule_failed", "تعذّرت الجدولة")}>
+                    <span dir="auto">{errors.publish_at}</span>
+                </Alert>
+            ) : null}
+
+            {/* D1 (2026-12-06): what is scheduled, per shop, in Cairo time - the queue blog:publish-due works through */}
+            <ScheduledList rows={allRows} />
 
             {allRows.length > 0 ? (
                 <div className="flex flex-wrap items-start gap-2">
@@ -146,6 +156,8 @@ export default function BlogsIndex({
                         <option value="">{t("blogs.all_statuses", "كل الحالات")}</option>
                         <option value="published">{t("blogs.published", "منشور")}</option>
                         <option value="draft">{t("blogs.draft", "مسودة")}</option>
+                        <option value="scheduled">{t("blogs.scheduled", "مجدول")}</option>
+                        <option value="held">{t("blogs.held", "موقوف")}</option>
                     </Select>
                     {shops.length > 1 ? (
                         <Select aria-label={t("common.storefront", "المتجر")} className="w-40" value={shop} onChange={(event) => setShop(event.target.value)}>
@@ -245,7 +257,8 @@ export default function BlogsIndex({
                                     ) : null}
                                 </div>
 
-                                <div className="flex items-center gap-3">
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {row.is_published || !row.has_body ? null : <ScheduleControl row={row} />}
                                     <label className="flex items-center gap-1.5 text-xs">
                                         <Switch
                                             aria-label={t("blogs.toggle_published", "نشر :name", {
@@ -322,5 +335,95 @@ export default function BlogsIndex({
                 </div>
             )}
         </ManageLayout>
+    );
+}
+
+/** "2026-12-10 09:00" (the server's Cairo time) -> "2026-12-10T09:00" for a datetime-local field. */
+function toField(cairo: string | null): string {
+    return cairo === null ? "" : cairo.slice(0, 16).replace(" ", "T");
+}
+
+/**
+ * D1 (2026-12-06): schedule, reschedule or unschedule ONE article, in Cairo time. The server refuses a past time and
+ * runs the quality gate first; a refusal comes back as `errors.publish_at` with the reasons.
+ */
+function ScheduleControl({ row }: { row: Row }) {
+    const t = useT();
+    const [when, setWhen] = useState(toField(row.publish_at));
+    const queued = row.status === "scheduled" || row.status === "held";
+
+    return (
+        <div className="flex flex-wrap items-center gap-1.5">
+            <Input
+                type="datetime-local"
+                className="h-8 w-48"
+                aria-label={t("blogs.schedule_when", "موعد النشر (بتوقيت القاهرة)")}
+                value={when}
+                onChange={(event) => setWhen(event.target.value)}
+            />
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="gap-1"
+                disabled={when === ""}
+                onClick={() => router.put(`/manage/blogs/${row.id}/schedule`, { publish_at: when }, { preserveScroll: true })}
+            >
+                <CalendarClock className="h-4 w-4" />
+                {queued ? t("blogs.reschedule", "إعادة الجدولة") : t("blogs.schedule", "جدولة")}
+            </Button>
+            {queued ? (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => router.put(`/manage/blogs/${row.id}/unschedule`, {}, { preserveScroll: true })}
+                >
+                    {t("blogs.unschedule", "إلغاء الجدولة")}
+                </Button>
+            ) : null}
+        </div>
+    );
+}
+
+/** The scheduled articles, per shop, in the order they go live (Cairo time). Nothing when nothing is scheduled. */
+function ScheduledList({ rows }: { rows: Row[] }) {
+    const t = useT();
+    const locale = useLocale();
+    const queued = rows
+        .filter((row) => row.status === "scheduled" && row.publish_at !== null)
+        .sort((a, b) => (a.publish_at ?? "").localeCompare(b.publish_at ?? ""));
+    if (queued.length === 0) {
+        return null;
+    }
+    const byShop = new Map<string, Row[]>();
+    for (const row of queued) {
+        const shop = row.storefront ?? "-";
+        byShop.set(shop, [...(byShop.get(shop) ?? []), row]);
+    }
+
+    return (
+        <Card>
+            <CardContent className="space-y-3 p-4">
+                <h2 className="text-sm font-semibold">{t("blogs.scheduled_title", "المقالات المجدولة (بتوقيت القاهرة)")}</h2>
+                {Array.from(byShop.entries()).map(([shop, list]) => (
+                    <div key={shop} className="space-y-1">
+                        <div className="text-xs font-medium text-muted-foreground">
+                            {shop} · <Num>{list.length}</Num>
+                        </div>
+                        <ul className="space-y-0.5 text-sm">
+                            {list.map((row) => (
+                                <li key={row.id} className="flex flex-wrap gap-2">
+                                    <span className="font-mono text-xs" dir="ltr">
+                                        {row.publish_at}
+                                    </span>
+                                    <span dir="auto">{titleOrCode(row.title, locale, row.slug)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
+            </CardContent>
+        </Card>
     );
 }

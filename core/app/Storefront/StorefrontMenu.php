@@ -96,7 +96,7 @@ final class StorefrontMenu
             // ORIGINAL WATCHES (Michael, 2026-11-14): the first item under Watches, with its own page — a tile like the
             // others (the section's picture, its count), shown once it is not thin (compat.thin_listing_min)
             if (Val::str($node, 'slug') === 'watches') {
-                $n = SearchExposure::onlyOriginalWatches($this->cards->base())->count();
+                $n = SearchExposure::onlyOriginalWatches($this->cards->listed())->count();
                 if ($n >= config()->integer('compat.thin_listing_min', 3)) {
                     array_unshift($children, [
                         'id' => SearchExposure::ORIGINAL_WATCHES['slug'],
@@ -118,16 +118,16 @@ final class StorefrontMenu
             $subtree = $this->tree->subtreeIds($id);
             $categories[] = self::entry($node, $legacy) + [
                 'children' => $children,
-                'brands' => $this->brands($this->cards->placedIn($this->cards->base(), $subtree), self::BRANDS_PER_PANEL),
-                'featured' => $this->featured(fn (): Builder => $this->cards->placedIn($this->cards->base(), $subtree)),
-                'picks' => $this->picks(fn (): Builder => $this->cards->placedIn($this->cards->base(), $subtree)),
+                'brands' => $this->brands($this->cards->placedIn($this->cards->listed(), $subtree), self::BRANDS_PER_PANEL),
+                'featured' => $this->featured(fn (): Builder => $this->cards->placedIn($this->cards->listed(), $subtree)),
+                'picks' => $this->picks(fn (): Builder => $this->cards->placedIn($this->cards->listed(), $subtree)),
             ];
         }
 
         return [
             'categories' => $categories,
             'genders' => $this->genders($nodes, $subIds, $legacy),
-            'brands' => $this->brands($this->cards->base(), self::BRANDS_ALL),
+            'brands' => $this->brands($this->cards->listed(), self::BRANDS_ALL),
             'directory_brands' => $this->directoryBrands(),
             'sale' => $this->sale($nodes, $legacy),
         ];
@@ -154,7 +154,7 @@ final class StorefrontMenu
             config()->array('catalog.search_exposure.restricted_brands', []),
             config()->array('catalog.original_watches.exclude_brands', []),
         );
-        $rows = $this->cards->base()
+        $rows = $this->cards->listed()
             ->selectRaw('p.brand_id, SUM('.SearchExposure::effectiveSql('p').' IS NULL) AS open_n')
             ->groupBy('p.brand_id')
             ->get();
@@ -215,7 +215,7 @@ final class StorefrontMenu
         if ($subIds === []) {
             return [];
         }
-        $ofGender = fn (int $genderId): Builder => $this->cards->base()->whereExists(
+        $ofGender = fn (int $genderId): Builder => $this->cards->listed()->whereExists(
             fn (Builder $q) => $q->selectRaw('1')->from('catalog_product_gender as pg')->whereColumn('pg.product_id', 'sp.product_id')->where('pg.gender_id', $genderId),
         );
 
@@ -375,7 +375,7 @@ final class StorefrontMenu
     private function sale(array $nodes, array $legacy): ?array
     {
         $pct = 'ROUND((sp.effective_price - sp.effective_sale_price) / sp.effective_price * 100)';
-        $valid = fn (): Builder => $this->cards->base()->where('p.in_stock', 1)
+        $valid = fn (): Builder => $this->cards->listed()->where('p.in_stock', 1)
             ->where('sp.effective_sale_price', '>', 0)->whereColumn('sp.effective_sale_price', '<', 'sp.effective_price');
         $count = $valid()->count();
         if ($count < 1) {

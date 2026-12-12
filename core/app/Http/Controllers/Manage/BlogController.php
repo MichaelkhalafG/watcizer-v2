@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Manage;
 
 use App\Domain\Activity\ActivityLog;
+use App\Domain\Content\ArticleGate;
 use App\Domain\Content\BlogPublisher;
 use App\Domain\Content\BlogSafety;
 use App\Domain\Content\BlogWriter;
 use App\Storefront\ImageUrl;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\FullReplace;
 use App\Support\ManageText;
@@ -14,8 +16,8 @@ use App\Transform\Row;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -94,16 +96,22 @@ final class BlogController
     public function store(Request $request): RedirectResponse
     {
         $data = Coerce::arr($request->validate(BlogWriter::rules()));
-        $id = $this->blogs->save(null, $data);
+        // PUBLISH NOW runs the quality gate (D1): the text is saved as a draft first and published only if it passes
+        $publish = (bool) ($data['is_published'] ?? false);
+        $id = $this->blogs->save(null, ['is_published' => false] + $data);
 
         ActivityLog::record(
             'core_blogs', $id, ActivityLog::CREATED,
             [], self::logFields($id),
             label: self::label($id),
         );
+        $refused = $publish ? $this->publishThroughGate($id) : null;
 
-        return redirect()
-            ->route('manage.blogs.edit', ['blog' => $id])
+        // to the EDIT page either way: a refusal sent back to "create" would make a second article on the next send
+        $to = redirect()->route('manage.blogs.edit', ['blog' => $id]);
+
+        // an error bag only when something was refused: an empty one still reads as "errors" in the session
+        return ($refused === null ? $to : $to->withErrors($refused))
             ->with('status', ManageText::t('blogs.created', 'تم إنشاء المقال.'));
     }
 
@@ -117,15 +125,32 @@ final class BlogController
 
         $before = self::logFields($blog);
         $data = Coerce::arr($request->validate(BlogWriter::rules($blog)));
-        $this->blogs->save($blog, $data);
+        // PUBLISH NOW runs the quality gate (D1): an article going live from the form is saved, then gated
+        $wasPublished = DB::table('core_blogs')->where('id', $blog)->value('status') === 'published';
+        $publish = (bool) ($data['is_published'] ?? false) && ! $wasPublished;
+        $this->blogs->save($blog, $publish ? ['is_published' => false] + $data : $data);
+        // a SCHEDULED article whose text changed is gated again (publish-due checks nothing): failing, it goes back to
+        // the drafts with the reasons, rather than going live unchecked at its time
+        $refused = null;
+        if (! $publish && DB::table('core_blogs')->where('id', $blog)->value('status') === 'scheduled') {
+            $gate = app(ArticleGate::class)->check($blog);
+            if (! $gate['passed']) {
+                DB::table('core_blogs')->where('id', $blog)->update(['status' => 'draft', 'publish_at' => null, 'updated_at' => now()]);
+                $refused = ['publish_at' => ManageText::t('blogs.unscheduled_by_gate', 'أُلغيت جدولة المقال لأن النص بعد التعديل لم يجتز فحص الجودة:').' '
+                    .implode(' · ', array_slice($gate['reasons'], 0, 12))];
+            }
+        }
 
         ActivityLog::record(
             'core_blogs', $blog, ActivityLog::UPDATED,
             $before, self::logFields($blog),
             label: self::label($blog),
         );
+        $refused ??= $publish ? $this->publishThroughGate($blog) : null;
 
-        return back()->with('status', ManageText::t('blogs.saved', 'تم حفظ المقال.'));
+        $back = back();
+
+        return ($refused === null ? $back : $back->withErrors($refused))->with('status', ManageText::t('blogs.saved', 'تم حفظ المقال.'));
     }
 
     /** Publish or unpublish from the LIST, without sending the whole article back. */
@@ -136,17 +161,107 @@ final class BlogController
         $data = Coerce::arr($request->validate(['is_published' => ['required', 'boolean']]));
         $before = self::logFields($blog);
 
-        $this->blogs->setPublished($blog, (bool) $data['is_published']);
-
-        ActivityLog::record(
-            'core_blogs', $blog, ActivityLog::UPDATED,
-            $before, self::logFields($blog),
-            label: self::label($blog),
-        );
+        if ((bool) $data['is_published'] && DB::table('core_blogs')->where('id', $blog)->value('status') !== 'published') {
+            // publish NOW through the quality gate (D1); it writes its own activity entry
+            $refused = $this->publishThroughGate($blog);
+            if ($refused !== null) {
+                throw ValidationException::withMessages($refused);
+            }
+        } else {
+            $this->blogs->setPublished($blog, (bool) $data['is_published']);
+            ActivityLog::record(
+                'core_blogs', $blog, ActivityLog::UPDATED,
+                $before, self::logFields($blog),
+                label: self::label($blog),
+            );
+        }
 
         return back()->with('status', (bool) $data['is_published']
             ? ManageText::t('blogs.published', 'تم نشر المقال.')
             : ManageText::t('blogs.unpublished', 'تم إلغاء نشر المقال.'));
+    }
+
+    /**
+     * SCHEDULE / RESCHEDULE (D1, 2026-12-06): a date and time typed in CAIRO (stored UTC); a past time is refused; the
+     * quality gate runs first and a failing article is not scheduled - its reasons are shown. blog:publish-due then
+     * publishes it when the time comes, unless the shop's publishing is paused.
+     */
+    public function schedule(Request $request, int $blog): RedirectResponse
+    {
+        abort_if(self::one($blog) === null, 404);
+        $data = Coerce::arr($request->validate(['publish_at' => ['required', 'string', 'max:32']]));
+        $at = CairoTime::fromInput(Coerce::str($data['publish_at']));
+        if ($at === null) {
+            throw ValidationException::withMessages(['publish_at' => ManageText::t('blogs.schedule_bad_time', 'اكتب التاريخ والوقت بتوقيت القاهرة.')]);
+        }
+        if ($at <= now()->format('Y-m-d H:i:s')) {
+            throw ValidationException::withMessages(['publish_at' => ManageText::t('blogs.schedule_past', 'هذا الوقت مضى. اختر وقتًا قادمًا (بتوقيت القاهرة).')]);
+        }
+        if (DB::table('core_blogs')->where('id', $blog)->value('status') === 'published') {
+            throw ValidationException::withMessages(['publish_at' => ManageText::t('blogs.schedule_published', 'المقال منشور بالفعل. ألغِ النشر أولًا لجدولته.')]);
+        }
+        $gate = app(ArticleGate::class)->check($blog);
+        if (! $gate['passed']) {
+            throw ValidationException::withMessages(['publish_at' => self::gateMessage($gate['reasons'])]);
+        }
+
+        $before = self::logFields($blog);
+        DB::table('core_blogs')->where('id', $blog)->update([
+            'status' => 'scheduled', 'publish_at' => $at, 'published_at' => null,
+            'publish_attempts' => 0, 'publish_error' => null, 'updated_at' => now(),
+        ]);
+        ActivityLog::record('core_blogs', $blog, ActivityLog::UPDATED, $before, self::logFields($blog), label: self::label($blog));
+
+        return back()->with('status', ManageText::t('blogs.scheduled_ok', 'جُدول المقال: :date (بتوقيت القاهرة).', ['date' => CairoTime::show($at, 'Y-m-d H:i') ?? '']));
+    }
+
+    /** UNSCHEDULE back to a draft (D1): a scheduled or held article leaves the queue. */
+    public function unschedule(int $blog): RedirectResponse
+    {
+        abort_if(self::one($blog) === null, 404);
+        $status = DB::table('core_blogs')->where('id', $blog)->value('status');
+        if (! in_array($status, ['scheduled', 'held'], true)) {
+            throw ValidationException::withMessages(['publish_at' => ManageText::t('blogs.unschedule_not_scheduled', 'المقال ليس مجدولًا.')]);
+        }
+
+        $before = self::logFields($blog);
+        DB::table('core_blogs')->where('id', $blog)->update([
+            'status' => 'draft', 'publish_at' => null, 'publish_attempts' => 0, 'publish_error' => null, 'updated_at' => now(),
+        ]);
+        ActivityLog::record('core_blogs', $blog, ActivityLog::UPDATED, $before, self::logFields($blog), label: self::label($blog));
+
+        return back()->with('status', ManageText::t('blogs.unscheduled_ok', 'أُعيد المقال إلى المسودات.'));
+    }
+
+    /**
+     * Publish NOW through the quality gate (D1). Null when published; else the errors to show.
+     *
+     * @return array<string, string>|null
+     */
+    private function publishThroughGate(int $blog): ?array
+    {
+        $hasBody = DB::table('core_blog_translations')->where('blog_id', $blog)->whereNotNull('body')->where('body', '<>', '')->exists();
+        if (! $hasBody) {
+            // returned, not thrown: store() has already saved the draft, and a thrown error would send the team back to
+            // "create" where the next send makes a second article
+            return ['is_published' => ManageText::t('blogs.publish_needs_body', 'لا يمكن نشر مقال بلا نص. اكتب المحتوى أولاً، أو احفظه كمسودة وانشره لاحقًا.')];
+        }
+        $gate = app(ArticleGate::class)->check($blog);
+        if (! $gate['passed']) {
+            return ['is_published' => self::gateMessage($gate['reasons'])];
+        }
+        $before = self::logFields($blog);
+        $this->blogs->setPublished($blog, true);
+        ActivityLog::record('core_blogs', $blog, ActivityLog::UPDATED, $before, self::logFields($blog), label: self::label($blog));
+
+        return null;
+    }
+
+    /** @param  list<string>  $reasons */
+    private static function gateMessage(array $reasons): string
+    {
+        return ManageText::t('blogs.gate_refused', 'لم يجتز المقال فحص الجودة، فلم يُنشر ولم يُجدول:').' '.implode(' · ', array_slice($reasons, 0, 12))
+            .(count($reasons) > 12 ? ' …' : '');
     }
 
     public function destroy(int $blog): RedirectResponse
@@ -211,7 +326,7 @@ final class BlogController
                 'storefront' => Row::nstr($row, 'storefront_name'),
                 'is_published' => $publishedAt !== null,
                 'published_at' => $publishedAt,
-                'updated_at' => Row::nstr($row, 'updated_at'),
+                'updated_at' => CairoTime::show(Row::nstr($row, 'updated_at')),
                 /*
                  * Whether it COULD be published — the same rule the writer enforces, so the list's
                  * toggle is disabled rather than clicked and refused. The refusal still stands on
@@ -245,7 +360,7 @@ final class BlogController
 
     private static function cairo(?string $db): ?string
     {
-        return $db === null ? null : Carbon::parse($db, config()->string('app.timezone'))->setTimezone('Africa/Cairo')->format('Y-m-d H:i');
+        return CairoTime::show($db, 'Y-m-d H:i');   // the one display helper (B4)
     }
 
     /**
@@ -330,7 +445,7 @@ final class BlogController
             // 'text' for an article written before the Markdown editor (M2d), 'markdown' after.
             'body_format' => Row::nstr($blog, 'body_format') === 'markdown' ? 'markdown' : 'text',
             'is_published' => Row::nstr($blog, 'published_at') !== null,
-            'published_at' => Row::nstr($blog, 'published_at'),
+            'published_at' => CairoTime::show(Row::nstr($blog, 'published_at')),
             'title' => $titles,
             'body' => $bodies,
             'meta_title' => $metaTitles,
@@ -349,17 +464,20 @@ final class BlogController
      */
     private static function logFields(int $id): array
     {
-        $row = DB::table('core_blogs')->where('id', $id)->first(['slug', 'storefront_id', 'published_at', 'cover_path']);
+        $row = DB::table('core_blogs')->where('id', $id)->first(['slug', 'storefront_id', 'published_at', 'cover_path', 'status', 'publish_at']);
         if (! is_object($row)) {
             return [];
         }
         $blog = Row::cast($row);
 
+        // stored values (UTC): the activity log keeps data as stored; its screen shows the entry's own time in Cairo
         return [
             'slug' => Row::str($blog, 'slug'),
             'storefront_id' => Row::int($blog, 'storefront_id'),
             'published_at' => Row::nstr($blog, 'published_at'),
             'cover_path' => Row::nstr($blog, 'cover_path'),
+            'status' => Row::nstr($blog, 'status'),
+            'publish_at' => Row::nstr($blog, 'publish_at'),
         ];
     }
 

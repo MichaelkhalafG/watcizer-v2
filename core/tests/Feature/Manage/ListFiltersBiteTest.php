@@ -141,7 +141,7 @@ it('filters the order queue by DATE RANGE, which needed a null allow-list to wor
      * — a second, independent way the same controls did nothing.
      */
     $newest = T::str(DB::table('orders')->orderByDesc('id')->value('created_at'));
-    $day = substr($newest, 0, 10);
+    $day = App\Support\CairoTime::show($newest, 'Y-m-d') ?? substr($newest, 0, 10);   // a filter day is a CAIRO day (B4)
 
     expect(listRows('/manage/orders?filters[from]='.$day.'&filters[to]='.$day))
         ->not->toBeEmpty('the day the newest order was created must contain at least that order');

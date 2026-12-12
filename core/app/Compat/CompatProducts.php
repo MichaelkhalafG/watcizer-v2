@@ -2,6 +2,7 @@
 
 namespace App\Compat;
 
+use App\Storefront\BrandsOff;
 use App\Storefront\Warranty;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
@@ -69,6 +70,8 @@ final class CompatProducts
             ->leftJoin('catalog_product_watch_specs as ws', 'ws.product_id', '=', 'p.id')
             ->where('p.is_active', 1)
             ->whereNull('p.deleted_at')
+            // not a brand switched off on this shop (12 Dec 2026, BrandsOff) - display only; the compat cart reads its own query
+            ->tap(fn (Builder $q) => BrandsOff::exclude($q, $sf))
             ->select($select)
             ->selectRaw('(SELECT ci.path FROM catalog_product_images ci WHERE ci.product_id = p.id AND ci.is_cover = 1 ORDER BY ci.sort, ci.id LIMIT 1) AS cover_path')
             // the brand's default watch warranty, for Warranty::years() (2026-11-14) — on this row, never a second read
@@ -102,10 +105,13 @@ final class CompatProducts
             ->leftJoin('catalog_product_watch_specs as ws', 'ws.product_id', '=', 'p.id')
             ->where('p.is_active', 1)
             ->whereNull('p.deleted_at')
+            ->tap(fn (Builder $q) => BrandsOff::exclude($q, $sf))
             ->orderBy('p.id')
             ->get([
                 'p.id', 'p.brand_id', 'p.grade_id', 'p.selling_price', 'p.sale_price',
                 'p.stock_express', 'p.stock_market', 'p.search_keywords', 'p.created_at',
+                // the product page's address on THIS storefront (2026-12-06): the index links by it
+                'sp.slug AS storefront_slug',
                 'ws.band_material_id AS ws_band_material_id', 'ws.movement_type_id AS ws_watch_movement_id',
                 'ws.case_shape_id AS ws_case_shape_id', 'ws.dial_display_type_id AS ws_dial_display_type_id',
             ])->all());

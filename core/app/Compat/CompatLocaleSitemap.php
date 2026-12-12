@@ -188,7 +188,7 @@ final class CompatLocaleSitemap
             $urls[] = $this->url($locale, $path);
         }
         // the Original watches collection (Michael, 2026-11-14), once it is not thin — as its page decides
-        $original = SearchExposure::onlyOriginalWatches(ProductCards::visibleOn(
+        $original = SearchExposure::onlyOriginalWatches(ProductCards::listedOn(
             DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $this->storefrontId))
             ->selectRaw('COUNT(*) AS n, MAX(GREATEST(COALESCE(p.updated_at, sp.updated_at), COALESCE(sp.updated_at, p.updated_at))) AS m')->first();
         if ($original !== null && Row::int($original, 'n') >= config()->integer('compat.thin_listing_min', 3)) {
@@ -291,7 +291,8 @@ final class CompatLocaleSitemap
     }
 
     /**
-     * Watchizer's products: the listing index's English-title slugs, twins once (unchanged since S-AR stage 3).
+     * Watchizer's products: the listing index's `slug` - the slug STORED for this storefront since 2026-12-06 (it was
+     * the English title's, which moved under a title edit) - each once.
      *
      * @param  list<array{id: int, slug: string}>  $entries
      * @return list<string>
@@ -312,7 +313,7 @@ final class CompatLocaleSitemap
             $seen[$e['slug']] = true;
             $row = $rows[$e['id']] ?? null;
             $cover = $row === null ? null : Row::nstr($row, 'cover_path');
-            $urls[] = $this->url($locale, '/product/'.$e['slug'], $row === null ? null : LegacyJson::atom(Row::nstr($row, 'updated_at')),
+            $urls[] = $this->url($locale, '/product/'.rawurlencode($e['slug']), $row === null ? null : LegacyJson::atom(Row::nstr($row, 'updated_at')),
                 $this->image($imageHost, $cover, $titles[$e['id']] ?? [], $locale));
         }
 
@@ -328,7 +329,7 @@ final class CompatLocaleSitemap
      */
     private function storefrontSlugProducts(string $locale, ?string $imageHost): array
     {
-        $rows = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $this->storefrontId)
+        $rows = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $this->storefrontId)
             ->where('sp.slug', '<>', '')
             // never one kept from search engines (2026-11-14, SearchExposure)
             ->whereRaw('COALESCE('.SearchExposure::effectiveSql('p').", '') <> ?", [SearchExposure::HIDDEN])
@@ -376,7 +377,7 @@ final class CompatLocaleSitemap
         $out = [];
         $seen = [];
         if ($this->routesByStorefrontSlug()) {
-            $rows = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $this->storefrontId)
+            $rows = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $this->storefrontId)
                 ->where('sp.slug', '<>', '')
                 ->whereRaw('COALESCE('.SearchExposure::effectiveSql('p').", '') <> ?", [SearchExposure::HIDDEN])
                 ->orderBy('sp.product_id')->get(['sp.product_id', 'sp.slug']);
@@ -396,7 +397,7 @@ final class CompatLocaleSitemap
                 continue;
             }
             $seen[$e['slug']] = true;
-            $out[$e['id']] = '/product/'.$e['slug'];
+            $out[$e['id']] = '/product/'.rawurlencode($e['slug']);
         }
 
         return $out;

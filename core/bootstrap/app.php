@@ -10,6 +10,7 @@ use App\Http\Middleware\HttpCacheHeaders;
 use App\Http\Middleware\NegotiateLegacyLocale;
 use App\Http\Middleware\ResolveStorefront;
 use App\Http\Middleware\SetDashboardLocale;
+use App\Support\ThrottleLog;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -79,6 +80,11 @@ return Application::configure(basePath: dirname(__DIR__))
          */
         $exceptions->respond(function (SymfonyResponse $response, Throwable $exception, Request $request): SymfonyResponse {
             $status = $response->getStatusCode();
+
+            // core's own 429s, counted per shop, bucket and minute (2026-12-06, item 13; ThrottleLog never throws)
+            if ($status === 429 && $request->is('api/*')) {
+                ThrottleLog::record($request);
+            }
 
             if (! $request->is('manage', 'manage/*') || $request->expectsJson()) {
                 return $response;

@@ -2,6 +2,8 @@
 
 use App\Console\Commands\CoreChecksumCommand;
 use App\Domain\Activity\ActivityLog;
+use App\Domain\Content\ArticleGate;
+use App\Domain\Content\QualityGate;
 use App\Transform\Row;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -26,6 +28,21 @@ use function Pest\Laravel\actingAs;
  * live in `core_blogs` + `core_blog_translations`, which means they must survive switch night's
  * rebuild, and that is the property most likely to be got wrong silently.
  */
+
+/*
+ * D1 (2026-12-06): Publish now runs the quality gate. These tests are about the screen's dates, links and order, written
+ * with three-word bodies the gate would refuse, so they run with a gate that passes; the gate itself is tested in
+ * BlogSchedulingTest.
+ */
+beforeEach(function () {
+    app()->instance(ArticleGate::class, new class(app(QualityGate::class)) extends ArticleGate
+    {
+        public function check(int $blogId): array
+        {
+            return ['passed' => true, 'reasons' => []];
+        }
+    });
+});
 
 it('keeps articles out of the rebuild, because nothing can regenerate them', function () {
     /*

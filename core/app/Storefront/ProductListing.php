@@ -208,7 +208,7 @@ final class ProductListing
          * goes 147 → 56 ms. A search result is at most the hits, so the filesort the hint avoided is cheap.
          */
         $searching = is_string($filters['q']) && trim($filters['q']) !== '';
-        $query = $this->cards->base($indexed && ! $searching ? (self::PLANS[$sort] ?? null) : null);
+        $query = $this->cards->listed($indexed && ! $searching ? (self::PLANS[$sort] ?? null) : null);
         $this->applyFilters($query, $filters, $indexed);
         $hash = sha1(json_encode([$filters, $this->ctx->locale], JSON_THROW_ON_ERROR));
         $cap = config()->integer('storefront.listing.count_cap');
@@ -681,7 +681,7 @@ final class ProductListing
     private function facets(array $f, ?array $node, bool $indexed): array
     {
         $base = function (string $except) use ($f, $indexed): Builder {
-            $q = $this->cards->base(null);
+            $q = $this->cards->listed(null);
             $this->applyFilters($q, $f, $indexed, $except);
 
             return $q;
@@ -926,7 +926,7 @@ final class ProductListing
         $sort = self::str($input['sort'] ?? null);
         $sort = in_array($sort, self::SORTS, true) ? $sort : ($node !== null ? 'position' : 'newest');
         $indexed = self::indexed($node) || ($input['force_indexed'] ?? false) === true;
-        $query = $this->cards->base($indexed ? (self::PLANS[$sort] ?? null) : null);   // pageSql carries no search (q is null above), so the plan stands
+        $query = $this->cards->listed($indexed ? (self::PLANS[$sort] ?? null) : null);   // pageSql carries no search (q is null above), so the plan stands
         $this->applyFilters($query, $filters, $indexed);
         $this->applySort($query, $sort);
         $offset = self::intIn($input['offset'] ?? null, 0, 1000000, 0);

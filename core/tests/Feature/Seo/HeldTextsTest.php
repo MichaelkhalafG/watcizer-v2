@@ -2,6 +2,7 @@
 
 use App\Console\Commands\SeoHeldTextsCommand;
 use App\Domain\Content\SeoTexts;
+use App\Domain\Content\SitePaths;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,11 @@ function heldRenameDress(): void
     if (! DB::table('storefront_categories')->where('storefront_id', 1)->where('slug', 'classic-watch')->exists()) {
         DB::table('storefront_categories')->where('storefront_id', 1)->where('slug', 'dress')->update(['slug' => 'classic-watch']);
     }
+    // the shop builds /subtypes/<x> from the node's ENGLISH NAME, not its slug column, and so does the gate since CHECKUP
+    // L3 (6 Dec 2026): production's node reads slug classic-watch, English name "classic watch" (scratch_reh_20261204)
+    $id = DB::table('storefront_categories')->where('storefront_id', 1)->where('slug', 'classic-watch')->value('id');
+    DB::table('storefront_category_translations')->where('storefront_category_id', $id)->where('locale', 'en')->update(['name' => 'classic watch']);
+    SitePaths::forget();
 }
 
 $rows = fn (): array => DB::table(SeoTexts::TABLE)->orderBy('id')->get()->map(fn ($r): array => (array) $r)->all();

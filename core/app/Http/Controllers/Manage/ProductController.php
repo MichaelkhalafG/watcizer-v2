@@ -13,6 +13,7 @@ use App\Domain\Catalog\PlacementWriter;
 use App\Domain\Catalog\PreSwitch;
 use App\Domain\Catalog\ProductIndexer;
 use App\Domain\Catalog\ProductSearch;
+use App\Domain\Catalog\ProductTrash;
 use App\Domain\Catalog\ProductWriter;
 use App\Domain\Catalog\SearchExposure;
 use App\Domain\Catalog\SpecBlocks;
@@ -22,6 +23,7 @@ use App\Http\Middleware\EnsureStorefrontScope;
 use App\Models\Catalog\Product;
 use App\Models\Storefront\Storefront;
 use App\Storefront\ImageUrl;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\FullReplace;
 use App\Support\LocalisedName;
@@ -364,7 +366,7 @@ final class ProductController
                 // Per storefront: true = visible, false = hidden, MISSING = no row at all.
                 'visibility' => self::visibilityFor($extras['storefronts'][$id] ?? [], $activeStorefronts),
                 'cover' => $cover === null ? null : ImageUrl::src($cover),
-                'updated_at' => Row::nstr($row, 'updated_at'),
+                'updated_at' => CairoTime::show(Row::nstr($row, 'updated_at')),
                 'edit_url' => route('manage.products.edit', ['product' => $id, 'storefront' => $storefront->id]),
             ];
         };
@@ -382,6 +384,8 @@ final class ProductController
             'families' => self::familyOptions(),
             // M1v: the bulk price change's cap, and the last batch (for "undo")
             'bulk_price' => ['max' => BulkPrice::MAX, 'last' => self::lastPriceBatch()],
+            // 12 Dec 2026: delete, the trash and a permanent delete are an administrator's (Role::DELETE_PRODUCTS)
+            'can_delete' => Gate::allows(Role::DELETE_PRODUCTS),
             'table' => $table->paginate($query, $map, $prepare),
             /*
              * How many products the default is HIDING — the number the escape hatch is labelled
@@ -595,6 +599,8 @@ final class ProductController
         ]);
 
         $action = $request->string('action')->toString();
+        // 12 Dec 2026: a delete (archive) or a restore from the list is an administrator's, like the single delete
+        abort_if(in_array($action, ['archive', 'restore'], true) && ! Gate::allows(Role::DELETE_PRODUCTS), 403);
         $actorId = self::actorId($request);
         $matching = $request->string('scope')->toString() === 'matching';
 
@@ -902,7 +908,7 @@ final class ProductController
         $batch = Row::cast($row);
 
         return ['id' => Row::int($batch, 'id'), 'count' => Row::int($batch, 'product_count'),
-            'created_at' => Row::nstr($batch, 'created_at'), 'by' => Row::nstr($batch, 'email')];
+            'created_at' => CairoTime::show(Row::nstr($batch, 'created_at')), 'by' => Row::nstr($batch, 'email')];
     }
 
     /** @return list<array<string, mixed>> the grade options, the same lookup the form uses */
@@ -931,7 +937,127 @@ final class ProductController
 
         return redirect()
             ->route('manage.products.index', ['storefront' => $storefront->id])
-            ->with('status', ManageText::t('products.archived_one', 'تمت أرشفة المنتج. يمكن إرجاعه من قائمة «المؤرشف».'));
+            ->with('status', ManageText::t('products.deleted_one', 'حُذف المنتج من المتجرين. يمكن إرجاعه من سلة المحذوفات.'));
+    }
+
+    /**
+     * THE TRASH (12 Dec 2026): every deleted product, newest delete first, with who deleted it and whether it may be
+     * deleted for good (ProductTrash::blockersFor). Catalogue-wide: a delete takes a product off both shops.
+     */
+    public function trash(Request $request, Storefront $storefront): Response
+    {
+        $q = trim($request->string('q')->toString());
+        $query = DB::table('catalog_products as p')->whereNotNull('p.deleted_at')
+            ->leftJoin('catalog_brand_translations as bt', function (JoinClause $j): void {
+                $j->on('bt.brand_id', '=', 'p.brand_id')->where('bt.locale', '=', 'en');
+            })
+            ->select(['p.id', 'p.wa_code', 'p.sku', 'p.deleted_at', 'bt.name as brand']);
+        if ($q !== '') {
+            $like = '%'.addcslashes($q, '%_\\').'%';
+            $query->where(fn (Builder $w) => $w->where('p.wa_code', 'like', $like)->orWhere('p.sku', 'like', $like)
+                ->orWhereExists(fn (Builder $t) => $t->selectRaw('1')->from('catalog_product_translations as tt')
+                    ->whereColumn('tt.product_id', 'p.id')->where('tt.title', 'like', $like)));
+        }
+        $page = $query->orderByDesc('p.deleted_at')->orderByDesc('p.id')->paginate(50)->withQueryString();
+        $items = array_values(array_filter($page->items(), is_object(...)));   // the query builder's rows
+        $ids = [];
+        foreach ($items as $item) {
+            $ids[] = Row::int(Row::cast($item), 'id');
+        }
+        $blockers = ProductTrash::blockersFor($ids);
+        $titles = [];
+        foreach (DB::table('catalog_product_translations')->whereIn('product_id', $ids)->get(['product_id', 'locale', 'title']) as $t) {
+            $titles[Row::int($t, 'product_id')][Row::str($t, 'locale')] = Row::str($t, 'title');
+        }
+        // who deleted it: the last delete in the activity log (a delete before the log began has none)
+        $by = [];
+        foreach (DB::table(ActivityLog::TABLE)->where('subject_type', 'catalog_products')->whereIn('subject_id', $ids)
+            ->where('action', ActivityLog::DELETED)->orderBy('id')->get(['subject_id', 'user_name']) as $a) {
+            $by[Row::int($a, 'subject_id')] = Row::nstr($a, 'user_name');
+        }
+        $rows = [];
+        foreach ($items as $item) {
+            $r = Row::cast($item);
+            $id = Row::int($r, 'id');
+            $held = $blockers[$id] ?? [];
+            $rows[] = [
+                'id' => $id,
+                'wa_code' => Row::nstr($r, 'wa_code'),
+                'sku' => Row::nstr($r, 'sku'),
+                'brand' => Row::nstr($r, 'brand'),
+                'title' => $titles[$id] ?? [],
+                'deleted_at' => CairoTime::show(Row::nstr($r, 'deleted_at')),
+                'deleted_by' => $by[$id] ?? null,
+                'in_orders' => ($held['order_items'] ?? 0) > 0,
+                'held_by' => array_values(array_unique(array_map(self::heldLabel(...), array_keys($held)))),
+            ];
+        }
+
+        return Inertia::render('Manage/Products/Trash', [
+            'storefront' => ['id' => $storefront->id, 'code' => $storefront->code, 'name' => $storefront->name],
+            'rows' => $rows,
+            'q' => $q,
+            'pagination' => ['current' => $page->currentPage(), 'last' => $page->lastPage(), 'total' => $page->total()],
+        ]);
+    }
+
+    /** what holds a product in the trash, in the operator's words (ProductTrash::BLOCKING / BLOCKING_LISTS) */
+    private static function heldLabel(string $table): string
+    {
+        return match ($table) {
+            'order_items' => ManageText::t('products.trash_held_orders', 'طلبات'),
+            'promotion_order_discount_lines' => ManageText::t('products.trash_held_order_discounts', 'خصومات طلبات'),
+            'inventory_movements' => ManageText::t('products.trash_held_stock', 'سجل المخزون'),
+            'cart_items' => ManageText::t('products.trash_held_carts', 'سلات عملاء'),
+            'storefront_campaign_products' => ManageText::t('products.trash_held_campaigns', 'حملات'),
+            'promotion_rule_conditions', 'promotion_rule_rewards' => ManageText::t('products.trash_held_promotions', 'عروض'),
+            'core_price_batch_items' => ManageText::t('products.trash_held_price_batches', 'دفعات تغيير الأسعار'),
+            'storefront_banners' => ManageText::t('products.trash_held_banners', 'بانرات'),
+            'storefront_gift_picks', 'storefront_wheel_prizes', 'storefront_wheel_spins' => ManageText::t('products.trash_held_gifts', 'هدايا وعجلة الحظ'),
+            'offers' => ManageText::t('products.trash_held_offers', 'عروض قديمة'),
+            'storefront_home_rails' => ManageText::t('products.trash_held_home_rails', 'صفوف الصفحة الرئيسية'),
+            'core_email_campaigns', 'core_reengagement_settings' => ManageText::t('products.trash_held_mail', 'حملات بريد'),
+            'product_ratings' => ManageText::t('products.trash_held_reviews', 'تقييمات عملاء'),
+            default => $table,
+        };
+    }
+
+    /** One product back from the trash (12 Dec 2026). */
+    public function restoreOne(Request $request, Storefront $storefront, int $product): RedirectResponse
+    {
+        $deleted = DB::table('catalog_products')->where('id', $product)->whereNotNull('deleted_at')->exists();
+        abort_if(! $deleted, 404);
+        $this->products->restore($product, self::actorId($request));
+
+        return back()->with('status', ManageText::t('products.restored_one', 'أُرجع المنتج إلى المتجرين.'));
+    }
+
+    /**
+     * Delete one product FOR GOOD (12 Dec 2026): from the trash only, and only when nothing points at it - an order
+     * line above all ({@see ProductTrash}). A refusal names what holds it and writes nothing.
+     */
+    public function purge(Request $request, Storefront $storefront, int $product): RedirectResponse
+    {
+        $row = DB::table('catalog_products')->where('id', $product)->first(['id', 'deleted_at']);
+        abort_if($row === null, 404);
+        if (Row::nstr(Row::cast($row), 'deleted_at') === null) {
+            return back()->withErrors(['purge' => ManageText::t('products.purge_not_in_trash', 'يُحذف نهائيًا من سلة المحذوفات فقط: احذف المنتج أولًا.')]);
+        }
+        $held = ProductTrash::blockers($product);
+        if ($held !== []) {
+            $names = array_values(array_unique(array_map(self::heldLabel(...), array_keys($held))));
+
+            return back()->withErrors(['purge' => isset($held['order_items'])
+                ? ManageText::t('products.purge_in_orders', 'لا يُحذف نهائيًا: المنتج موجود في طلبات. يبقى في سلة المحذوفات.')
+                : ManageText::t('products.purge_held', 'لا يُحذف نهائيًا: ما زال مرتبطًا بـ :what.', ['what' => implode(ManageText::t('common.list_separator', '، '), $names)])]);
+        }
+        try {
+            app(ProductTrash::class)->purge($product);
+        } catch (\RuntimeException) {
+            return back()->withErrors(['purge' => ManageText::t('products.purge_failed', 'تعذّر الحذف النهائي، ولم يتغير شيء. حدّث الصفحة وحاول مرة أخرى.')]);
+        }
+
+        return back()->with('status', ManageText::t('products.purged_one', 'حُذف المنتج نهائيًا.'));
     }
 
     // ── the query ────────────────────────────────────────────────────────────────────────────
@@ -1667,6 +1793,7 @@ final class ProductController
              * and has to say so in the same way. A field that looks live and fails on save is how
              * an operator learns to distrust the screen.
              */
+            'can_delete' => Gate::allows(Role::DELETE_PRODUCTS),
             'slug_role' => [
                 'allowed' => Gate::allows(Role::EDIT_PRODUCT_SLUG),
                 'message' => Gate::allows(Role::EDIT_PRODUCT_SLUG) ? null : ManageText::t(

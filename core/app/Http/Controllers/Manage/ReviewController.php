@@ -15,6 +15,7 @@ use App\Storefront\StorefrontIdentity;
 use App\Storefront\StorefrontCache;
 use App\Storefront\StorefrontUrls;
 use App\Models\Storefront\Storefront;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Support\Table\TableQuery;
@@ -393,6 +394,6 @@ final class ReviewController
 
     private static function cairo(?string $db): ?string
     {
-        return $db === null ? null : Carbon::parse($db, config()->string('app.timezone'))->setTimezone('Africa/Cairo')->format('Y-m-d H:i');
+        return CairoTime::show($db, 'Y-m-d H:i');   // the one display helper (B4)
     }
 }

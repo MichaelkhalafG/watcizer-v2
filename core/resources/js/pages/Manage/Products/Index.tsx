@@ -1,10 +1,11 @@
 import { Link, router } from "@inertiajs/react";
-import { ImageOff, Lock, Pencil, Plus } from "lucide-react";
+import { ImageOff, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { DataTable, type Column } from "@/components/table/DataTable";
 import ManageLayout from "@/layouts/ManageLayout";
 import { BulkPriceDialog } from "@/components/manage/products/BulkPriceDialog";
+import { ConfirmAction } from "@/components/manage/ConfirmAction";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,8 @@ interface Props {
     grades: Option[];
     families: Option[];
     table: TablePayload<ProductRow>;
+    /** 12 Dec 2026: delete, the trash and a permanent delete are an administrator's (the server refuses the rest). */
+    can_delete: boolean;
     /** M1v: the bulk price change's cap, and the last batch not undone (for the undo button). */
     bulk_price: {
         max: number;
@@ -124,6 +127,7 @@ export default function ProductsIndex({
     scope,
     pre_switch,
     bulk_price,
+    can_delete,
 }: Props) {
     const t = useT();
     const locale = useLocale();
@@ -609,6 +613,15 @@ export default function ProductsIndex({
             ]}
             actions={
                 <div className="flex items-center gap-2">
+                    {/* 12 Dec 2026: the trash - every deleted product, a restore, a permanent delete (administrators only) */}
+                    {can_delete ? (
+                        <Button asChild variant="outline">
+                            <Link href={`/manage/storefronts/${storefront.id}/products/trash`}>
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                {t("products.trash_title", "سلة المحذوفات")}
+                            </Link>
+                        </Button>
+                    ) : null}
                     {/* M1v: undo the last bulk price change — product by product, only where nobody changed the price since */}
                     {bulk_price.last !== null ? (
                         <Button
@@ -1015,6 +1028,37 @@ export default function ProductsIndex({
                                 max={bulk_price.max}
                                 onDone={clear}
                             />
+                            {/* 12 Dec 2026: delete the selection - administrators only; the dialog names how many */}
+                            {can_delete ? (
+                                <ConfirmAction
+                                    title={t("products.bulk_delete_title", "حذف :count منتجًا", { count: scope.count })}
+                                    confirmLabel={t("products.bulk_delete_confirm", "احذف :count منتجًا", { count: scope.count })}
+                                    consequence={
+                                        <div className="space-y-2">
+                                            <p>
+                                                {t(
+                                                    "products.bulk_delete_consequence",
+                                                    "ستختفي هذه المنتجات (:count) من المتجرين فورًا: صفحاتها تجيب 410، وتخرج من خرائط الموقع وملفات المنتجات لجوجل وميتا.",
+                                                    { count: scope.count },
+                                                )}
+                                            </p>
+                                            <p>
+                                                {t(
+                                                    "products.delete_keeps",
+                                                    "الطلبات القديمة وسجل المخزون تبقى كما هي، ويمكن إرجاع أي منتج من سلة المحذوفات.",
+                                                )}
+                                            </p>
+                                        </div>
+                                    }
+                                    onConfirm={() => post({ action: "archive" })}
+                                    trigger={
+                                        <Button type="button" size="sm" variant="outline" className="gap-1.5 text-destructive">
+                                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                            {t("products.bulk_delete", "حذف")}
+                                        </Button>
+                                    }
+                                />
+                            ) : null}
                             <Button
                                 type="button"
                                 size="sm"

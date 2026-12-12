@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manage;
 
 use App\Domain\Access\Roles;
 use App\Domain\Activity\ActivityLog;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\LocalisedName;
 use App\Support\ManageText;
@@ -212,7 +213,7 @@ final class ActivityController
                 'action' => Row::str($row, 'action'),
                 'action_label' => self::actionLabel(Row::str($row, 'action')),
                 'storefront_id' => Row::nint($row, 'storefront_id'),
-                'created_at' => Row::nstr($row, 'created_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
                 // M1w: which product, by the codes people look for, and where to open it
                 'sku' => Row::nstr($row, 'product_sku') ?? Row::nstr($row, 'product_wa_code'),
                 'link' => Row::nint($row, 'product_id') === null ? null : route('manage.products.edit', [
@@ -350,12 +351,12 @@ final class ActivityController
 
         $from = Coerce::nstr($filters['from'] ?? null);
         if ($from !== null && $from !== '') {
-            $query->where('a.created_at', '>=', $from.' 00:00:00');
+            $query->where('a.created_at', '>=', CairoTime::dayStart($from) ?? $from.' 00:00:00');
         }
 
         $to = Coerce::nstr($filters['to'] ?? null);
         if ($to !== null && $to !== '') {
-            $query->where('a.created_at', '<=', $to.' 23:59:59');
+            $query->where('a.created_at', '<=', CairoTime::dayEnd($to) ?? $to.' 23:59:59');
         }
 
         match (Coerce::nstr($filters['kind'] ?? null)) {

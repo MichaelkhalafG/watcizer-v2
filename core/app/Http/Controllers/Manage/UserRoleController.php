@@ -6,6 +6,7 @@ use App\Domain\Access\DashboardAccounts;
 use App\Domain\Access\Role;
 use App\Domain\Access\Roles;
 use App\Models\User;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Support\Table\TableExport;
@@ -315,7 +316,7 @@ final class UserRoleController
                 'storefront_id' => Row::nint($row, 'storefront_id'),
                 'storefront' => Row::nstr($row, 'storefront_name'),
                 'granted_by' => Row::nstr($row, 'granted_by_email'),
-                'created_at' => Row::nstr($row, 'created_at'),
+                'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
             ];
         }
 

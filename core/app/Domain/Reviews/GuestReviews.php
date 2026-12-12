@@ -55,7 +55,7 @@ final class GuestReviews
     ): string {
         $email = mb_strtolower(trim($email));
         $hash = hash('sha256', $email);
-        $visible = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
+        $visible = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
             ->where('p.id', $productId)->exists();
         if (! $visible) {
             return 'not_on_shop';

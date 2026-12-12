@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\V2;
 
 use App\Domain\Seo\OldImages;
+use App\Domain\Seo\OldProductCodes;
 use App\Http\Controllers\Controller;
 use App\Models\Storefront\StorefrontRedirect;
 use App\Storefront\StorefrontContext;
@@ -45,7 +46,15 @@ final class RedirectController extends Controller
             // the original (2026-11-24, OldImages); anything else stays a 404
             $copy = OldImages::resolve($ctx->id(), $path);
             if ($copy === null) {
-                return response()->json(['data' => null], 404, $headers);
+                // an old product address nobody mapped (item 14 (b), 11 Dec 2026): the ONE live product its model code
+                // names (301), or "gone" when nothing in the catalogue knows it (the shop answers 410), else a 404
+                $code = OldProductCodes::resolve($ctx->id(), $path);
+                if ($code === null) {
+                    return response()->json(['data' => null], 404, $headers);
+                }
+                $data = isset($code['gone']) ? ['to' => null, 'status' => 410] : ['to' => $code['to'], 'status' => $code['status']];
+
+                return response()->json(['data' => $data], 200, $headers, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
             DB::table('storefront_redirects')->where('id', $copy['id'])->update(['hits' => DB::raw('hits + 1'), 'last_hit_at' => now()]);
 

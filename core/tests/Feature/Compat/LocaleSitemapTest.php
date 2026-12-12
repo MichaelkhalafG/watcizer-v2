@@ -255,14 +255,15 @@ it("lists Brand Fashion's products under the slug its product page answers — n
     getJson('/api/v2/brandfashion/products/sitemap-not-yet-'.$later)->assertNotFound();
 });
 
-it('keeps Watchizer on the title slug its product page resolves', function () {
+it('lists Watchizer products under the STORED slug, never the title slug (2026-12-06, the Tissot ads)', function () {
     $id = CatalogFixture::product('watch', 100.0);
     CatalogFixture::onStorefront($id, true, 1);
-    DB::table('storefront_product')->where('storefront_id', 1)->where('product_id', $id)->update(['slug' => 'not-watchizers-route-'.$id]);
+    DB::table('storefront_product')->where('storefront_id', 1)->where('product_id', $id)->update(['slug' => 'watchizer-stored-'.$id]);
+    DB::table('catalog_product_translations')->where('product_id', $id)->where('locale', 'en')->update(['title' => 'Sitemap Title Probe '.$id]);
     $slugs = sitemapProductSlugs((string) get('/sitemaps/en.xml')->assertOk()->getContent());
 
-    expect(app(CompatServices::class)->localeSitemap->routesByStorefrontSlug())->toBeFalse()
-        ->and($slugs)->not->toContain('not-watchizers-route-'.$id);
+    expect($slugs)->toContain('watchizer-stored-'.$id)
+        ->and($slugs)->not->toContain('sitemap-title-probe-'.$id);
 });
 
 it('serves a cached sitemap until the storefront is flushed, and catalog:warm builds a cold one', function () {

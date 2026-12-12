@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Analytics;
 
 use App\Domain\Inventory\InventoryService;
+use App\Support\CairoTime;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -72,33 +73,52 @@ final class DashboardMetrics
      */
     public function sales(?array $scope): array
     {
-        $from = Carbon::now()->startOfDay()->subDays(self::SERIES_DAYS - 1);
+        /*
+         * DAYS ON THE CAIRO CALENDAR (B4, 2026-12-06): an order placed at 23:30 Cairo (21:30 UTC in winter) belongs to
+         * that Cairo day. MariaDB's named-zone conversion needs time-zone tables a shared host may not have, so the
+         * window's orders are read as rows and bucketed here - the same three sums, added in integer piastres.
+         */
+        $from = CairoTime::dayStart(Carbon::now(CairoTime::ZONE)->subDays(self::SERIES_DAYS - 1)->toDateString());
         $rows = $this->scoped(DB::table('orders as o'), $scope)
             ->where('o.created_at', '>=', $from)
-            ->groupBy(DB::raw('DATE(o.created_at)'))
-            ->orderBy(DB::raw('DATE(o.created_at)'))
-            ->get([
-                DB::raw('DATE(o.created_at) as d'),
-                DB::raw('COUNT(*) as orders'),
-                DB::raw("COALESCE(SUM(CASE WHEN o.status <> 'cancelled' THEN o.total_price_for_order ELSE 0 END), 0) as ordered"),
-                DB::raw("COALESCE(SUM(CASE WHEN o.status IN ('delivered','completed') THEN o.total_price_for_order ELSE 0 END), 0) as collected"),
-                DB::raw("COALESCE(SUM(CASE WHEN o.status = 'cancelled' THEN o.total_price_for_order ELSE 0 END), 0) as cancelled"),
-                DB::raw("COALESCE(SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END), 0) as cancelled_orders"),
-            ]);
+            ->get(['o.created_at', 'o.status', 'o.total_price_for_order']);
+
+        /** @var array<string, array{orders: int, ordered: int, collected: int, cancelled: int, cancelled_orders: int}> $cents */
+        $cents = [];
+        foreach ($rows as $row) {
+            $d = CairoTime::show(Row::nstr($row, 'created_at'), 'Y-m-d');
+            if ($d === null) {
+                continue;
+            }
+            $c = $cents[$d] ?? ['orders' => 0, 'ordered' => 0, 'collected' => 0, 'cancelled' => 0, 'cancelled_orders' => 0];
+            $status = Row::str($row, 'status');
+            $total = (int) round((float) (Row::nstr($row, 'total_price_for_order') ?? '0') * 100);
+            $c['orders']++;
+            if ($status === 'cancelled') {
+                $c['cancelled'] += $total;
+                $c['cancelled_orders']++;
+            } else {
+                $c['ordered'] += $total;
+            }
+            if ($status === 'delivered' || $status === 'completed') {
+                $c['collected'] += $total;
+            }
+            $cents[$d] = $c;
+        }
 
         /** @var array<string, array{orders: int, ordered: float, collected: float, cancelled: float, cancelled_orders: int}> $byDay */
         $byDay = [];
-        foreach ($rows as $row) {
-            $byDay[Row::str($row, 'd')] = [
-                'orders' => Row::int($row, 'orders'),
-                'ordered' => (float) Row::str($row, 'ordered'),
-                'collected' => (float) Row::str($row, 'collected'),
-                'cancelled' => (float) Row::str($row, 'cancelled'),
-                'cancelled_orders' => Row::int($row, 'cancelled_orders'),
+        foreach ($cents as $d => $c) {
+            $byDay[$d] = [
+                'orders' => $c['orders'],
+                'ordered' => $c['ordered'] / 100,
+                'collected' => $c['collected'] / 100,
+                'cancelled' => $c['cancelled'] / 100,
+                'cancelled_orders' => $c['cancelled_orders'],
             ];
         }
 
-        $today = Carbon::now()->startOfDay();
+        $today = Carbon::now(CairoTime::ZONE)->startOfDay();   // the Cairo calendar's today (B4)
         $windowFrom = $today->copy()->subDays(self::WINDOW_DAYS - 1);
 
         // The series the page draws: every day in the window, including the ones with no orders — a gap in a
@@ -196,7 +216,7 @@ final class DashboardMetrics
             'by_status' => $out,
             'oldest' => $oldest,
             // an int: a dashboard says "11 days", never "11.33 days"
-            'oldest_days' => $oldest === null ? null : (int) Carbon::parse($oldest)->startOfDay()->diffInDays(Carbon::now()->startOfDay()),
+            'oldest_days' => $oldest === null ? null : (int) Carbon::parse(CairoTime::show($oldest, 'Y-m-d') ?? $oldest)->startOfDay()->diffInDays(Carbon::parse(CairoTime::today())),
         ];
     }
 
@@ -209,7 +229,7 @@ final class DashboardMetrics
     public function payments(?array $scope): array
     {
         $rows = $this->scoped(DB::table('orders as o'), $scope)
-            ->where('o.created_at', '>=', Carbon::now()->startOfDay()->subDays(self::WINDOW_DAYS - 1))
+            ->where('o.created_at', '>=', CairoTime::dayStart(Carbon::now(CairoTime::ZONE)->subDays(self::WINDOW_DAYS - 1)->toDateString()))
             ->where('o.status', '<>', 'cancelled')
             ->groupBy('o.payment_method')
             ->orderByDesc(DB::raw('COUNT(*)'))
@@ -299,7 +319,7 @@ final class DashboardMetrics
     private function soldInWindow(?array $scope): Builder
     {
         return $this->scoped(DB::table('order_items as oi')->join('orders as o', 'o.id', '=', 'oi.order_id'), $scope)
-            ->where('o.created_at', '>=', Carbon::now()->startOfDay()->subDays(self::WINDOW_DAYS - 1))
+            ->where('o.created_at', '>=', CairoTime::dayStart(Carbon::now(CairoTime::ZONE)->subDays(self::WINDOW_DAYS - 1)->toDateString()))
             ->where('o.status', '<>', 'cancelled')
             ->where('oi.is_reward', 0)
             ->groupBy('oi.product_id');

@@ -9,6 +9,7 @@ use App\Domain\Wheel\WheelPrizes;
 use App\Domain\Wheel\WheelPrizeWriter;
 use App\Models\Storefront\Storefront;
 use App\Storefront\StorefrontCache;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Support\Val;
@@ -16,7 +17,6 @@ use App\Transform\Row;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -112,7 +112,7 @@ final class WheelController
             if (count($rows) < self::LIMIT) {
                 $rows[] = [
                     'id' => $id,
-                    'created_at' => Carbon::parse(Row::str($spin, 'created_at'))->format('Y-m-d H:i'),
+                    'created_at' => CairoTime::show(Row::str($spin, 'created_at'), 'Y-m-d H:i'),
                     'phone_hint' => Wheel::mask(Row::str($spin, 'phone')),
                     'prize_label' => ['en' => $labelEn, 'ar' => $labelAr],
                     'color' => Row::str($spin, 'color'),
@@ -124,7 +124,7 @@ final class WheelController
                     'utm_medium' => Row::nstr($spin, 'utm_medium'),
                     'utm_campaign' => Row::nstr($spin, 'utm_campaign'),
                     'locale' => Row::str($spin, 'locale'),
-                    'expires_at' => Carbon::parse(Row::str($spin, 'expires_at'))->format('Y-m-d H:i'),
+                    'expires_at' => CairoTime::show(Row::str($spin, 'expires_at'), 'Y-m-d H:i'),
                     'state' => $state,
                     'order_id' => $use['order_id'] ?? null,
                     'order_number' => $use['order_number'] ?? null,
@@ -146,7 +146,7 @@ final class WheelController
             'min_order' => $settings['min_order'],
             'campaign' => $settings['campaign'],
             'round' => $settings['round'],
-            'round_started_at' => $settings['round_started_at'] === null ? null : Carbon::parse($settings['round_started_at'])->format('Y-m-d H:i'),
+            'round_started_at' => $settings['round_started_at'] === null ? null : CairoTime::show($settings['round_started_at'], 'Y-m-d H:i'),
             'by_round' => array_values(array_map(fn (array $r): array => $r + ['discount_text' => number_format($r['discount'], 2, '.', ''), 'sales_text' => number_format($r['sales'], 2, '.', '')], $byRound)),
             'prizes' => $prizes,
             'types' => WheelPrizes::TYPES,

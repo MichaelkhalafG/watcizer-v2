@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
  * The rows it returns for a page are the RAW `all_product` rows, with their ratings and gallery
  * images, so the storefront runs its own card transform on 24 rows instead of the whole catalogue.
  *
- * @phpstan-type Entry array{id: int, brands: ?int, categories: ?int, subTypes: ?int, grades: ?int, materials: ?int, movements: ?int, shapes: ?int, displayTypes: ?int, genders: list<string>, dialColors: list<int>, bandColors: list<int>, pct: float, price: float, sellingRaw: ?string, saleRaw: ?string, rating: ?float, search: list<string>, words: list<string>, slug: string, family: ?string, inStock: bool, created: int}
+ * @phpstan-type Entry array{id: int, brands: ?int, categories: ?int, subTypes: ?int, grades: ?int, materials: ?int, movements: ?int, shapes: ?int, displayTypes: ?int, genders: list<string>, dialColors: list<int>, bandColors: list<int>, pct: float, price: float, sellingRaw: ?string, saleRaw: ?string, rating: ?float, search: list<string>, words: list<string>, slug: string, titleSlug: string, family: ?string, inStock: bool, created: int}
  * @phpstan-type Index array{entries: list<Entry>, vocab: array<string, list<int>>}
  * @phpstan-type Filters array{brands: list<int>, categories: list<int>, subTypes: list<int>, genders: list<string>, offers: bool, price: array{0: float, 1: float}, dialColors: list<int>, bandColors: list<int>, materials: list<int>, movements: list<int>, shapes: list<int>, displayTypes: list<int>, grades: list<int>}
  * @phpstan-type Cards array{products: list<array<array-key, mixed>>, ratings: list<array<array-key, mixed>>, images: list<array<array-key, mixed>>}
@@ -49,7 +49,7 @@ final class CompatListing
     public const SORTS = ['default', 'price_asc', 'price_desc', 'newest', 'rating'];
 
     /** The listing index's shape version — its cache-key suffix (see `index()`). */
-    public const INDEX_SHAPE = 's4';
+    public const INDEX_SHAPE = 's5';
 
     /** How many products' full rows the warm-up holds at once when writing card entries (L8). */
     private const WARM_CHUNK = 500;
@@ -60,7 +60,7 @@ final class CompatListing
      * TTL. `f1`: `family` added to the row. `f2` (2026-10-22): `image_srcset` on the row and `srcset` on
      * each gallery image — the recorded renditions, for the card's `<picture>`.
      */
-    public const CARD_SHAPE = 'f2';
+    public const CARD_SHAPE = 'f3';
 
     /** `ListingClient`'s PRICE_MAX: a max at or above it means "no upper bound". */
     public const PRICE_MAX = 99999999;
@@ -546,9 +546,11 @@ final class CompatListing
     }
 
     /**
-     * The product a product-page URL names — the storefront's rule (`findProductInCatalog`): digits
-     * are an id; anything else is the slug of the English title, and the FIRST product in catalogue
-     * order with that slug wins (twins share a URL). Null when nothing visible matches.
+     * The product a product-page URL names: digits are an id; anything else is first the slug STORED for
+     * this storefront (2026-12-06 - what every link now carries, and what v2 answers), then the slug of the
+     * English title (an old link, an ad built from the title; the FIRST product in catalogue order with it
+     * wins, twins share one - the storefront's old `findProductInCatalog` rule). The page redirects a title
+     * or id address to the stored slug. Null when nothing visible matches.
      */
     public function idForParam(string $param): ?int
     {
@@ -556,9 +558,23 @@ final class CompatListing
         if ($param === '') {
             return null;
         }
-        $isId = preg_match('/^\d+$/', $param) === 1;
-        foreach ($this->entries() as $e) {
-            if ($isId ? $e['id'] === (int) $param : $e['slug'] === $param) {
+        $entries = $this->entries();
+        if (preg_match('/^\d+$/', $param) === 1) {
+            foreach ($entries as $e) {
+                if ($e['id'] === (int) $param) {
+                    return $e['id'];
+                }
+            }
+
+            return null;
+        }
+        foreach ($entries as $e) {
+            if ($e['slug'] === $param) {
+                return $e['id'];
+            }
+        }
+        foreach ($entries as $e) {
+            if ($e['titleSlug'] === $param) {
                 return $e['id'];
             }
         }
@@ -730,6 +746,8 @@ final class CompatListing
                     }
                 }
             }
+            $titleSlug = LegacySlug::make((string) ($title['en'] ?? ''));
+            $storedSlug = is_string($row['storefront_slug'] ?? null) ? trim($row['storefront_slug']) : '';
             $selling = is_numeric($row['selling_price'] ?? null) ? (string) $row['selling_price'] : '0';
             $sale = is_numeric($row['sale_price_after_discount'] ?? null) ? (string) $row['sale_price_after_discount'] : null;
 
@@ -759,10 +777,15 @@ final class CompatListing
                     'rating' => isset($ratings[$id]) ? array_sum($ratings[$id]) / count($ratings[$id]) : null,
                     'search' => $search,
                     'words' => array_keys($words),
-                    // The product page's URL slug: the storefront's toSlug() of the ENGLISH title
-                    // (LegacySlug mirrors it exactly). Twins share one — the first in this order wins,
-                    // as `list.find()` did in the browser (C-1 stage 4).
-                    'slug' => LegacySlug::make((string) ($title['en'] ?? '')),
+                    // The product page's address: the slug STORED for this storefront (2026-12-06). Every link the
+                    // index feeds (Meta/Google feeds, the sitemaps, the public feed) is built from it. It used to be
+                    // the toSlug() of the English title, so a title edit moved the URL under live ads (the Tissot
+                    // 404s, 6 Dec); a row without a stored slug keeps the title's.
+                    'slug' => $storedSlug !== '' ? $storedSlug : $titleSlug,
+                    // The title's slug (LegacySlug = the storefront's toSlug()), ONLY to find a product from an
+                    // old link built from its title; the page then redirects to `slug`. Twins share one — the
+                    // first in this order wins, as `list.find()` did in the browser (C-1 stage 4).
+                    'titleSlug' => $titleSlug,
                     // For the suggestion rails (C-1 stage 4, developer's rule 2026-09-29): what KIND of
                     // product it is, whether it can be bought now, and how new it is (the tie-break).
                     'family' => $families[$id] ?? null,

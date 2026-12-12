@@ -15,6 +15,7 @@ use App\Storefront\StorefrontCache;
 use App\Storefront\StorefrontHasNoHost;
 use App\Storefront\StorefrontSettingsForm;
 use App\Storefront\StorefrontUrls;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Support\Table\TableQuery;
@@ -104,7 +105,7 @@ final class StorefrontController
                 'default_locale' => Row::str($row, 'default_locale'),
                 'currency' => Row::str($row, 'currency'),
                 'is_active' => Row::bool($row, 'is_active'),
-                'updated_at' => Row::nstr($row, 'updated_at'),
+                'updated_at' => CairoTime::show(Row::nstr($row, 'updated_at')),
             ];
         };
 

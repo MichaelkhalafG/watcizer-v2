@@ -51,7 +51,8 @@ final class Meta
                 'currency' => $sf->currency,
                 'settings' => is_array($public) ? $public : [],
             ],
-            'brands' => array_values(array_filter($this->lookups->list('brands'), fn (array $b) => ($b['is_active'] ?? true) === true)),
+            // not a brand switched off on this shop (12 Dec 2026, BrandsOff): its brand page and logo are gone here
+            'brands' => BrandsOff::filterRows(array_values(array_filter($this->lookups->list('brands'), fn (array $b) => ($b['is_active'] ?? true) === true)), $this->ctx->id()),
             'grades' => $this->lookups->list('grades'),
             'filters' => [
                 'colors' => $this->lookups->list('colors'),
@@ -90,6 +91,10 @@ final class Meta
             ->get();
         $out = [];
         foreach ($rows as $r) {
+            // a banner tied to a brand switched off on this shop (its product, a /brand/ or /product/ link) is not served
+            if (! BrandsOff::bannerShown($this->ctx->id(), Row::nint($r, 'product_id'), Row::nstr($r, 'link_url'))) {
+                continue;
+            }
             $node = $this->tree->node(Row::nint($r, 'storefront_category_id') ?? 0);
             $out[] = [
                 'id' => Row::int($r, 'id'),

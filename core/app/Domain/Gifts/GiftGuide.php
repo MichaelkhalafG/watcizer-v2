@@ -182,7 +182,7 @@ final class GiftGuide
             return ['ids' => [], 'cards' => []];
         }
         $live = [];
-        foreach (ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
+        foreach (ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
             ->whereIn('sp.product_id', $order)->pluck('sp.product_id') as $id) {
             $live[Coerce::int($id)] = true;
         }
@@ -190,7 +190,7 @@ final class GiftGuide
         $first = array_slice($ids, 0, max(0, $withCards));
         $built = [];
         if ($first !== []) {
-            foreach ($cards->build($cards->base()->whereIn('sp.product_id', $first)->select(ProductCards::columns())->get()->all()) as $card) {
+            foreach ($cards->build($cards->listed()->whereIn('sp.product_id', $first)->select(ProductCards::columns())->get()->all()) as $card) {
                 $built[Coerce::int($card['id'] ?? 0)] = $card;
             }
         }

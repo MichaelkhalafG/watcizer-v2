@@ -164,7 +164,7 @@ it('still loads the schedule, nightly, when compat.warm_storefronts is missing',
             $expressions[] = $event->expression;
         }
     }
-    expect(end($expressions))->toBe('25 3 * * *');
+    expect(end($expressions))->toBe('33 3 * * *');
 });
 
 it('leaves one log line per run: examined, deleted, bytes, protected and the grace', function () {
@@ -187,7 +187,7 @@ it('leaves one log line per run: examined, deleted, bytes, protected and the gra
         ->and($lines[1] ?? '')->toMatch('/cache:prune-expired force examined=2 deleted=1 bytes=\d+ protected=1 grace=3600s failed=0 ok=yes(\s|$)/');
 });
 
-it('runs nightly at 03:25 while only Watchizer is warmed, hourly once a second storefront is', function () {
+it('runs nightly at 03:33 while only Watchizer is warmed, hourly at :33 once a second storefront is (B3 moved it from :25)', function () {
     $find = function (): ?string {
         $expr = null;
         foreach (app(Schedule::class)->events() as $event) {
@@ -199,9 +199,9 @@ it('runs nightly at 03:25 while only Watchizer is warmed, hourly once a second s
         return $expr;
     };
     expect(config('compat.warm_storefronts'))->toBe([1])
-        ->and($find())->toBe('25 3 * * *');
+        ->and($find())->toBe('33 3 * * *');
 
     config()->set('compat.warm_storefronts', [1, 2]);
     require base_path('routes/console.php');
-    expect($find())->toBe('25 * * * *');
+    expect($find())->toBe('33 * * * *');
 });

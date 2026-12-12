@@ -46,3 +46,35 @@ it('sends the provider with the v2 product, the brand switch and the product ove
     DB::table('catalog_products')->where('id', $id)->update(['search_override' => 0]);       // kept from search engines
     expect($read())->toBe('store');
 });
+
+/*
+ * D2 (Michael, 6 Dec 2026): the product page's warranty badge shows only a length that is IN THE DATA - the product's own
+ * or its brand's default - never the shop-wide one-year fallback.
+ */
+it('says whether the warranty is recorded: the product, the brand default, never the shop fallback or zero', function () {
+    expect(Warranty::recorded(2, null, 'watch'))->toBeTrue()
+        ->and(Warranty::recorded(null, 3, 'watch'))->toBeTrue()
+        ->and(Warranty::recorded(null, null, 'watch'))->toBeFalse()        // the fallback of rule 3
+        ->and(Warranty::recorded(0, 3, 'watch'))->toBeFalse()             // "no warranty" in the data
+        ->and(Warranty::recorded(1, null, 'bag'))->toBeTrue()
+        ->and(Warranty::recorded(null, 3, 'bag'))->toBeFalse();
+});
+
+it('sends warranty_recorded with the v2 product', function () {
+    $id = CatalogFixture::product('watch', 2000.0);
+    CatalogFixture::onStorefront($id, true, 1);
+    $slug = T::str(DB::table('storefront_product')->where('product_id', $id)->where('storefront_id', 1)->value('slug'));
+    $brand = T::int(DB::table('catalog_products')->where('id', $id)->value('brand_id'));
+    $read = function () use ($slug): mixed {
+        app(StorefrontCache::class)->flush(1);
+
+        return getJson("/api/v2/watchizer/products/{$slug}")->assertOk()->json('product');
+    };
+    DB::table('catalog_products')->where('id', $id)->update(['warranty_years' => null]);
+    DB::table('catalog_brands')->where('id', $brand)->update(['default_warranty_years' => null]);
+    expect($read())->toMatchArray(['warranty_years' => 1, 'warranty_recorded' => false]);
+    DB::table('catalog_brands')->where('id', $brand)->update(['default_warranty_years' => 3]);
+    expect($read())->toMatchArray(['warranty_years' => 3, 'warranty_recorded' => true]);
+    DB::table('catalog_products')->where('id', $id)->update(['warranty_years' => 2]);
+    expect($read())->toMatchArray(['warranty_years' => 2, 'warranty_recorded' => true]);
+});

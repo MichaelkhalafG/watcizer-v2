@@ -119,7 +119,13 @@ export default function BlogForm({
             >
                 {errors.is_published ? (
                     <Alert tone="error" title={t("common.action_failed", "تعذّر تنفيذ العملية")}>
-                        {errors.is_published}
+                        <span dir="auto">{errors.is_published}</span>
+                    </Alert>
+                ) : null}
+                {/* D1: a scheduled article whose edited text fails the quality gate goes back to the drafts */}
+                {errors.publish_at ? (
+                    <Alert tone="error" title={t("blogs.schedule_failed", "تعذّرت الجدولة")}>
+                        <span dir="auto">{errors.publish_at}</span>
                     </Alert>
                 ) : null}
 

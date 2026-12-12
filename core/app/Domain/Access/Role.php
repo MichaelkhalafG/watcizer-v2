@@ -64,6 +64,7 @@ enum Role: string
         self::EDIT_CATEGORY_TREE,
         self::MANAGE_PLACEMENT,
         self::EDIT_PRODUCT_SLUG,
+        self::DELETE_PRODUCTS,
         self::MANAGE_LEGACY_CONTENT,
         self::MANAGE_MEDIA,
         self::VIEW_ORDERS,
@@ -143,6 +144,17 @@ enum Role: string
      * the difference between a URL map and a pile of guesses.
      */
     public const EDIT_PRODUCT_SLUG = 'edit-product-slug';
+
+    /**
+     * DELETE A PRODUCT, RESTORE IT FROM THE TRASH, DELETE IT FOR GOOD - admin only (Michael, 12 Dec 2026).
+     *
+     * A delete takes the product off BOTH shops at once (its page answers 410, it leaves the sitemaps and the feeds),
+     * so it is not data-entry's daily work: their role does not hold it, the buttons are not drawn for them and the
+     * routes answer 403. The soft delete is the old "archive" (order lines, the ledger and the id map keep pointing at
+     * the row); a permanent delete is offered in the Trash only, for a product nothing else points at
+     * ({@see \App\Domain\Catalog\ProductTrash::blockers()}).
+     */
+    public const DELETE_PRODUCTS = 'delete-products';
 
     public const MANAGE_LEGACY_CONTENT = 'manage-legacy-content'; // offers, banners, blogs (4C)
 

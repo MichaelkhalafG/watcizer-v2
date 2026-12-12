@@ -10,6 +10,7 @@ use App\Domain\Access\Role;
 use App\Domain\Activity\ActivityLog;
 use App\Models\Storefront\Storefront;
 use App\Models\User;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Transform\Row;
@@ -245,7 +246,7 @@ final class ProfileController
                     ? ManageText::t('common.all_storefronts', 'كل المتاجر')
                     : ($names[$storefrontId] ?? ('#'.$storefrontId)),
                 'abilities' => $role === null ? [] : $role->abilities(),
-                'granted_at' => Row::nstr($row, 'created_at'),
+                'granted_at' => CairoTime::show(Row::nstr($row, 'created_at')),
             ];
         }
 

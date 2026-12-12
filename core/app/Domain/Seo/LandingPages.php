@@ -119,7 +119,7 @@ final class LandingPages
         foreach (DB::table('catalog_brands')->whereNotNull('slug')->get(['id', 'slug']) as $b) {
             $brands[Row::int($b, 'id')] = Row::str($b, 'slug');
         }
-        $live = fn () => ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
+        $live = fn () => ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
             ->whereNotNull('p.brand_id')
             ->whereRaw('COALESCE('.SearchExposure::effectiveSql('p').", '') <> ?", [SearchExposure::HIDDEN]);
         $families = array_keys(self::FAMILIES);

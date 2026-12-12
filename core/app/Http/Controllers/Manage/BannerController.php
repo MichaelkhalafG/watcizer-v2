@@ -14,6 +14,7 @@ use App\Models\Storefront\Storefront;
 use App\Storefront\HomeHero;
 use App\Storefront\ImageUrl;
 use App\Storefront\StorefrontCache;
+use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
 use App\Support\Table\TableQuery;
@@ -125,8 +126,8 @@ final class BannerController
                 'image_url' => ImageUrl::srcFor($storefront->id, BannerImage::path($image)),
                 'sort_order' => Row::int($row, 'sort_order'),
                 'is_active' => Row::bool($row, 'is_active'),
-                'starts_at' => Row::nstr($row, 'starts_at'),
-                'ends_at' => Row::nstr($row, 'ends_at'),
+                'starts_at' => CairoTime::show(Row::nstr($row, 'starts_at')),
+                'ends_at' => CairoTime::show(Row::nstr($row, 'ends_at')),
                 'target' => self::targetOf($row),
                 'product_id' => Row::nint($row, 'product_id'),
                 'storefront_category_id' => Row::nint($row, 'storefront_category_id'),
@@ -390,8 +391,8 @@ final class BannerController
             'link_url' => Row::nstr($row, 'link_url'),
             'sort_order' => Row::int($row, 'sort_order'),
             'is_active' => Row::bool($row, 'is_active'),
-            'starts_at' => Row::nstr($row, 'starts_at'),
-            'ends_at' => Row::nstr($row, 'ends_at'),
+            'starts_at' => CairoTime::show(Row::nstr($row, 'starts_at')),
+            'ends_at' => CairoTime::show(Row::nstr($row, 'ends_at')),
         ];
     }
 
@@ -447,6 +448,14 @@ final class BannerController
             $was = $bannerId === null ? null : BannerWriter::device(Row::nstr(Row::cast(DB::table('storefront_banners')->where('id', $bannerId)->first(['device']) ?? new stdClass), 'device'));
             if ($was !== BannerWriter::DEVICES[0]) {
                 throw ValidationException::withMessages(['device' => ManageText::t('banners.device_one', 'اختر «الكمبيوتر فقط» أو «الهاتف فقط»: لكل جهاز مقاس، ويُقصّ كل بانر بمقاس خانته.')]);
+            }
+        }
+
+        // The team types the window on the Cairo clock (B4, 2026-12-06); it is stored on the app clock, and shown back
+        // in Cairo by the list and the form - a banner saved without a change keeps its window to the second.
+        foreach (['starts_at', 'ends_at'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $data[$field] = CairoTime::fromInput(Coerce::nstr($data[$field]));
             }
         }
 

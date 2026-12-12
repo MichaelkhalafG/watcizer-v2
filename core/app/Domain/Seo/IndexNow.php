@@ -4,7 +4,6 @@ namespace App\Domain\Seo;
 
 use App\Storefront\StorefrontUrls;
 use App\Support\Coerce;
-use App\Support\LegacySlug;
 use App\Transform\Row;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -64,12 +63,11 @@ final class IndexNow
     public function queueProduct(int $productId, string $reason = 'product saved'): void
     {
         try {
-            $compat = config()->integer('compat.storefront_id');
-            $title = DB::table('catalog_product_translations')->where('product_id', $productId)->where('locale', 'en')->value('title');
             foreach (DB::table('storefront_product')->where('product_id', $productId)->get(['storefront_id', 'slug']) as $row) {
                 $sf = Row::int($row, 'storefront_id');
-                // Watchizer's product page answers the English title's slug (compat); every other shop its own slug
-                $slug = $sf === $compat ? LegacySlug::make(is_string($title) ? $title : '') : rawurlencode(Row::str($row, 'slug'));
+                // every shop's page by its STORED slug (2026-12-06: Watchizer's links and canonical moved off the English
+                // title's slug, which a title edit changed)
+                $slug = rawurlencode(Row::str($row, 'slug'));
                 if ($slug !== '') {
                     $this->queue($sf, ['/product/'.$slug], $reason);
                 }

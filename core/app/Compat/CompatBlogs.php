@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Compat;
 
+use App\Storefront\BrandsOff;
 use App\Domain\Content\DataBlocks;
 use App\Storefront\ImageUrl;
 use App\Storefront\StorefrontUrls;
@@ -39,7 +40,7 @@ final class CompatBlogs
                 'cover' => $this->cover(Row::nstr($row, 'cover_path')),
                 'hero' => $this->hero(Row::nstr($row, 'cover_path'), $tr),
                 'published_at' => self::iso(Row::str($row, 'published_at')),
-                ...self::about($row),
+                ...self::about($row, $this->storefrontId),
                 'title' => ['en' => $tr['en']['title'], 'ar' => $tr['ar']['title']],
                 'excerpt' => ['en' => self::excerpt($tr['en']['body'], $markdown), 'ar' => self::excerpt($tr['ar']['body'], $markdown)],
             ];
@@ -68,7 +69,7 @@ final class CompatBlogs
             // the hero picture (2026-11-17): its renditions, size and alt text per language, and the product it shows
             'hero' => $this->hero(Row::nstr($row, 'cover_path'), $tr),
             'published_at' => self::iso(Row::str($row, 'published_at')),
-            ...self::about($row),
+            ...self::about($row, $this->storefrontId),
             // How to read `body` (M2d): 'text' (plain paragraphs, "## ", "- " — written before the
             // Markdown editor) or 'markdown'. The storefront renders each its own safe way.
             'format' => Row::nstr($row, 'body_format') === 'markdown' ? 'markdown' : 'text',
@@ -91,11 +92,11 @@ final class CompatBlogs
      *
      * @return array{slug_ar: ?string, modified_at: string, topic: ?string, brand: ?array{slug: string, name: array{en: string, ar: string}}, family: ?string, tags: list<string>}
      */
-    private static function about(\stdClass $row): array
+    private static function about(\stdClass $row, int $storefrontId): array
     {
         $brandId = Row::nint($row, 'brand_id');
         $brand = null;
-        if ($brandId !== null) {
+        if ($brandId !== null && ! BrandsOff::isOff($storefrontId, $brandId)) {
             $slug = DB::table('catalog_brands')->where('id', $brandId)->value('slug');
             $names = DB::table('catalog_brand_translations')->where('brand_id', $brandId)->pluck('name', 'locale')->all();
             $brand = is_string($slug) ? ['slug' => $slug, 'name' => ['en' => Coerce::str($names['en'] ?? ''), 'ar' => Coerce::str($names['ar'] ?? '')]] : null;
@@ -251,6 +252,9 @@ final class CompatBlogs
         if ($img !== null) {
             $pid = Row::int($img, 'product_id');
             $slug = DB::table('storefront_product')->where('storefront_id', $this->storefrontId)->where('product_id', $pid)->where('is_visible', 1)->value('slug');
+            if (BrandsOff::isOff($this->storefrontId, Coerce::nint(DB::table('catalog_products')->where('id', $pid)->value('brand_id')))) {
+                $slug = null;
+            }
             if (is_string($slug) && $slug !== '') {
                 $names = DB::table('catalog_product_translations')->where('product_id', $pid)->whereIn('locale', ['en', 'ar'])->pluck('title', 'locale')->all();
                 $product = ['slug' => $slug, 'title' => ['en' => Coerce::str($names['en'] ?? ''), 'ar' => Coerce::str($names['ar'] ?? '')]];

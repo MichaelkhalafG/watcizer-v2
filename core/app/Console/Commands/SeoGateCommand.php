@@ -14,8 +14,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * THE QUALITY GATE over page texts (SEO Phase 2, 2026-11-14): brand, category and landing texts, both languages of each
  * checked together, the verdict recorded per language (passed / held, with the reasons) — a landing page is indexable
- * only when both languages passed. `--dry-run` checks and prints without recording. Flushes the storefront once at the
- * end so the pages and the sitemaps follow.
+ * only when both languages passed. `--dry-run` checks and prints without recording.
+ *
+ * The storefront is flushed once at the end ONLY when a verdict CHANGED there (2026-12-06, B3): a page's indexing
+ * follows gate_status alone, and the hourly run used to flush every shop's whole cache every hour with nothing changed
+ * - a refill stampede at :25 (5 Dec). A text saved since the last run has lost its verdict (null), so it counts as
+ * changed. The reasons (gate_report) are read by the dashboard from the table, never from the shops' cache.
  */
 final class SeoGateCommand extends Command
 {
@@ -39,7 +43,7 @@ final class SeoGateCommand extends Command
         $dry = (bool) $this->option('dry-run');
         $passed = 0;
         $held = 0;
-        $touched = [];
+        $changed = [];
         foreach ($q->orderBy('storefront_id')->orderBy('subject_type')->orderBy('subject_key')->get() as $page) {
             $sf = Row::int($page, 'storefront_id');
             $type = Row::str($page, 'subject_type');
@@ -52,18 +56,19 @@ final class SeoGateCommand extends Command
                 $r['passed'] ? $passed++ : $held++;
                 if (! $dry && ($texts[$locale] ?? null) !== null) {
                     SeoTexts::recordGate($sf, $type, $key, $locale, $verdict, $r['reasons']);
+                    if (($texts[$locale]['gate'] ?? null) !== $verdict) {
+                        $changed[$sf] = true;
+                    }
                 }
                 $this->line(sprintf('storefront %d %s %s %s: %s%s', $sf, $type, $key, $locale, strtoupper($verdict),
                     $r['passed'] ? '' : ' — '.implode('; ', $r['reasons'])));
             }
-            $touched[$sf] = true;
         }
-        if (! $dry) {
-            foreach (array_keys($touched) as $sf) {
-                $cache->flush($sf);
-            }
+        foreach (array_keys($changed) as $sf) {
+            $cache->flush($sf);
         }
-        $this->line(sprintf('%d passed, %d held%s', $passed, $held, $dry ? ' (dry run: nothing recorded)' : ''));
+        $this->line(sprintf('%d passed, %d held%s', $passed, $held, $dry ? ' (dry run: nothing recorded)'
+            : '; '.($changed === [] ? 'no verdict changed, no shop flushed' : 'verdicts changed, flushed storefront '.implode(', ', array_keys($changed)))));
 
         return self::SUCCESS;
     }

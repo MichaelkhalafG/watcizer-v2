@@ -107,7 +107,7 @@ final class GiftsDefaultTilesCommand extends Command
     public static function photoFor(int $storefrontId, string $set): ?string
     {
         [$kind, $name] = explode(':', $set, 2) + [1 => ''];
-        $q = ProductCards::visibleOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
+        $q = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $storefrontId)
             ->where('p.in_stock', 1);
         if ($kind === 'gender') {
             $gender = DB::table('catalog_gender_translations')->where('locale', 'en')->where('name', $name)->value('gender_id');

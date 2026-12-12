@@ -42,7 +42,7 @@ final class Sitemaps
     /** The visible products a sitemap may list: not one kept from search engines (2026-11-14, SearchExposure). */
     private function indexable(): Builder
     {
-        return $this->cards->base()->whereRaw('COALESCE('.SearchExposure::effectiveSql('p').", '') <> ?", [SearchExposure::HIDDEN]);
+        return $this->cards->listed()->whereRaw('COALESCE('.SearchExposure::effectiveSql('p').", '') <> ?", [SearchExposure::HIDDEN]);
     }
 
     public function index(string $apiBase): string

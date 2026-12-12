@@ -79,7 +79,9 @@ final class CompatSitemap
             <image:caption>'.htmlspecialchars($enTitle.' - Watchizer Egypt').'</image:caption>
         </image:image>';
             }
-            $slug = LegacySlug::make($enTitle);
+            // the STORED slug (2026-12-06), never the title's: a title edit must not move a listed URL
+            $slug = rawurlencode(trim(Row::str($row, 'storefront_slug')));
+            $slug = $slug !== '' ? $slug : LegacySlug::make($enTitle);
             $slug = $slug !== '' ? $slug : (string) $id;
             $urls[] = self::url($domain.'/product/'.$slug, '0.8', 'weekly', LegacyJson::atom(Row::nstr($row, 'updated_at')), $imageXml);
         }

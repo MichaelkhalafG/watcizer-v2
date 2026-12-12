@@ -404,6 +404,8 @@ final class ReEngagement
         // for a hostless storefront; BulkMailer parks the row with the reason.
         $host = StorefrontUrls::frontend($storefrontId);
         $rows = DB::table('catalog_products')->whereIn('id', $ids)->get(['id', 'selling_price', 'sale_price'])->keyBy('id');
+        // each page's STORED address on this storefront (2026-12-06), never the title's: a title edit moves no link
+        $slugs = DB::table('storefront_product')->where('storefront_id', $storefrontId)->whereIn('product_id', $ids)->pluck('slug', 'product_id')->all();
         $titles = [];
         foreach (DB::table('catalog_product_translations')->whereIn('product_id', $ids)->get(['product_id', 'locale', 'title']) as $t) {
             $row = Row::cast($t);
@@ -422,7 +424,8 @@ final class ReEngagement
             }
             $p = Row::cast($p);
             $en = $titles[$id]['en'] ?? '';
-            $slug = LegacySlug::make((string) $en);
+            $stored = $slugs[$id] ?? null;
+            $slug = is_string($stored) && trim($stored) !== '' ? rawurlencode(trim($stored)) : LegacySlug::make((string) $en);
             // English only (developer, 2026-10-01): the English title wherever one exists, the Arabic
             // only for a product that has none; the link is the English product page.
             $out[] = [
