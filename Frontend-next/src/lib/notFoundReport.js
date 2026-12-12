@@ -1,8 +1,11 @@
 import { headers } from 'next/headers'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import serverHttp, { HAS_SERVER_KEY } from './serverFetch'
 import { STOREFRONT_CODE } from './env'
 import { askedKey, lastAsked } from './askedStash'
+import { getServerV2Redirect } from './serverV2'
+import { markGone } from './goneMark'
+import { localePath } from '../utils/localePath'
 
 // THE 404 MONITOR (SEO Phase 1, 2026-11-14). A TWIN. Every place that DECIDES a 404 calls reportedNotFound() instead of
 // notFound(): the product, article, offer and facet pages, and the catch-all routes for addresses no page answers.
@@ -56,15 +59,53 @@ export function reportNotFound(headerList) {
  * is rendered for the request and reads them as before.
  */
 export async function reportedNotFound(cached = null) {
+  let report = null
+  let address = ''
   try {
     if (cached) {
+      address = cached.lang === 'ar' ? localePath(cached.path, 'ar') : cached.path
       const asked = lastAsked(askedKey(cached.lang, cached.path))
-      if (asked) reportNotFound(new Headers({ 'x-wz-path': asked.path, referer: asked.referer || '', 'user-agent': asked.user_agent || '' }))
+      if (asked) report = new Headers({ 'x-wz-path': asked.path, referer: asked.referer || '', 'user-agent': asked.user_agent || '' })
     } else {
-      reportNotFound(await headers())
+      report = await headers()
+      address = report.get('x-wz-path') || ''
     }
   } catch {
-    // outside a request (a build): nothing to report
+    // outside a request (a build): nothing to report, nothing to ask
+  }
+  // THE REDIRECT MAP BEFORE ANY 404 (item 14 (a), Michael 11 Dec 2026): an address the map knows - an old WordPress page
+  // asked without its trailing slash, an old article at the root, a changed slug - gets its one permanent redirect
+  // instead of the 404, in the language it was asked in; an address core says nothing will ever answer is marked GONE
+  // (410, goneMark.js). Asked only here, on the way to a 404: an ordinary page view never pays for it. A failed ask
+  // keeps the 404, as before (the product page asked first and turns a failure into a 500 itself).
+  const moved = await askTheMap(address)
+  if (moved?.to) permanentRedirect(localePath(moved.to, isArabic(address) ? 'ar' : 'en'))
+  if (moved?.gone) markGone(address)
+  if (report) {
+    try {
+      reportNotFound(report)
+    } catch {
+      // a report never stands in the way of the 404
+    }
   }
   notFound()
+}
+
+const isArabic = (address) => address === '/ar' || address.startsWith('/ar/') || address.startsWith('/ar?')
+
+/** the map's answer for the address as asked (with or without /ar), or null - never throws */
+export async function askTheMap(address, ask = getServerV2Redirect) {
+  if (typeof address !== 'string' || !address.startsWith('/') || address.startsWith('//')) return null
+  let path = address.split(/[?#]/)[0]
+  path = path === '/ar' ? '/' : path.startsWith('/ar/') ? path.slice(3) : path
+  try {
+    path = decodeURIComponent(path)
+  } catch {
+    // a malformed %-escape: the raw path
+  }
+  try {
+    return await ask(path)
+  } catch {
+    return null
+  }
 }

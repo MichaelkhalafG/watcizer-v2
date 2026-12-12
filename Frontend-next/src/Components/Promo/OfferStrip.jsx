@@ -1,5 +1,5 @@
 'use client'
-import { clockText } from '../../lib/campaign'
+import { timerCell, timerView } from '../../lib/campaign'
 import { useOfferLeft } from '../../Hooks/queries/usePromo'
 
 // A product that is in a live Hot Deals or Flash Sale campaign, wherever it is drawn (the developer's review,
@@ -21,8 +21,8 @@ import { useOfferLeft } from '../../Hooks/queries/usePromo'
 // "Hot deal ends in --:--:--" to every crawler) — the width is the cells', so nothing moves when the digits arrive.
 
 const TEXT = {
-  en: { flash: 'Flash sale', hot: 'Hot deal', ends: 'ends in', left: (t) => `ends in ${t}` },
-  ar: { flash: 'تخفيض خاطف', hot: 'عرض ساخن', ends: 'ينتهي خلال', left: (t) => `ينتهي خلال ${t}` },
+  en: { flash: 'Flash sale', hot: 'Hot deal', ends: 'ends in' },
+  ar: { flash: 'تخفيض خاطف', hot: 'عرض ساخن', ends: 'ينتهي خلال' },
 }
 
 export const offerClass = (offer) => (offer ? ` pm-offer pm-offer--${offer.kind}` : '')
@@ -39,14 +39,17 @@ function Mark({ kind }) {
   )
 }
 
-function Time({ offer, label }) {
+// the time from campaign.js's ONE formatter (B5, 6 Dec): days and hours over 48 h, HH:MM:SS below, urgent under 1 h;
+// the spoken text changes once a minute, not every second
+function Time({ offer, lang }) {
   const left = useOfferLeft(offer)
-  const text = left == null ? null : clockText(left)
+  const view = left == null ? null : timerView(left, lang)
+  const cell = { d: 'pm-offer__digit', s: 'pm-offer__sep', u: 'pm-offer__unit' }
   return (
-    <span className="pm-offer__time" dir="ltr" role="timer" aria-label={text == null ? undefined : label(text)} suppressHydrationWarning>
-      {(text ?? '00:00:00').split('').map((ch, i) => (
-        <span key={i} className={ch === ':' ? 'pm-offer__sep' : 'pm-offer__digit'} aria-hidden="true" suppressHydrationWarning>
-          {text == null ? '' : ch}
+    <span className={`pm-offer__time${view?.urgent ? ' pm-urgent' : ''}`} dir="ltr" role="timer" aria-label={view?.spoken} suppressHydrationWarning>
+      {(view?.cells ?? '00:00:00').split('').map((ch, i) => (
+        <span key={i} className={cell[timerCell(ch)]} aria-hidden="true" suppressHydrationWarning>
+          {view == null ? '' : ch}
         </span>
       ))}
     </span>
@@ -62,7 +65,7 @@ export default function OfferStrip({ offer, lang = 'en' }) {
         <Mark kind={offer.kind} />
         {t[offer.kind]}
       </span>
-      <Time offer={offer} label={t.left} />
+      <Time offer={offer} lang={lang} />
     </span>
   )
 }
@@ -79,7 +82,7 @@ export function OfferNote({ offer, lang = 'en' }) {
       <span className="pm-offer__ends" aria-hidden="true">
         {t.ends}
       </span>
-      <Time offer={offer} label={t.left} />
+      <Time offer={offer} lang={lang} />
     </p>
   )
 }

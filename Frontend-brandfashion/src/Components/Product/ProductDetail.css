@@ -75,6 +75,9 @@
 .wz-pd-gallery {
   position: sticky;
   top: 92px;
+  /* a grid item may shrink to its column: a gallery of many photos (40 dots) widened the page past the phone
+     (12 Dec variant-page check: 1,280 px at 360) */
+  min-width: 0;
 }
 /* Two galleries share one column: the desktop in-place-zoom view and the mobile
    snap carousel. Both render (SSR-safe, no hydration flip); CSS shows exactly
@@ -1217,6 +1220,7 @@ body[style*='overflow:hidden'] .wz-pd-sticky {
   /* Dots sit statically below the carousel (not absolute over the old image). */
   .wz-pd-gallery-mobile .wz-pd-dots {
     display: flex;
+    flex-wrap: wrap; /* many photos: the dots take a second row, never the page width (12 Dec) */
     position: static;
     margin-top: 12px;
   }

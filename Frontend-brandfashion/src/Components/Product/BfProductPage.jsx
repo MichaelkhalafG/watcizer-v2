@@ -28,6 +28,7 @@ import { INSPECT_SHORT } from '@/src/content/inspection'
 import { pickupFrom, storeNames } from '@/src/lib/pickup'
 import { useSeason } from '@/src/Hooks/useSeason'
 import { GiftBadge, PerfectGift, GiftWrapNotice } from '@/src/Components/Season/SeasonProduct'
+import WarrantyBadge from '@/src/Components/Product/WarrantyBadge'
 import './BfProductPage.css'
 
 /*
@@ -348,6 +349,8 @@ export default function BfProductPage({ detail, related, pickup = null }) {
             </span>
           ))}
         </nav>
+        {/* the warranty recorded in the data (D2, 2026-12-11): under the breadcrumb, above the photos */}
+        <WarrantyBadge product={p} lang={lang} />
 
         <div className="bf-pdp__top">
           <div className="bf-gal">

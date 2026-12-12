@@ -1562,7 +1562,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 <button
                   onClick={() => changeQty(-1)}
                   disabled={quantity <= 1}
-                  aria-label="Decrease"
+                  aria-label={isRTL ? 'تقليل الكمية' : 'Decrease quantity'}
                 >
                   −
                 </button>
@@ -1570,7 +1570,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 <button
                   onClick={() => changeQty(1)}
                   disabled={quantity >= (maxStock || 1)}
-                  aria-label="Increase"
+                  aria-label={isRTL ? 'زيادة الكمية' : 'Increase quantity'}
                 >
                   +
                 </button>

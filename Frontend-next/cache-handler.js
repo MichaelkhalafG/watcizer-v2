@@ -18,6 +18,12 @@
 //   process (the cluster's two instances each ask for themselves), on a page lookup, ONE request at a time; a new answer
 //   drops every page. Core slow or down: the last answer stands and the five-minute bound still holds.
 // Nothing here is written to disk, and nothing leaves the process but the stamp request.
+// WHILE CORE FAILS (2026-12-06, Michael's 1(b)): a page past its five minutes, or one a new stamp superseded, is not thrown
+//   away: it is kept as a RESERVE for STALE_IF_ERROR_MS (30 minutes), inside the same byte and count caps. With core
+//   healthy the reserve is never served - the rules above hold exactly. While core FAILS (the stamp request or any core
+//   read failed in the last FAILING_WINDOW_MS) the reserve is handed to Next as a stale page: the visitor gets it at
+//   once and Next renders a fresh one behind; if that fails too, the stale copy keeps serving, up to 30 minutes old.
+//   Core back: the next lookup drops the reserve as before.
 // THE SEASON (2026-11-29): core's stamp answer also names the season that is on for the shop, and the season is part
 //   of the stamp. Each answer's season is recorded in this process (recordSeason) for the server render to read
 //   (src/lib/serverSeason.js), so a page rendered after a new stamp dropped the old one carries that stamp's season.
@@ -36,6 +42,11 @@ const debug = (...a) => {
   if (process.env.WZ_CACHE_DEBUG === '1') console.log('[wz-cache]', ...a)
 }
 const STAMP_EVERY_MS = 10 * 1000
+// stale-if-error (Michael, 6 Dec): how old a reserve page may be served while core fails; WZ_CACHE_STALE_S only SHORTENS it
+const STALE_IF_ERROR_MS = Math.min(1800, Number(process.env.WZ_CACHE_STALE_S) > 0 ? Number(process.env.WZ_CACHE_STALE_S) : 1800) * 1000
+// "core is failing": the stamp request or a core read (src/lib/coreRead.js writes CORE_FAILED_GLOBAL) failed this recently
+const FAILING_WINDOW_MS = 60 * 1000
+const CORE_FAILED_GLOBAL = '__wzCoreFailedAt'
 const STAMP_TIMEOUT_MS = 1500
 const MAX_ENTRIES = 2000
 // AND a byte cap (2026-12-03): a page is about 0.6 MB (its HTML and its RSC data), so 2000 of them came to ~1.2 GB a process,
@@ -100,6 +111,14 @@ const state = {
   stamp: null, // the last answer core gave
   askedAt: -Infinity, // when it was last asked (answered or not)
   inflight: null,
+  stampFailedAt: -Infinity, // when the stamp request last failed; an answer clears it
+}
+
+/** whether core is failing now: the stamp request, or any core read of this process, failed within FAILING_WINDOW_MS */
+function coreFailing() {
+  const now = state.now()
+  const read = globalThis[CORE_FAILED_GLOBAL]
+  return now - state.stampFailedAt < FAILING_WINDOW_MS || (typeof read === 'number' && now - read >= 0 && now - read < FAILING_WINDOW_MS)
 }
 
 async function defaultFetchStamp() {
@@ -133,9 +152,14 @@ async function currentStamp() {
     state.inflight = Promise.resolve()
       .then(() => state.fetchStamp())
       .then((s) => {
-        if (s !== null) state.stamp = s
+        if (s !== null) {
+          state.stamp = s
+          state.stampFailedAt = -Infinity
+        } else state.stampFailedAt = state.now()
       })
-      .catch(() => {})
+      .catch(() => {
+        state.stampFailedAt = state.now()
+      })
       .finally(() => {
         state.inflight = null
       })
@@ -144,7 +168,7 @@ async function currentStamp() {
   return state.stamp
 }
 
-const entries = new Map() // key -> { value, lastModified, maxAgeMs, stamp, tags, bytes }
+const entries = new Map() // key -> { value, lastModified, maxAgeMs, stamp, tags, bytes, superseded }
 
 /** what an entry holds, in bytes: its HTML (UTF-8), its RSC data and segments, a route's body; plus 1 KB for the rest */
 function sizeOf(data) {
@@ -169,7 +193,8 @@ function evict() {
   const now = state.now()
   let bytes = 0
   for (const [k, e] of entries) {
-    if (now - e.lastModified >= e.maxAgeMs) entries.delete(k)
+    // a page stays as a reserve until STALE_IF_ERROR_MS; a route leaves at its own age, as before
+    if (now - e.lastModified >= (e.stamp !== undefined ? Math.max(e.maxAgeMs, STALE_IF_ERROR_MS) : e.maxAgeMs)) entries.delete(k)
     else bytes += e.bytes
   }
   for (const [k, e] of entries) {
@@ -193,12 +218,22 @@ class CacheHandler {
     const page = hit.stamp !== undefined
     if (page) {
       const stamp = await currentStamp()
-      if (stamp !== null && stamp !== hit.stamp) {
+      if (stamp !== null && stamp !== hit.stamp && !hit.superseded) {
         // core changed something - or the page was stored before this process ever had core's answer, so it cannot be
         // told apart from a stale one (measured: a first stamp request that timed out behind a busy core): every page
-        // this process holds goes, at once
-        for (const [k, e] of entries) if (e.stamp !== undefined) entries.delete(k)
+        // this process holds is superseded, at once - never served again while core is healthy, kept as the reserve
+        for (const e of entries.values()) if (e.stamp !== undefined) e.superseded = true
         debug('purged', key, hit.stamp, '->', stamp)
+      }
+      const age = state.now() - hit.lastModified
+      if (hit.superseded || age >= hit.maxAgeMs) {
+        if (age < STALE_IF_ERROR_MS && coreFailing()) {
+          // stale-if-error: Next serves it at once and renders a fresh one behind (lastModified is old: it is stale)
+          debug('stale-if-error', key, Math.round(age / 1000))
+          return { value: hit.value, lastModified: Math.min(hit.lastModified, state.now() - MAX_AGE_MS) }
+        }
+        if (age >= STALE_IF_ERROR_MS) entries.delete(key)
+        debug(hit.superseded ? 'superseded' : 'expired', key)
         return null
       }
     }
@@ -238,4 +273,4 @@ class CacheHandler {
 
 module.exports = CacheHandler
 // for the tests (tests/cacheHandler.test.mjs)
-module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES, recordSeason, MAX_ENTRIES, MAX_BYTES, sizeOf, SEASON_UNKNOWN_GLOBAL, UNKNOWN_WINDOW_MS, UNKNOWN_MAX_AGE_MS }
+module.exports.__test = { state, entries, keepable, isPage, pathOf, MAX_AGE_MS, STAMP_EVERY_MS, PAGES, recordSeason, MAX_ENTRIES, MAX_BYTES, sizeOf, SEASON_UNKNOWN_GLOBAL, UNKNOWN_WINDOW_MS, UNKNOWN_MAX_AGE_MS, STALE_IF_ERROR_MS, FAILING_WINDOW_MS, CORE_FAILED_GLOBAL, coreFailing }

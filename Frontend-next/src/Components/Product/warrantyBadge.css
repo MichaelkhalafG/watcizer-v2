@@ -1,0 +1,29 @@
+/* THE WARRANTY BADGE (D2, 2026-12-11). A TWIN. The same shape as the season's gift marks (a slim label, icon + words),
+   in the shop's own ink so it reads with the season on and off. Its own line under the breadcrumb: a fixed height,
+   so the photos below it never move. */
+.pd-warranty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 24px;
+  margin-block-end: 10px;
+  padding-inline: 10px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: var(--pd-warranty-ink, #1f5f4a);
+  background: var(--pd-warranty-bg, #f1f7f4);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pd-warranty:hover,
+.pd-warranty:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pd-warranty svg {
+  flex: none;
+}

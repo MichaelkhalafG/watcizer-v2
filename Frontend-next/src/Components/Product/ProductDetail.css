@@ -75,6 +75,9 @@
 .wz-pd-gallery {
   position: sticky;
   top: 92px;
+  /* a grid item may shrink to its column: a gallery of many photos (40 dots) widened the page past the phone
+     (12 Dec variant-page check: 1,280 px at 360) */
+  min-width: 0;
 }
 /* Two galleries share one column: the desktop in-place-zoom view and the mobile
    snap carousel. Both render (SSR-safe, no hydration flip); CSS shows exactly
@@ -480,12 +483,13 @@
   gap: 8px;
 }
 
-/* the chip: the quantity stepper's geometry, one step smaller */
+/* the chip: the quantity stepper's geometry, one step smaller - but never under 44 px tall, the tap-target floor
+   (12 Dec variant-page check: 38 px, a photo chip 42 px) */
 .wz-pd-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 13px;
   border: 1px solid rgba(0, 0, 0, 0.14);
   border-radius: 6px;
@@ -592,7 +596,7 @@
     gap: 7px;
   }
   .wz-pd-chip {
-    min-height: 40px; /* a thumb target, not a mouse target */
+    min-height: 44px; /* a thumb target, not a mouse target (12 Dec: was 40 px) */
     padding: 0 11px;
   }
   .wz-pd-chip--text {
@@ -1410,6 +1414,7 @@ body[style*='overflow:hidden'] .wz-pd-sticky {
   /* Dots sit statically below the carousel (not absolute over the old image). */
   .wz-pd-gallery-mobile .wz-pd-dots {
     display: flex;
+    flex-wrap: wrap; /* many photos: the dots take a second row, never the page width (12 Dec) */
     position: static;
     margin-top: 12px;
   }

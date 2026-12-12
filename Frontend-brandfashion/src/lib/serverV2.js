@@ -86,6 +86,22 @@ export const getServerV2Product = cache(async (slug) => {
 })
 
 /**
+ * Core's redirect map for a product address no product answers (2026-12-06, the Tissot ads): an old slug (a slug
+ * change) or a URL built from a title (core's TitleRedirects) -> the stored slug. `{ to, status }`, or null when core
+ * has no row (its JSON 404). A failure THROWS - the page answers 500, never a 404 a lookup failure would be. Only a
+ * path on this site is followed (an old picture's row may name the API host; never for /product/).
+ */
+export const getServerV2Redirect = cache(async (path) => {
+  const data = await coreRead(`v2:redirect:${path}`, async () => (await serverHttp.get(`v2/${STOREFRONT_CODE}/redirect`, { params: { path } })).data, HOLD.product)
+  if (data === MISS) return null
+  const to = data?.data?.to
+  // "gone" (item 14 (b), 2026-12-11): no row, and nothing in the catalogue knows this old product address - core's
+  // OldProductCodes. The page answers it 410 (goneMark.js).
+  if (to === null && Number(data?.data?.status) === 410) return { gone: true }
+  return typeof to === 'string' && to.startsWith('/') && !to.startsWith('//') && to !== path ? { to, status: data.data.status } : null
+})
+
+/**
  * The same product for the HOME's campaign banner (its live price, stock and facts): the home's window, not a product
  * page's, so the home's first byte does not wait for core on this read either (coreRead.js, HELD READS).
  */

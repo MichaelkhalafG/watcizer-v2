@@ -1,4 +1,4 @@
-import { FacetPage, facetMetadataFor, pageOf } from '@/src/lib/facetListing'
+import { FacetPage, facetMetadataFor, pageOf, redirectInsteadOf404 } from '@/src/lib/facetListing'
 import { landingFacet } from '@/src/lib/landing'
 import { reportedNotFound } from '@/src/lib/notFoundReport'
 
@@ -11,13 +11,20 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata({ params, searchParams }) {
   const { brand, a, b } = await params
   const facet = landingFacet(brand, [a, b])
-  if (!facet) return {}
+  // not a landing shape (/brand/<b>/null, /brand/<b>/anything): the brand's page when it is one (item 14 (c))
+  if (!facet) {
+    await redirectInsteadOf404(`/brand/${brand}/${a}/${b}`)
+    return {}
+  }
   return facetMetadataFor({ facet, pathname: `/brand/${brand}/${a}/${b}`, page: pageOf(await searchParams) })
 }
 
 export default async function LandingPage({ params, searchParams }) {
   const { brand, a, b } = await params
   const facet = landingFacet(brand, [a, b])
-  if (!facet) await reportedNotFound()
+  if (!facet) {
+    await redirectInsteadOf404(`/brand/${brand}/${a}/${b}`)
+    await reportedNotFound()
+  }
   return <FacetPage facet={facet} pathname={`/brand/${brand}/${a}/${b}`} page={pageOf(await searchParams)} />
 }

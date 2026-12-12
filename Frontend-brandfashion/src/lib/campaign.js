@@ -54,12 +54,43 @@ export function countdownParts(ms) {
 
 export const two = (n) => String(n).padStart(2, '0')
 
-/** `02:14:58`, or `3d 02:14:58` when more than a day is left. */
-export function countdownText(ms) {
-  const { d, h, m, s } = countdownParts(ms)
-  const clock = `${two(h)}:${two(m)}:${two(s)}`
-  return d > 0 ? `${d}d ${clock}` : clock
+// THE ONE TIMER FORMATTER (B5, Michael 6 Dec 2026). Every countdown of the shop - the campaign boxes, the header and
+// menu clock, a card's offer strip, a product page's note - draws what this returns, nothing else:
+//   - more than 48 hours left: days and hours (`3d 05h`, boxes "3 days | 05 hrs") - no seconds racing for days;
+//   - 48 hours or less: HH:MM:SS, the days carried into the hours (`47:59:59`);
+//   - under one hour: the same clock, `urgent` (the shop's urgent colour);
+//   - ended: `00:00:00` and "Ended" (the parent removes the surface at that moment).
+// `cells` is drawn one character to a fixed-width cell, so the width never moves within a mode. `spoken` is what a
+// screen reader hears: minutes at most, so it changes once a minute, never every second.
+export const DAYS_OVER_MS = 48 * 3600e3
+export const URGENT_UNDER_MS = 3600e3
+const TIMER_WORDS = {
+  en: { d: 'd', h: 'h', days: 'days', hrs: 'hrs', min: 'min', sec: 'sec', ends: (t) => `Ends in ${t}`, ended: 'Ended',
+    long: (d, h) => `${d} days and ${h} hours`, mid: (h, m) => `${h} hours and ${m} minutes`, short: (m) => `${Math.max(1, m)} minutes` },
+  ar: { d: 'ي', h: 'س', days: 'يوم', hrs: 'ساعة', min: 'دقيقة', sec: 'ثانية', ends: (t) => `ينتهي خلال ${t}`, ended: 'انتهى',
+    long: (d, h) => `${d} يوم و${h} ساعة`, mid: (h, m) => `${h} ساعة و${m} دقيقة`, short: (m) => `${Math.max(1, m)} دقيقة` },
 }
+
+export function timerView(ms, lang = 'en') {
+  const w = TIMER_WORDS[lang === 'ar' ? 'ar' : 'en']
+  const left = Math.max(0, Number(ms) || 0)
+  const { d, h, m, s, total } = countdownParts(left)
+  if (total <= 0) return { mode: 'ended', cells: '00:00:00', boxes: [], urgent: false, spoken: w.ended }
+  if (left > DAYS_OVER_MS) {
+    return { mode: 'days', cells: `${d}${w.d} ${two(h)}${w.h}`, boxes: [[String(d), w.days], [two(h), w.hrs]], urgent: false, spoken: w.ends(w.long(d, h)) }
+  }
+  const hours = d * 24 + h
+  return {
+    mode: 'clock',
+    cells: `${two(hours)}:${two(m)}:${two(s)}`,
+    boxes: [[two(hours), w.hrs], [two(m), w.min], [two(s), w.sec]],
+    urgent: left < URGENT_UNDER_MS,
+    spoken: w.ends(hours > 0 ? w.mid(hours, m) : w.short(m)),
+  }
+}
+
+/** the class of one character of `cells`: a digit, a separator, or a unit letter */
+export const timerCell = (ch) => (/[0-9]/.test(ch) ? 'd' : ch === ':' || ch === ' ' ? 's' : 'u')
 
 /**
  * The progress bar of one card, or null when there is nothing REAL to draw.
@@ -107,15 +138,6 @@ export function dealLineOf(bar, inStock = true) {
   const low = bar.left <= LOW_STOCK ? bar.left : null
   if (!(bar.sold > 0)) return { kind: 'new', left: bar.left, low }
   return { kind: 'bar', sold: bar.sold, left: bar.left, pct: bar.pct, low }
-}
-
-/**
- * The countdown as a clock of CONSTANT LENGTH — `HH:MM:SS`, the days carried into the hours (`34:05:09`) — so a
- * control that shows it is the same width every second (the header switch changed width as the digits did).
- */
-export function clockText(ms) {
-  const { d, h, m, s } = countdownParts(ms)
-  return `${two(d * 24 + h)}:${two(m)}:${two(s)}`
 }
 
 /** What the shopper saves on a card, or 0 when it has no valid sale. */

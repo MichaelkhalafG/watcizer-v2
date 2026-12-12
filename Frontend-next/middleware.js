@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { askedKey, rememberAsked } from './src/lib/askedStash'
+import { oldTabAnswer, unreadableRouterState } from './src/lib/oldTabGuard'
 
 // Arabic URLs (S-AR stage 1, 2026-10-01). English keeps the bare URLs; Arabic lives under /ar/.
 //
@@ -62,6 +63,10 @@ export function middleware(request) {
     url.port = ''
     return NextResponse.redirect(url, 301)
   }
+  // THE OLD-TAB GUARD (Michael's 5, 2026-12-06): an RSC request whose router state this build cannot read (a tab opened
+  // before a Next upgrade) gets a plain 200 its client turns into a full page load - never a 500 (src/lib/oldTabGuard.js)
+  if (unreadableRouterState(request.headers)) return oldTabAnswer()
+
   const headers = new Headers(request.headers)
   // THE 404 MONITOR (SEO Phase 1, 2026-11-14): the address as it was asked for (with its /ar), for app/[lang]/not-found.jsx to
   // report to core. Always overwritten here, like the language headers, so a client cannot send its own.

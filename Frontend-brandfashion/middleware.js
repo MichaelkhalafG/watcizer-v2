@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { PUBLIC_API_KEY, STOREFRONT_CODE } from './src/lib/env'
 import { askedKey, rememberAsked } from './src/lib/askedStash'
+import { oldTabAnswer, unreadableRouterState } from './src/lib/oldTabGuard'
 import { fixedRedirect } from './src/lib/fixedRedirects'
 
 // Arabic URLs (S-AR stage 1, 2026-10-01). English keeps the bare URLs; Arabic lives under /ar/.
@@ -51,6 +52,11 @@ const WP_GONE = /^\/(wp-admin|wp-includes|wp-json|wp-login\.php|xmlrpc\.php|wp-c
 // is the product: the map is asked for /product/<slug>.
 const WOO_PARAM = /^(add-to-wishlist|remove_from_wishlist|wishlist_id|wishlist-action|add-to-cart|added-to-cart|remove_item|removed_item|undo_item|_wpnonce|wc-ajax|wc-api|variation_id|product_id|orderby|paged|min_price|max_price|rating_filter|post_type|yith_wcwl_[a-z_]*|attribute_[a-z0-9_-]*|filter_[a-z0-9_-]*|query_type_[a-z0-9_-]*)$/i
 const PRODUCT_FEED = /^(\/product\/[^/]+)\/feed\/?$/
+// AN OLD CATEGORY OR BRAND PAGE'S FEED OR NEXT PAGE (item 14 (c), Michael 11 Dec 2026; 159 such 404s on the 4 Dec copy):
+// /product-category/women/feed, /brand-category/hugo-boss/page/2. WordPress's RSS of the page and its page N: the page
+// itself - the map is asked for the base, ONE 301 to its new page; a base the map has no row for goes to the whole
+// catalogue as the bare base does, but only on core's own "no row" (a slow core is not knowing: the 404 as before).
+const LEGACY_SUFFIX = /\/(?:feed|page\/\d{1,4})\/?$/
 // STRAY QUOTES (2026-11-24, Search Console: /product/tommy-hilfiger-mens-dark-green-dial-rubber-belt-1792121/"" was asked
 // 33 times). No page of this shop and no text in core writes such a link (searched: our code and every text column of the
 // catalogue); it is an outside page or an old crawl of the WordPress shop's markup. Whatever follows the last real path
@@ -206,6 +212,14 @@ export async function middleware(request) {
     if (to) return moved(target(request, to, lang === 'ar'))
     return moved(onThisHost(request, clean, request.nextUrl.search))
   }
+  const paged = LEGACY_BASES.test(pathname) ? LEGACY_SUFFIX.exec(pathname) : null
+  if (paged) {
+    const base = pathname.slice(0, paged.index)
+    const seen = {}
+    const to = LEGACY_BASE_INDEX.test(base) ? null : await lookup(base, seen)
+    if (to) return moved(target(request, to, lang === 'ar'))
+    if (LEGACY_BASE_INDEX.test(base) || seen.status === 404) return moved(onThisHost(request, lang === 'ar' ? '/ar/listing' : '/listing', ''))
+  }
   const slash = pathname.length > 1 && pathname.endsWith('/')
   if (slash || lang || LEGACY_BASES.test(pathname) || LEGACY_POST_CATEGORY.test(pathname) || pathname.startsWith('/wp-content/uploads/')) {
     const seen = {}
@@ -224,6 +238,10 @@ export async function middleware(request) {
       return moved(onThisHost(request, path, query ? `?${query}` : ''))
     }
   }
+
+  // THE OLD-TAB GUARD (Michael's 5, 2026-12-06): an RSC request whose router state this build cannot read (a tab opened
+  // before a Next upgrade) gets a plain 200 its client turns into a full page load - never a 500 (src/lib/oldTabGuard.js)
+  if (unreadableRouterState(request.headers)) return oldTabAnswer()
 
   const headers = new Headers(request.headers)
   // THE 404 MONITOR (SEO Phase 1, 2026-11-14): the address as it was asked for (with its /ar), for app/[lang]/not-found.jsx to

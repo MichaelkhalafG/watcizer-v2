@@ -25,6 +25,7 @@ import { dealerBrands, dealerSentence } from './dealers'
 import { SHOP_NAME } from './siteAddress'
 import { landingName, landingSegments } from './landing'
 import { safeJsonLd } from './safeJsonLd'
+import { swapPath, landingParentPath } from './facetFallback'
 
 // Shared server logic for the facet alias routes (/brand/[brand],
 // /category/[category], /subtypes/[subtype], /grade/[grade], /[suptype]/[brand]).
@@ -82,6 +83,32 @@ function landingHeading(tables, filters) {
   return { en: landingName(nameOf('en'), filters, 'en'), ar: landingName(nameOf('ar') || nameOf('en'), filters, 'ar') }
 }
 
+// THE PAGE AN ADDRESS THAT WOULD 404 MEANS (item 14 (c) and (d), Michael 11 Dec 2026; facetFallback.js): the other
+// facet route (/subtypes <-> /category, exact slug only) or a landing address's brand page - ONE permanent redirect, and
+// only when that page holds products (the page the shop really serves). Page 1 only. Runs only on the way to a 404;
+// a failure to ask keeps the 404.
+export async function redirectInsteadOf404(pathname, page = 1) {
+  if (page > 1) return
+  let to = null
+  try {
+    const tables = (await getServerTables()) || {}
+    to = swapPath(pathname, tables) || landingParentPath(pathname, tables)
+  } catch {
+    return
+  }
+  if (!to) return
+  const [, kind, seg] = to.split('/')
+  const facet = kind === 'brand' ? { brand: seg } : kind === 'category' ? { category: seg } : { subType: seg }
+  let served = false
+  try {
+    const target = await facetContext(facet, 1)
+    served = target.ok && (target.listing?.v2?.data || []).length > 0
+  } catch {
+    served = false
+  }
+  if (served) permanentRedirect(localePath(to, (await requestLang()).urlLang))
+}
+
 // A page number past the listing's last page is a 404, not an empty page (a soft 404) — only when core answered.
 function pastTheEnd(listing, page) {
   return page > 1 && !!listing && (listing?.v2?.data || []).length === 0
@@ -90,7 +117,10 @@ function pastTheEnd(listing, page) {
 // generateMetadata for a facet route (returns {} → the not-found response wins).
 export async function facetMetadataFor({ facet, pathname, page = 1 }) {
   const { tables, filters, ok, listing } = await facetContext(facet, page)
-  if (!ok || pastTheEnd(listing, page)) return {}
+  if (!ok || pastTheEnd(listing, page)) {
+    await redirectInsteadOf404(pathname, page)
+    return {}
+  }
   const { urlLang } = await requestLang()
   redirectToCleanPath(pathname, tables, filters, urlLang)
   return listingMetadata({ tables, ...listingSummary(listing, tables), filters, pathname, page, lang: urlLang })
@@ -103,7 +133,10 @@ export async function facetMetadataFor({ facet, pathname, page = 1 }) {
 // and the facet counts from core's `catalog/listing`, like /listing.
 export async function FacetPage({ facet, pathname, page = 1 }) {
   const { tables, filters, ok, seedParams, qs, listing } = await facetContext(facet, page)
-  if (!ok || pastTheEnd(listing, page)) await reportedNotFound()
+  if (!ok || pastTheEnd(listing, page)) {
+    await redirectInsteadOf404(pathname, page)
+    await reportedNotFound()
+  }
 
   const { urlLang } = await requestLang()
   redirectToCleanPath(pathname, tables, filters, urlLang)

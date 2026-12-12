@@ -48,7 +48,8 @@ describe('the 404 report', () => {
       expect(src, p).toMatch(p.includes('product/[slug]') ? /await reportedNotFound\(\{ lang: urlLang, path: `\/product\/\$\{\w+\}` \}\)/ : /await reportedNotFound\(\)/)
       // one 404 is unreported on purpose (2026-12-03): /product/null and its kind, a link built from a product without a
       // slug - known, answered before anything is read, and it would only fill the report (tests/productPath.test.mjs)
-      const known = src.replaceAll('if (noSlug(slug)) notFound()', '')
+      // (item 14 (b), 2026-12-11: it is now marked gone - 410 - first)
+      const known = src.replace(/if \(noSlug\(slug\)\) \{\s+markGone\(`\/product\/\$\{slug\}`\)\s+notFound\(\)/g, '')
       expect(known.replace(/\/\/.*$/gm, ''), p).not.toMatch(/(^|[^.\w])notFound\(\)/m)   // no other unreported 404 left
     }
     // Next runs the root 404 component on EVERY page (measured on a production build), so it must not report

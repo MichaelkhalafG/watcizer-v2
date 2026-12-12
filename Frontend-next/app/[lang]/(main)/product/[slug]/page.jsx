@@ -1,8 +1,9 @@
 import { permanentRedirect, notFound } from 'next/navigation'
 import { noSlug } from '@/src/utils/productUrl'
+import { markGone } from '@/src/lib/goneMark'
 import { reportedNotFound } from '@/src/lib/notFoundReport'
 import { getServerProductCard, fetchProductByName, localizedProduct, getServerTables, getServerNav } from '@/src/lib/serverCatalog'
-import { getServerV2Pickup, getServerV2Product, getServerShippingFees } from '@/src/lib/serverV2'
+import { getServerV2Pickup, getServerV2Product, getServerV2Redirect, getServerShippingFees } from '@/src/lib/serverV2'
 import { fromV2Product } from '@/src/lib/v2Product'
 import { transformProductData } from '@/src/utils/transformProduct'
 import { requestLang, localePath } from '@/src/lib/requestLang'
@@ -124,6 +125,10 @@ async function notFoundOrBrand(param, urlLang) {
   } catch {
     // malformed %-escape → the raw param
   }
+  // core's redirect map FIRST (2026-12-06, the Tissot ads): an old slug, or a URL built from an old title, leads to
+  // the stored slug in one permanent redirect. A failure to ask throws (500): a lookup failure is never a 404.
+  const moved = await getServerV2Redirect(`/product/${decoded}`)
+  if (moved?.to) permanentRedirect(localePath(moved.to, urlLang))
   if (/[\s'’A-Z]|[^\x00-\x7F]/.test(decoded)) {
     const slug = toSlug(decoded)
     const [tables, nav] = await Promise.all([getServerTables(), getServerNav()])
@@ -144,7 +149,11 @@ export async function generateMetadata({ params }) {
   const { slug } = await params
   // '/product/null' (a link once built from a product with no slug, 2026-12-03): a plain 404 at once, with no read
   // of core and no report
-  if (noSlug(slug)) notFound()
+  // '/product/null' can never be a product: GONE (410, item 14 (b) - goneMark.js), still with no read of core
+  if (noSlug(slug)) {
+    markGone(`/product/${slug}`)
+    notFound()
+  }
   const resolved = await resolveProduct(slug)
   // notFound() HERE (in generateMetadata, before the page streams) is what sets a
   // real 404 status. The route has a loading.jsx boundary, so once the page body
@@ -167,7 +176,11 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductPage({ params }) {
   const { slug } = await params
-  if (noSlug(slug)) notFound()
+  // '/product/null' can never be a product: GONE (410, item 14 (b) - goneMark.js), still with no read of core
+  if (noSlug(slug)) {
+    markGone(`/product/${slug}`)
+    notFound()
+  }
   const resolved = await resolveProduct(slug)
   const { urlLang } = await requestLang()
   if (!resolved) await notFoundOrBrand(slug, urlLang)

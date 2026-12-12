@@ -9,7 +9,7 @@ import {
   lowStockText,
   clockOffset,
   countdownParts,
-  countdownText,
+  timerView,
   discountSteps,
   hotModeOn,
   isLive,
@@ -18,7 +18,6 @@ import {
   savedOn,
   slimCampaigns,
   withProgress,
-  clockText,
 } from '../src/lib/campaign.js'
 
 // The rules of the campaign surfaces (the twelve updates, Part 2, 2026-11-05). A TWIN.
@@ -45,7 +44,7 @@ describe('the countdown', () => {
   it('stops at zero and never goes negative or restarts', () => {
     expect(msLeft(end, at('2026-11-05T12:00:00+02:00'))).toBe(0)
     expect(msLeft(end, at('2026-11-06T12:00:01+02:00'))).toBe(0)
-    expect(countdownText(0)).toBe('00:00:00')
+    expect(timerView(0).cells).toBe('00:00:00')
   })
 
   it('is live until the end and not one millisecond after', () => {
@@ -58,8 +57,9 @@ describe('the countdown', () => {
 
   it('shows days only when there are any', () => {
     expect(countdownParts((2 * 3600 + 14 * 60 + 58) * 1000)).toMatchObject({ d: 0, h: 2, m: 14, s: 58 })
-    expect(countdownText((2 * 3600 + 14 * 60 + 58) * 1000)).toBe('02:14:58')
-    expect(countdownText((3 * 86400 + 3600) * 1000)).toBe('3d 01:00:00')
+    expect(timerView((2 * 3600 + 14 * 60 + 58) * 1000).cells).toBe('02:14:58')
+    // B5 (6 Dec): over 48 hours, days and hours
+    expect(timerView((3 * 86400 + 3600) * 1000).cells).toBe('3d 01h')
   })
 
   it('ignores a payload without a usable clock', () => {
@@ -97,10 +97,10 @@ describe('the progress bar', () => {
   })
 
   it('writes the header clock at one length whatever the time left', () => {
-    expect(clockText(9 * 3600e3 + 59 * 60e3 + 59e3)).toBe('09:59:59')
-    expect(clockText(10 * 3600e3)).toBe('10:00:00')
-    expect(clockText(34 * 3600e3 + 5 * 60e3 + 9e3)).toBe('34:05:09') // the days are carried into the hours
-    expect(clockText(0)).toBe('00:00:00')
+    expect(timerView(9 * 3600e3 + 59 * 60e3 + 59e3).cells).toBe('09:59:59')
+    expect(timerView(10 * 3600e3).cells).toBe('10:00:00')
+    expect(timerView(34 * 3600e3 + 5 * 60e3 + 9e3).cells).toBe('34:05:09') // the days are carried into the hours
+    expect(timerView(0).cells).toBe('00:00:00')
   })
 
   it('attaches the measurement to the page cards by product id, and leaves the others bare', () => {

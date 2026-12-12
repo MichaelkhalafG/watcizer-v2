@@ -41,6 +41,7 @@ import ReviewStarLine from '../Reviews/ReviewStarLine'
 import ReviewsPanel from '../Reviews/ReviewsPanel'
 import { useSeason } from '../../Hooks/useSeason'
 import { GiftBadge, PerfectGift, GiftWrapNotice } from '../Season/SeasonProduct'
+import WarrantyBadge from './WarrantyBadge'
 import './ProductDetail.css'
 
 // Lightweight star rating (no MUI). Read-only by default; pass onSelect to make
@@ -1258,6 +1259,8 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
         <div className="wz-pd-grid">
           {/* ── Gallery ── */}
           <div className="wz-pd-gallery">
+            {/* the warranty recorded in the data (D2, 2026-12-11): under the breadcrumb, above the photos */}
+            {!isOffer ? <WarrantyBadge product={v2Product} lang={isRTL ? 'ar' : 'en'} /> : null}
             {season && !isOffer ? <GiftBadge productId={product?.id} /> : null}
             {/* what a screen reader hears when the image changes — by key, thumbnail or swipe */}
             {images.length > 1 && (
@@ -1562,7 +1565,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 <button
                   onClick={() => changeQty(-1)}
                   disabled={quantity <= 1}
-                  aria-label="Decrease"
+                  aria-label={isRTL ? 'تقليل الكمية' : 'Decrease quantity'}
                 >
                   −
                 </button>
@@ -1570,7 +1573,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 <button
                   onClick={() => changeQty(1)}
                   disabled={quantity >= (maxStock || 1)}
-                  aria-label="Increase"
+                  aria-label={isRTL ? 'زيادة الكمية' : 'Increase quantity'}
                 >
                   +
                 </button>

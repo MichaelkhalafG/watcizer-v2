@@ -74,7 +74,7 @@ describe('coreRead with a hold', () => {
   })
 
   it('never serves a product core no longer has', async () => {
-    const gone = Object.assign(new Error('gone'), { response: { status: 404 } })
+    const gone = Object.assign(new Error('gone'), { response: { status: 404, headers: { 'content-type': 'application/json' } } })
     const load = vi.fn().mockResolvedValueOnce({ id: 1 }).mockRejectedValue(gone)
     await coreRead('k', load, hold)
     vi.advanceTimersByTime(30_000)
@@ -86,7 +86,7 @@ describe('coreRead with a hold', () => {
   })
 
   it('holds a "no such thing" for the young window, then asks again', async () => {
-    const gone = Object.assign(new Error('gone'), { response: { status: 404 } })
+    const gone = Object.assign(new Error('gone'), { response: { status: 404, headers: { 'content-type': 'application/json' } } })
     const load = vi.fn().mockRejectedValueOnce(gone).mockResolvedValueOnce({ id: 2 })
     expect(await coreRead('k', load, hold)).toBe(MISS)
     vi.advanceTimersByTime(9_000)

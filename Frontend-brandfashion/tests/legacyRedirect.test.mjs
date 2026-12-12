@@ -24,6 +24,8 @@ const MAP = {
   '/sale/': '/listing?sale=1',
   '/product/old-slug-copy/': '/product/old-slug',
   '/product/old-slug-copy': '/product/old-slug',
+  '/brand-category/hugo-boss': '/brand/hugo-boss',
+  '/product-category/women': '/listing?gender=Women',
   '/wp-content/uploads/2024/02/x.jpg': 'https://api.brandfashionegy.com/Uploads_Images/Product/1.webp',
 }
 
@@ -114,6 +116,37 @@ describe('the old shop URLs', () => {
     const r = await run('https://www.brandfashionegy.com/product-category/men')   // no slash: nothing else to do
     expect(r.headers.get('location')).toBeNull()
     expect(r.status).toBe(200)
+  })
+})
+
+// ITEM 14 (c) (Michael, 11 Dec 2026): an old category or brand page's RSS feed and its page N are the page itself
+describe("an old category's /feed and /page/N", () => {
+  it('asks the map for the base and sends it there in ONE 301, in Arabic for ?lang=ar', async () => {
+    stubCore()
+    const r = await run('https://www.brandfashionegy.com/brand-category/hugo-boss/page/2/')
+    expect(r.status).toBe(301)
+    expect(r.headers.get('location')).toBe('https://www.brandfashionegy.com/brand/hugo-boss')
+    expect(asked).toEqual(['/brand-category/hugo-boss'])
+    expect((await run('https://www.brandfashionegy.com/product-category/women/feed')).headers.get('location')).toBe('https://www.brandfashionegy.com/listing?gender=Women')
+    expect((await run('https://www.brandfashionegy.com/product-category/women/feed/?lang=ar')).headers.get('location')).toBe('https://www.brandfashionegy.com/ar/listing?gender=Women')
+  })
+
+  it("sends a base the map has no row for to the whole catalogue, and a bare base's feed too", async () => {
+    stubCore()
+    expect((await run('https://www.brandfashionegy.com/brand-category/generic/feed')).headers.get('location')).toBe('https://www.brandfashionegy.com/listing')
+    expect((await run('https://www.brandfashionegy.com/product-category/page/3')).headers.get('location')).toBe('https://www.brandfashionegy.com/listing')
+  })
+
+  it('never on a slow or failing core (the 404 as before), and never outside the old bases', async () => {
+    vi.stubGlobal('fetch', async () => new Response('busy', { status: 503 }))
+    const r = await run('https://www.brandfashionegy.com/brand-category/hugo-boss/feed')
+    expect(r.headers.get('location')).toBeNull()
+    expect(r.status).toBe(200)
+    stubCore()
+    for (const p of ['/brand/hugo-boss/page/2', '/blogs/page/2', '/category/watches/feed']) {
+      expect((await run(`https://www.brandfashionegy.com${p}`)).headers.get('location'), p).toBeNull()
+    }
+    expect(asked).toEqual([])
   })
 })
 

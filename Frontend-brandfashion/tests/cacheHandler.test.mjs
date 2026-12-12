@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const Handler = require('../cache-handler.js')
-const { state, entries, MAX_AGE_MS, STAMP_EVERY_MS, SEASON_UNKNOWN_GLOBAL, UNKNOWN_WINDOW_MS, UNKNOWN_MAX_AGE_MS } = Handler.__test
+const { state, entries, MAX_AGE_MS, STAMP_EVERY_MS, SEASON_UNKNOWN_GLOBAL, UNKNOWN_WINDOW_MS, UNKNOWN_MAX_AGE_MS, STALE_IF_ERROR_MS, FAILING_WINDOW_MS, CORE_FAILED_GLOBAL } =
+  Handler.__test
 
 const BUILD = '/route-cache/APP_PAGE/0123abcd'
 const key = (path) => `${BUILD}/$${path}`
@@ -30,11 +31,14 @@ beforeEach(() => {
   state.stamp = null
   state.askedAt = -Infinity
   state.inflight = null
+  state.stampFailedAt = -Infinity
   delete globalThis[SEASON_UNKNOWN_GLOBAL]
+  delete globalThis[CORE_FAILED_GLOBAL]
 })
 afterEach(() => {
   entries.clear()
   delete globalThis[SEASON_UNKNOWN_GLOBAL]
+  delete globalThis[CORE_FAILED_GLOBAL]
 })
 
 describe('what is kept', () => {
@@ -105,7 +109,7 @@ describe('what drops it', () => {
     expect(asked).toBe(2)
   })
 
-  it('asks core one request at a time, and keeps the last answer (and the five-minute bound) when core is down', async () => {
+  it('asks core one request at a time, keeps the last answer when core is down, and serves past five minutes only as stale-if-error', async () => {
     const h = new Handler({})
     await h.set(key('/en/product/a'), page(), ctx)
     clock += STAMP_EVERY_MS
@@ -125,7 +129,13 @@ describe('what drops it', () => {
     }
     clock += STAMP_EVERY_MS
     expect(await h.get(key('/en/product/a'))).not.toBeNull()
+    // Michael's 1(b), 6 Dec: past five minutes while core is DOWN the page is still served - as STALE, so Next renders a
+    // fresh one behind - until it is 30 minutes old (it used to go at five minutes here too)
     clock += MAX_AGE_MS
+    const stale = await h.get(key('/en/product/a'))
+    expect(stale).not.toBeNull()
+    expect(clock - stale.lastModified).toBeGreaterThanOrEqual(MAX_AGE_MS)
+    clock += STALE_IF_ERROR_MS
     expect(await h.get(key('/en/product/a'))).toBeNull()
   })
 
@@ -173,7 +183,8 @@ describe('how much it holds (2026-12-03)', () => {
   it('drops what is past its age on every store, not only when it is asked for again', async () => {
     const h = new Handler({})
     await h.set(key('/en/product/old'), page(), ctx)
-    clock += MAX_AGE_MS
+    // a page's age on the shelf is the stale-if-error reserve's (30 minutes, 6 Dec), inside the same caps
+    clock += STALE_IF_ERROR_MS
     await h.set(key('/en/product/new'), page(), ctx)
     expect([...entries.keys()]).toEqual([key('/en/product/new')])
   })
@@ -205,5 +216,56 @@ describe('how much it holds (2026-12-03)', () => {
     for (let i = 0; i < MAX_ENTRIES + 5; i++) await h.set(key(`/en/product/c${i}`), page(), ctx)
     expect(entries.size).toBe(MAX_ENTRIES)
     expect(entries.has(key('/en/product/c0'))).toBe(false)
+  })
+})
+
+describe('while core fails: stale-if-error (Michael, 6 Dec: up to 30 minutes)', () => {
+  it('never serves the reserve while core is healthy: past five minutes and after a stamp change, a miss as before', async () => {
+    const h = new Handler({})
+    await h.set(key('/en/product/a'), page(), ctx)
+    clock += MAX_AGE_MS
+    expect(await h.get(key('/en/product/a'))).toBeNull()
+    await h.set(key('/en/product/b'), page(), ctx)
+    stamp = 'stamp-2'
+    clock += STAMP_EVERY_MS
+    expect(await h.get(key('/en/product/b'))).toBeNull()
+    expect(STALE_IF_ERROR_MS).toBe(30 * 60 * 1000)
+  })
+
+  it('serves a superseded page as STALE while core reads fail, and drops it to a miss once core is healthy again', async () => {
+    const h = new Handler({})
+    await h.set(key('/en/product/a'), page({ html: 'OLD' }), ctx)
+    stamp = 'stamp-2' // a dashboard write moved the stamp ...
+    clock += STAMP_EVERY_MS
+    globalThis[CORE_FAILED_GLOBAL] = clock // ... and core's reads are failing now
+    const got = await h.get(key('/en/product/a'))
+    expect(got?.value?.html).toBe('OLD')
+    expect(clock - got.lastModified).toBeGreaterThanOrEqual(MAX_AGE_MS) // stale: Next renders a fresh one behind
+    clock += FAILING_WINDOW_MS // no failure for a minute: healthy
+    expect(await h.get(key('/en/product/a'))).toBeNull()
+  })
+
+  it('serves an expired page while the stamp request fails, up to 30 minutes old and not one second more', async () => {
+    const h = new Handler({})
+    await h.set(key('/ar'), page(), ctx)
+    const at = clock
+    state.fetchStamp = async () => null // core does not answer
+    clock = at + STALE_IF_ERROR_MS - 1
+    expect(await h.get(key('/ar'))).not.toBeNull()
+    clock = at + STALE_IF_ERROR_MS
+    expect(await h.get(key('/ar'))).toBeNull()
+    expect(entries.has(key('/ar'))).toBe(false)
+  })
+
+  it('keeps the reserve inside the caps until 30 minutes, then lets it go', async () => {
+    const h = new Handler({})
+    await h.set(key('/en/product/a'), page(), ctx)
+    clock += 10 * 60 * 1000
+    await h.set(key('/en/product/b'), page(), ctx)
+    expect(entries.has(key('/en/product/a'))).toBe(true) // ten minutes old: the reserve
+    clock += 20 * 60 * 1000
+    await h.set(key('/en/product/c'), page(), ctx)
+    expect(entries.has(key('/en/product/a'))).toBe(false) // thirty: gone
+    expect(entries.has(key('/en/product/b'))).toBe(true)
   })
 })

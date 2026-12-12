@@ -278,6 +278,21 @@ html:not([data-pm-fx]) .pm-nav .pm-switch__thumb {
   inline-size: 0.34em;
   text-align: center;
 }
+/* B5 (6 Dec): the unit letter of the days mode (`3d 05h`), and the last hour in the shop's urgent colour */
+.pm-clock__u,
+.pm-offer__unit {
+  display: inline-block;
+  inline-size: 0.72em;
+  text-align: center;
+  font-weight: 600;
+}
+.pm-clock.pm-urgent,
+.pm-offer__time.pm-urgent {
+  color: var(--pm-urgent, #d92d20);
+}
+.pm-count.pm-urgent .pm-count__box {
+  background: var(--pm-urgent, #d92d20);
+}
 /*
  * ── A PRODUCT IN A LIVE OFFER, ON ANY GRID AND ON ITS OWN PAGE (items 41 and 42, 2026-11-05) ─────────────
  *

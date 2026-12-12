@@ -1065,6 +1065,26 @@
 [data-season="xmas"] [dir='rtl'].wz-gp .wz-gp__art > .ssn-art--wreath {
   transform: translate(-50%, -50%) scaleX(-1);
 }
+/* ON A LAPTOP THE WATCH SITS IN THE MIDDLE OF THE WREATH (item 11, Michael 11 Dec 2026; laptop widths only, the others as
+   they were). The watch is drawn off the box's centre, toward the words: the canvas nudges it 0.3 units (the poster is a
+   still of it). Measured on the posters (banner-desktop-ltr/rtl, alpha box): its centre is 0.137 of the box's height
+   from the box's centre, left in English, right in Arabic, and level with it; at the season's 0.7 that is 0.096 of the
+   height, 10 % of the wreath (0.96 of the height wide). The wreath moves that 10 % with it. */
+@media (min-width: 1025px) and (max-width: 1680px) {
+  [data-season="xmas"] .wz-gp__art > .ssn-art--wreath {
+    transform: translate(-60%, -50%);
+  }
+  [data-season="xmas"] [dir='rtl'].wz-gp .wz-gp__art > .ssn-art--wreath {
+    transform: translate(-40%, -50%) scaleX(-1);
+  }
+  /* the warmth inside the wreath follows it (the same 10 % of its own width; .wz-gp outranks the base rule further down) */
+  [data-season="xmas"] .wz-gp .wz-gp__art::before {
+    translate: -60% -50%;
+  }
+  [data-season="xmas"] [dir='rtl'].wz-gp .wz-gp__art::before {
+    translate: -40% -50%;
+  }
+}
 /* THE WATCH IS ABOUT 30 % SMALLER WHILE THE SEASON IS ON (2026-12-05, Michael), so the wreath shows whole around it.
    The poster and the 3D canvas are scaled together about the box's centre, where the watch sits and the wreath is
    centred: the swap from one to the other stays invisible, the pointer still turns the model. The shop's own banner

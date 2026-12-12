@@ -11,7 +11,8 @@
 /* desktop (2026-10-22): the gallery column is capped at 600 px (thumbs + a frame of about 530) and the buy box at
    480, the pair centred in the 1,600 container — the frame used to take every pixel the buy box left (848 wide at
    1440, the photo 600 tall in it: "too big"). Below 1,160 px of inner width both columns give way, the buy box last. */
-.bf-pdp__top { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+/* minmax(0, 1fr): the column may be narrower than a gallery of many photos (12 Dec: 976 px at 360 with 40 dots) */
+.bf-pdp__top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (min-width: 1024px) { .bf-pdp__top { grid-template-columns: minmax(0, 600px) minmax(360px, 480px); justify-content: center; gap: 40px; } }
 .bf-pdp__buy { position: static; }
 @media (min-width: 1024px) { .bf-pdp__buy { position: sticky; top: 120px; } }
@@ -23,7 +24,7 @@
 /* gallery — the main image sits on the page's WHITE (2026-10-22, the owner's call: no family tint, no blend) at 100%
    of a 1:1 frame capped at 600 px (the column caps it near 530 on desktop); on desktop the 64px thumbs stand at the
    inline-start side and the frame fills the rest; phone keeps the swipe track with dots */
-.bf-gal { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.bf-gal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 @media (min-width: 1024px) { .bf-gal { grid-template-columns: 64px minmax(0, 1fr); align-items: start; } .bf-gal__main { grid-column: 2; grid-row: 1; } .bf-gal__thumbs { grid-column: 1; grid-row: 1; } }
 .bf-gal__main { position: relative; border-radius: 8px; overflow: hidden; background: var(--wz-page); max-height: 600px; }
 .bf-gal__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 1 / 1; max-height: 600px; }
@@ -38,7 +39,7 @@
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) { .bf-gal__main { cursor: zoom-in; } }
 @media (prefers-reduced-motion: reduce) { .bf-gal__slide img { transition: none; } }
 .bf-gal__badge { position: absolute; top: 12px; inset-inline-start: 12px; font-size: 10px; font-weight: 600; padding: 5px 8px; border-radius: var(--wz-r-pill); background: var(--wz-ink-3); color: #fff; box-shadow: 0 0 0 1px var(--wz-page); }
-.bf-gal__dots { display: flex; justify-content: center; gap: 0; padding-block: 2px; }
+.bf-gal__dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0; padding-block: 2px; }
 /* a 24 × 24 box around a 6 px dot: the dot is the indicator, the box the hit area (it was 6 × 6, 2026-10-18 night run) */
 .bf-gal__dot { width: 24px; height: 24px; border-radius: 50%; background: none; border: 0; padding: 0; position: relative; }
 .bf-gal__dot::after { content: ''; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--wz-edge); left: 9px; top: 9px; }

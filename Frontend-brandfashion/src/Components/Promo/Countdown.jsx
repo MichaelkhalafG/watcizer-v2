@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { clockText, countdownParts, msLeft, two } from '../../lib/campaign'
+import { msLeft, timerCell, timerView } from '../../lib/campaign'
 
 // The countdown of a live campaign (Part 2, 2026-11-05). A TWIN.
 //
@@ -21,10 +21,8 @@ import { clockText, countdownParts, msLeft, two } from '../../lib/campaign'
 //            of fixed width (promo.css), so the clock — and the control around it — is exactly as wide at 09:59:59
 //            as at 10:00:00 whatever the shop's typeface does with its digits: nothing moves when a second passes.
 
-const UNITS = {
-  en: { d: 'days', h: 'hrs', m: 'min', s: 'sec', label: (t) => `Ends in ${t}` },
-  ar: { d: 'يوم', h: 'ساعة', m: 'دقيقة', s: 'ثانية', label: (t) => `ينتهي خلال ${t}` },
-}
+// WHAT IS DRAWN is campaign.js's timerView (B5, 6 Dec): days and hours over 48 h, HH:MM:SS below, urgent under 1 h, a
+// screen-reader text that changes once a minute.
 
 export default function Countdown({ endsAt, offset = 0, now: serverNow = null, lang = 'en', variant = 'boxes', className = '' }) {
   // the answer's second when the page knows it (the same number on the server and in the hydration render), else this device's
@@ -36,32 +34,26 @@ export default function Countdown({ endsAt, offset = 0, now: serverNow = null, l
     return () => clearInterval(id)
   }, [])
 
-  const t = UNITS[lang === 'ar' ? 'ar' : 'en']
-  const left = msLeft(endsAt, now, offset)
-  const { d, h, m, s } = countdownParts(left)
-  // read out once, not every second: the visible digits are hidden from assistive tech
-  const spoken = t.label(d > 0 ? `${d} ${t.d} ${h} ${t.h}` : `${h} ${t.h} ${m} ${t.m}`)
+  const view = timerView(msLeft(endsAt, now, offset), lang)
+  const urgent = view.urgent ? ' pm-urgent' : ''
 
   if (variant === 'inline') {
     return (
-      <span className={`pm-clock ${className}`} role="timer" aria-label={spoken} dir="ltr">
-        {clockText(left)
-          .split('')
-          .map((ch, i) => (
-            <span key={i} className={ch === ':' ? 'pm-clock__s' : 'pm-clock__d'} aria-hidden="true">
-              {ch}
-            </span>
-          ))}
+      <span className={`pm-clock${urgent} ${className}`} role="timer" aria-label={view.spoken} dir="ltr">
+        {view.cells.split('').map((ch, i) => (
+          <span key={i} className={`pm-clock__${timerCell(ch)}`} aria-hidden="true">
+            {ch}
+          </span>
+        ))}
       </span>
     )
   }
 
-  const boxes = [d > 0 ? [d, t.d] : null, [h, t.h], [m, t.m], [s, t.s]].filter(Boolean)
   return (
-    <span className={`pm-count ${className}`} role="timer" aria-label={spoken} dir="ltr">
-      {boxes.map(([value, name]) => (
+    <span className={`pm-count${urgent} ${className}`} role="timer" aria-label={view.spoken} dir="ltr">
+      {view.boxes.map(([value, name]) => (
         <span className="pm-count__box" key={name} aria-hidden="true">
-          <span className="pm-count__num">{two(value)}</span>
+          <span className="pm-count__num">{value}</span>
           <span className="pm-count__unit">{name}</span>
         </span>
       ))}

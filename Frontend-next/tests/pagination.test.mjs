@@ -34,7 +34,8 @@ describe('pagination', () => {
     expect(client).toMatch(/href=\{pageHref\(p\)\}/)
     expect(client).toMatch(/rel="next"/)
     expect(client).toMatch(/setCurrentPage\(seed\.page \|\| 1\)/)
-    expect(read('src/lib/facetListing.jsx')).toMatch(/pastTheEnd\(listing, page\)\) await reportedNotFound\(\)/)
+    // a page past the end is still a 404 - after the redirect list is asked (item 14 (a), 11 Dec 2026)
+    expect(read('src/lib/facetListing.jsx')).toMatch(/pastTheEnd\(listing, page\)\) \{\s*await redirectInsteadOf404\(pathname, page\)\s*await reportedNotFound\(\)/)
     for (const r of ['brand/[brand]', 'category/[category]', 'subtypes/[subtype]', 'grade/[grade]']) {
       expect(read(`app/[lang]/(main)/${r}/page.jsx`), r).toMatch(/page=\{pageOf\(await searchParams\)\}/)
     }

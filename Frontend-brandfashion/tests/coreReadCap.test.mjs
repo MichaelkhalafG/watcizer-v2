@@ -33,7 +33,7 @@ describe('the last good copies', () => {
     const once = __coreReadKept().bytes
     await coreRead('a', () => Promise.resolve(big(1)))
     expect(__coreReadKept()).toMatchObject({ entries: 1, bytes: once })
-    await coreRead('a', () => Promise.reject({ response: { status: 404 } }))
+    await coreRead('a', () => Promise.reject({ response: { status: 404, headers: { 'content-type': 'application/json' } } }))
     expect(__coreReadKept()).toMatchObject({ entries: 0, bytes: 0 })
   })
 

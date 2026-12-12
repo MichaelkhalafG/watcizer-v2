@@ -1,7 +1,8 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { noSlug } from '@/src/utils/productUrl'
+import { markGone } from '@/src/lib/goneMark'
 import { reportedNotFound } from '@/src/lib/notFoundReport'
-import { getServerV2Pickup, getServerV2Product, getServerV2Related, getServerShippingFees } from '@/src/lib/serverV2'
+import { getServerV2Pickup, getServerV2Product, getServerV2Redirect, getServerV2Related, getServerShippingFees } from '@/src/lib/serverV2'
 import { offerShippingDetails, offerReturnPolicy, offerWarranty } from '@/src/lib/shopSchema'
 import { requestLang, localePath, SITE } from '@/src/lib/requestLang'
 import { txt } from '@/src/lib/cardData'
@@ -29,9 +30,26 @@ async function load(params) {
   const { slug } = await params
   // '/product/null' (a link once built from a product with no slug, 2026-12-03): a plain 404 at once, with no read
   // of core and no report
-  if (noSlug(slug)) notFound()
+  // '/product/null' can never be a product: GONE (410, item 14 (b) - goneMark.js), still with no read of core
+  if (noSlug(slug)) {
+    markGone(`/product/${slug}`)
+    notFound()
+  }
   const detail = await getServerV2Product(slug)   // null = core said no such product; a core failure throws (5xx, never a 404)
-  if (!detail) return { slug, detail: null, related: null }
+  if (!detail) {
+    // core's redirect map (2026-12-06, the Tissot ads): an old slug, or a URL built from a title (the Meta feed linked
+    // titles until this release), leads to the stored slug in one permanent redirect. A failure to ask throws (500):
+    // a lookup failure is never a 404.
+    let decoded = slug
+    try {
+      decoded = decodeURIComponent(slug)
+    } catch {
+      // malformed %-escape → the raw slug
+    }
+    const moved = await getServerV2Redirect(`/product/${decoded}`)
+    if (moved?.to) permanentRedirect(localePath(moved.to, (await requestLang()).urlLang))
+    return { slug, detail: null, related: null }
+  }
   const related = await getServerV2Related(slug)
   return { slug, detail, related }
 }

@@ -19,7 +19,7 @@ import { heldLookup, LOOKUP_HOLD, HOLD, MISS, CoreUnavailableError, __resetCoreR
 const MIN = 60_000
 const HOUR = 60 * MIN
 const names = (label) => ({ categoryTypes: [{ id: 1, name: label }] })
-const status = (code) => Object.assign(new Error(String(code)), { response: { status: code } })
+const status = (code) => Object.assign(new Error(String(code)), { response: { status: code, headers: { 'content-type': 'application/json' } } })
 /** a core whose next answer comes only when the test lets it go */
 const pending = () => {
   let release

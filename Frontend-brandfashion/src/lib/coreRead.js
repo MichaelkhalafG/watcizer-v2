@@ -19,20 +19,39 @@
 
 export const MISS = null
 
+// What a read was FOR, never what it named (2026-12-06, item 13): `v2:product:<slug>` -> `v2:product`,
+// `listing:<query>` -> `listing`, `byname:<title>` -> `byname`. Log lines carry this, never a slug, a query or an IP.
+export const keyType = (key) => {
+  const parts = String(key).split(':')
+  return parts[0] === 'v2' && parts.length > 1 ? `v2:${parts[1]}` : parts[0]
+}
+
+const failureCause = (err) => err?.response?.status ?? err?.code ?? 'error'
+
 export class CoreUnavailableError extends Error {
   constructor(key, cause) {
-    super(`core unavailable for ${key}: ${cause?.response?.status ?? cause?.code ?? cause?.message ?? 'unknown'}`)
+    // the TYPE only (2026-12-06): this message reaches the shop's stderr.log, and a slug or a query must not
+    super(`core unavailable for ${keyType(key)}: ${failureCause(cause)}`)
     this.name = 'CoreUnavailableError'
-    this.key = key
+    this.type = keyType(key)
     this.status = cause?.response?.status ?? null
   }
 }
 
 // 404: core looked and found nothing. 422: the request itself can never match (e.g. a 400-character
 // slug). Nothing else is a verdict — a 401/403 is a key or firewall problem, never "no such product".
+// And only CORE's verdict (2026-12-06, P1): core answers every /api/* error as JSON (bootstrap/app.php,
+// shouldRenderJsonWhen api/*). A 404 or 422 that is not JSON — the API host's .htaccess allow-list, the hosting
+// edge, a proxy page — is a FAILURE: retried, then the last good copy, then a 5xx; never a 404 page.
+const headerOf = (headers, name) => {
+  if (!headers) return ''
+  const v = typeof headers.get === 'function' ? headers.get(name) : headers[name] ?? headers[name.toLowerCase()] ?? headers['Content-Type']
+  return v == null ? '' : String(v)
+}
 export const isDefiniteMiss = (err) => {
   const status = err?.response?.status
-  return status === 404 || status === 422
+  if (status !== 404 && status !== 422) return false
+  return headerOf(err.response.headers, 'content-type').toLowerCase().includes('json')
 }
 
 const MAX_ENTRIES = 2000
@@ -150,6 +169,7 @@ export function coreRead(key, load, hold = null) {
 async function attempt(key, load) {
   const failed = recentFailure.get(key)
   if (failed && Date.now() - failed.at < FAILURE_HOLD_MS) return fallback(key, failed.err)
+  const started = Date.now()
   let lastErr
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -171,17 +191,22 @@ async function attempt(key, load) {
     }
   }
   recentFailure.set(key, { err: lastErr, at: Date.now() })
+  // core is failing NOW: the page cache serves its reserve while this is recent (cache-handler.js, stale-if-error)
+  globalThis.__wzCoreFailedAt = Date.now()
   if (recentFailure.size > MAX_ENTRIES) recentFailure.delete(recentFailure.keys().next().value)
+  // ONE line per failed read of core (2026-12-06, item 13; burst A of 5 Dec left nothing to read): the UTC time, the
+  // endpoint TYPE (never a slug, a query or an IP), core's status or the network code, how long both tries took, and
+  // what the page got instead. A read answered from the 5-second failure hold above asks nothing and logs nothing.
+  console.warn(
+    `[core-failure] ${new Date().toISOString()} type=${keyType(key)} status=${failureCause(lastErr)} ms=${Date.now() - started} served=${recall(key) !== undefined ? 'last-good' : 'none'}`,
+  )
   return fallback(key, lastErr)
 }
 
 // After a failure: the last good copy if this process has one, else CoreUnavailableError.
 function fallback(key, err) {
   const stale = recall(key)
-  if (stale !== undefined) {
-    console.warn(`[coreRead] serving the last good copy of ${key}: ${err?.response?.status ?? err?.code ?? err?.message}`)
-    return stale
-  }
+  if (stale !== undefined) return stale
   throw new CoreUnavailableError(key, err)
 }
 
