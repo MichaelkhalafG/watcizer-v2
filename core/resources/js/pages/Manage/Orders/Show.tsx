@@ -104,6 +104,9 @@ interface Item {
     /** The line's finish: one colour, or several for a two-tone finish. */
     color_band: StoredColour[] | null;
     color_dial: StoredColour[] | null;
+    /** A free item; `gift_for` names the watch the gift offer gave it with. */
+    is_gift: boolean;
+    gift_for: string | null;
 }
 
 interface Attempt {
@@ -1315,6 +1318,16 @@ export default function OrderShow({
                                                     </div>
                                                 </div>
                                             )}
+                                            {item.is_gift ? (
+                                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                                    <Badge variant="default">
+                                                        {t("orders.gift", "هدية")}
+                                                    </Badge>
+                                                    {item.gift_for !== null
+                                                        ? t("orders.gift_for", "مع الساعة: :name", { name: item.gift_for })
+                                                        : null}
+                                                </div>
+                                            ) : null}
                                         </TableCell>
                                         <TableCell>
                                             {/* The variant is what the warehouse picks. An order that predates

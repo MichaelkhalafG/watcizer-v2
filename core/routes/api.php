@@ -132,6 +132,8 @@ Route::prefix('v2/{storefront}')->middleware('storefront')->where(['storefront' 
     Route::delete('cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item');
     // cart add-ons (2026-11-29): tick or untick one (gift wrapping and whatever the team adds); once per order
     Route::put('cart/addons/{addon}', [CartController::class, 'addon'])->whereNumber('addon');
+    // the free perfume of the gift offer (29 Dec 2026): which one, or none
+    Route::put('cart/gift', [CartController::class, 'gift']);
     // the abandoned-cart e-mail (2026-11-24): a guest's checkout e-mail on its cart, and the e-mail button's signed cart
     // link; both throttled (`cart-reminder`), private, uncached (V2 CartReminderController)
     Route::post('checkout/contact', [CartReminderController::class, 'contact'])->middleware('throttle:cart-reminder');

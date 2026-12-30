@@ -240,13 +240,16 @@ it('accepts a brand by numeric id and a gender by English name — the adapter\'
 
 it('costs TWELVE queries once per filter hash and is a cache hit after, inside the listing\'s warm budget', function () {
     getJson(H::base('products?per_page=24'))->assertOk();   // per-version caches + this hash's count
-    $warmPlain = facetQueryCount(fn () => getJson(H::base('products?per_page=24'))->assertOk());
+    // page 2 of the same filters: what a page costs when it is not a kept answer yet (W2, 2026-12-28)
+    $warmPlain = facetQueryCount(fn () => getJson(H::base('products?per_page=24&page=2'))->assertOk());
     $coldFacets = facetQueryCount(fn () => getJson(H::base('products?per_page=24&facets=1'))->assertOk());
-    $warmFacets = facetQueryCount(fn () => getJson(H::base('products?per_page=24&facets=1'))->assertOk());
+    $warmFacets = facetQueryCount(fn () => getJson(H::base('products?per_page=24&page=2&facets=1'))->assertOk());
+    $repeat = facetQueryCount(fn () => getJson(H::base('products?per_page=24&facets=1'))->assertOk());
     fwrite(STDERR, "\nfacets budget — plain warm {$warmPlain}, facets cold {$coldFacets}, facets warm {$warmFacets}\n");
 
     expect($coldFacets - $warmPlain)->toBe(12, 'the facet block is twelve aggregate queries (category 2026-10-17; movement, shape and display type 2026-10-22; colour split into its two roles 2026-10-23), not one per value')
-        ->and($warmFacets)->toBe($warmPlain)->toBeLessThanOrEqual(6, 'a cached block adds nothing to the §5.3 listing budget');
+        ->and($warmFacets)->toBe($warmPlain)->toBeLessThanOrEqual(6, 'a cached block adds nothing to the §5.3 listing budget')
+        ->and($repeat)->toBe(0, 'the same page again is the kept answer (W2)');
 });
 
 it('pages a whole category under sort=available showing every product exactly once, in stock first, in a total order', function () {

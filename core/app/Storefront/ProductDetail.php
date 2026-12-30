@@ -58,15 +58,31 @@ final class ProductDetail
          * The storefront gains by it: the model line on a product page used to appear for 295
          * products and now appears for 6,858.
          */
-        $row = $this->cards->listed()->select(array_merge(ProductCards::columns(), ['p.sku', 'p.warranty_years', 'p.warranty_provider', 'p.specs']))
-            ->selectRaw(Warranty::BRAND_SUBSELECT)->where('sp.slug', $slug)->first();
-        if ($row === null) {
+        $find = fn (string $column, int|string $value): ?stdClass => ($row = $this->cards->listed()
+            ->select(array_merge(ProductCards::columns(), ['p.sku', 'p.warranty_years', 'p.warranty_provider', 'p.specs']))
+            ->selectRaw(Warranty::BRAND_SUBSELECT)->where($column, $value)->first()) === null ? null : Row::cast($row);
+        // W2 (29 Dec 2026): the row was read on EVERY request to learn the id, so a page with its answer cached still
+        // opened a database connection. The id is cached too now, and forgotten with the product.
+        $row = null;
+        $ttl = config()->integer('storefront.ttl.product');
+        $productId = $this->cache->productIdBySlug($this->ctx->id(), $slug, $ttl, function () use ($find, $slug, &$row): ?int {
+            $row = $find('sp.slug', $slug);
+
+            return $row === null ? null : Row::int($row, 'product_id');
+        });
+        if ($productId === null) {
             return null;
         }
-        $productId = Row::int($row, 'product_id');
 
-        /** @var array{product: array<string, mixed>, related: list<array<string, mixed>>, ids: list<int>} $dto */
-        $dto = $this->cache->remember($this->ctx->id(), 'product', (string) $productId, config()->integer('storefront.ttl.product'), fn () => $this->build($row));
+        /** @var array{product: array<string, mixed>, related: list<array<string, mixed>>, ids: list<int>}|null $dto */
+        $dto = $this->cache->remember($this->ctx->id(), 'product', (string) $productId, $ttl, function () use ($find, $productId, &$row): ?array {
+            $row ??= $find('sp.product_id', $productId);
+
+            return $row === null ? null : $this->build($row);
+        });
+        if ($dto === null) {
+            return null;
+        }
         foreach ($dto['ids'] as $id) {
             $this->ctx->tags->product($this->ctx->id(), $id);
         }

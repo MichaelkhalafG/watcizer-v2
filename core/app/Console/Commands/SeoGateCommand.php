@@ -65,7 +65,7 @@ final class SeoGateCommand extends Command
             }
         }
         foreach (array_keys($changed) as $sf) {
-            $cache->flush($sf);
+            $cache->flushExceptProducts($sf);                       // a page text is on no product page (W2, 29 Dec 2026)
         }
         $this->line(sprintf('%d passed, %d held%s', $passed, $held, $dry ? ' (dry run: nothing recorded)'
             : '; '.($changed === [] ? 'no verdict changed, no shop flushed' : 'verdicts changed, flushed storefront '.implode(', ', array_keys($changed)))));

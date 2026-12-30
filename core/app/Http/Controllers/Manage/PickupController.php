@@ -52,14 +52,15 @@ final class PickupController
                 'express_max' => $settings['express_days'][1],
                 'market_min' => $settings['market_days'][0],
                 'market_max' => $settings['market_days'][1],
-                'max_open_store_pay' => $settings['max_open_store_pay'],
+                'phone_active' => $settings['phone_active'], 'device_day' => $settings['device_day'], 'phone_item' => $settings['phone_item'],
+                'ip_day' => $settings['ip_day'], 'confirm_hours' => $settings['confirm_hours'],
             ],
             'sentences' => [
                 'express' => Pickup::readySentence(['min' => $settings['express_days'][0], 'max' => $settings['express_days'][1]]),
                 'market' => Pickup::readySentence(['min' => $settings['market_days'][0], 'max' => $settings['market_days'][1]]),
             ],
             'stores' => array_map(static fn (array $s): array => $s + ['open' => $open[(string) $s['id']] ?? 0], PickupStores::forStorefront($sf)),
-            'limits' => ['hold' => Pickup::MAX_HOLD_HOURS, 'extend' => Pickup::MAX_EXTEND_HOURS, 'days' => Pickup::MAX_DAYS, 'open' => Pickup::MAX_OPEN_LIMIT],
+            'limits' => ['hold' => Pickup::MAX_HOLD_HOURS, 'extend' => Pickup::MAX_EXTEND_HOURS, 'days' => Pickup::MAX_DAYS, 'guards' => array_map(static fn (array $g): int => $g[1], Pickup::GUARDS)],
         ]);
     }
 
@@ -81,7 +82,7 @@ final class PickupController
             'hold_hours' => ['nullable'], 'extend_hours' => ['nullable'],
             'express_min' => ['nullable'], 'express_max' => ['nullable'],
             'market_min' => ['nullable'], 'market_max' => ['nullable'],
-            'max_open_store_pay' => ['nullable'],
+            ...array_fill_keys(array_keys(Pickup::GUARDS), ['nullable']),
         ]));
         Pickup::setTerms((int) $storefront->id, $data, (string) $storefront->name);
         $this->flush($storefront);

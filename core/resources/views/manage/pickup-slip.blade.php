@@ -72,7 +72,7 @@
         <tbody>
         @foreach($items as $item)
             <tr>
-                <td><bdi>{{ $item['title'] }}</bdi>@if($item['variant'])<div class="muted"><bdi>{{ $item['variant'] }}</bdi></div>@endif</td>
+                <td><bdi>{{ $item['title'] }}</bdi>@if($item['gift']) <strong>هدية · Gift</strong>@endif @if($item['variant'])<div class="muted"><bdi>{{ $item['variant'] }}</bdi></div>@endif</td>
                 <td class="num">{{ $item['quantity'] }}</td>
                 <td class="num">{{ $item['total'] }}</td>
             </tr>

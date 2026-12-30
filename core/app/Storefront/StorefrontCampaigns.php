@@ -6,6 +6,7 @@ namespace App\Storefront;
 
 use App\Domain\Campaigns\CampaignPrices;
 use App\Domain\Campaigns\Campaigns;
+use App\Domain\Gifts\GiftOffer;
 use App\Domain\Wheel\Wheel;
 use App\Domain\Wheel\WheelPrizes;
 use App\Support\Coerce;
@@ -100,6 +101,10 @@ final class StorefrontCampaigns
         $wheel = Wheel::settingsFrom($this->ctx->storefront->getAttribute('settings'));
         // the round's key too (2026-11-08): the button says "your code" only for a spin of THIS round
         $out['wheel'] = ['enabled' => $wheel['enabled'], 'campaign' => $wheel['campaign'], 'colors' => $wheel['enabled'] ? $this->wheelColors() : []];
+
+        // THE GIFT OFFER's badge (29 Dec 2026) rides the same way: the price a watch must be above, when it ends, its words.
+        // Null while nothing is offered, so a card draws nothing.
+        $out['gift_offer'] = GiftOffer::badge($this->ctx->id(), $this->cache, $now);
 
         return $out;
     }

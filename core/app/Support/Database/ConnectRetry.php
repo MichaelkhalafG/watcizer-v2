@@ -56,6 +56,9 @@ final class ConnectRetry
      */
     public static function run(Closure $connect, ?Closure $sleep = null): PDO
     {
+        if (ShopReads::active()) {
+            return ShopReads::connect($connect, $sleep);        // W2, 29 Dec 2026: a shop's public read has its own, tighter rules
+        }
         $sleep ??= static function (int $ms): void {
             usleep($ms * 1000);
         };

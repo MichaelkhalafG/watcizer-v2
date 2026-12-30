@@ -71,7 +71,7 @@ it('treats 404 and 422 as a miss, retries a failure once, serves the last good c
         'miss422' => ['value' => null, 'calls' => 1],
         'rateLimited' => ['threw' => 'CoreUnavailableError', 'calls' => 2],   // one retry, then the error page — never null
         'retrySaves' => ['value' => 'fresh', 'calls' => 2],
-        'timeoutThrows' => ['threw' => 'CoreUnavailableError', 'calls' => 2],
+        'timeoutThrows' => ['threw' => 'CoreUnavailableError', 'calls' => 1],   // never asked again after a timeout (W2, 2026-12-28)
         'forbiddenIsNotAMiss' => ['threw' => 'CoreUnavailableError', 'calls' => 2],
         'staleCopy' => ['value' => 'good', 'calls' => 2],        // the last good copy beats an error page
         'goneStaysGone' => ['threw' => 'CoreUnavailableError', 'calls' => 2], // a 404 erases the copy

@@ -91,6 +91,17 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // How many requests core refused with a 429, per shop and minute (App\Support\ThrottleLog), 2026-12-29. The rule
+        // of `payments` again: the lines are warnings, production runs LOG_LEVEL=error, and from 12 to 29 Dec every one
+        // was dropped. Level fixed here, never env(). Counts only, at most five lines a bucket a minute.
+        'throttle' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/api-429.log'),
+            'level' => 'info',
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

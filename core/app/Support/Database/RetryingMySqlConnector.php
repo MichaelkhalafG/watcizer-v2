@@ -18,6 +18,6 @@ class RetryingMySqlConnector extends MySqlConnector
         $username = is_string($config['username'] ?? null) ? $config['username'] : '';
         $password = is_string($config['password'] ?? null) ? $config['password'] : '';
 
-        return ConnectRetry::run(fn (): \PDO => $this->createPdoConnection($dsn, $username, $password, $options));
+        return ConnectRetry::run(fn (): \PDO => $this->createPdoConnection($dsn, $username, $password, ShopReads::options($options)));
     }
 }

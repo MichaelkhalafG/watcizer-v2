@@ -33,6 +33,9 @@ export interface PickerProduct {
     price: number;
     was: number | null;
     in_stock: boolean;
+    /** units on each shelf (29 Dec 2026), shown when `showStock` */
+    stock_express?: number;
+    stock_market?: number;
     visible: boolean;
 }
 
@@ -70,6 +73,15 @@ function Price({ product }: { product: PickerProduct }) {
     );
 }
 
+function Stock({ product }: { product: PickerProduct }) {
+    const t = useT();
+    return (
+        <span className="text-xs text-muted-foreground">
+            {t('picker.stock', 'إكسبريس :express · ماركت :market', { express: product.stock_express ?? 0, market: product.stock_market ?? 0 })}
+        </span>
+    );
+}
+
 function Thumb({ src }: { src: string | null }) {
     return src ? <img src={src} alt="" className="size-12 shrink-0 rounded border bg-white object-contain" /> : <span className="size-12 shrink-0 rounded border bg-muted" />;
 }
@@ -80,12 +92,14 @@ export default function ProductPicker({
     onChange,
     max,
     id,
+    showStock = false,
 }: {
     searchUrl: string;
     value: number[];
     onChange: (ids: number[]) => void;
     max: number;
     id?: string;
+    showStock?: boolean;
 }) {
     const t = useT();
     const [known, setKnown] = useState<Record<number, PickerProduct>>({});
@@ -183,6 +197,7 @@ export default function ProductPicker({
                                             <span className="block truncate text-sm">{product.title}</span>
                                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                 <Price product={product} />
+                                                {showStock ? <Stock product={product} /> : null}
                                                 {product.code ? <Ltr className="text-xs text-muted-foreground">{product.code}</Ltr> : null}
                                                 {!product.in_stock ? <Badge variant="warning">{t('picker.out_of_stock', 'غير متوفر')}</Badge> : null}
                                                 {!product.visible ? <Badge variant="neutral">{t('picker.hidden', 'مخفي في المتجر')}</Badge> : null}
@@ -291,6 +306,7 @@ export default function ProductPicker({
                                                 <span className="block truncate text-sm">{hit.title}</span>
                                                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                     <Price product={hit} />
+                                                    {showStock ? <Stock product={hit} /> : null}
                                                     {hit.code ? <Ltr className="text-xs text-muted-foreground">{hit.code}</Ltr> : null}
                                                     {!hit.in_stock ? <Badge variant="warning">{t('picker.out_of_stock', 'غير متوفر')}</Badge> : null}
                                                     {!hit.visible ? <Badge variant="neutral">{t('picker.hidden', 'مخفي في المتجر')}</Badge> : null}

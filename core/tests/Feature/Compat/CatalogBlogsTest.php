@@ -58,7 +58,8 @@ it('returns one published article by slug, and 404s a draft or another storefron
     // Changed deliberately (2026-11-14, SEO Phase 3): what the article is about, when it really changed, its live data
     // blocks and its related articles.
     // Changed deliberately (2026-11-17): the hero picture beside the cover (its renditions, alt text, product).
-    expect(array_keys($blog))->toBe(['slug', 'cover', 'hero', 'published_at', 'slug_ar', 'modified_at', 'topic', 'brand', 'family', 'tags', 'format', 'title', 'body', 'meta_title', 'meta_description', 'blocks', 'related'])
+    // Changed deliberately (2026-12-29, W3): the size of each photo inside the text, so the page keeps its room while it loads.
+    expect(array_keys($blog))->toBe(['slug', 'cover', 'hero', 'published_at', 'slug_ar', 'modified_at', 'topic', 'brand', 'family', 'tags', 'format', 'title', 'body', 'image_sizes', 'meta_title', 'meta_description', 'blocks', 'related'])
         ->and($blog['format'])->toBe('markdown')
         ->and(T::arr($blog['meta_title'])['en'])->toBe('Meta shown');
 

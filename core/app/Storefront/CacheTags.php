@@ -27,6 +27,20 @@ final class CacheTags
         $this->tags["sf{$storefrontId}-c{$categoryId}"] = true;
     }
 
+    /**
+     * The tags of an answer that was kept whole (StorefrontCache::answer), put back when it is served again.
+     *
+     * @param  array<array-key, mixed>  $tags
+     */
+    public function restore(array $tags): void
+    {
+        foreach ($tags as $tag) {
+            if (is_string($tag) && $tag !== '') {
+                $this->tags[$tag] = true;
+            }
+        }
+    }
+
     /** @return list<string> */
     public function all(): array
     {

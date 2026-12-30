@@ -30,7 +30,24 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class RelatedController extends Controller
 {
-    public function show(string $slug, Request $request, StorefrontContext $ctx, ProductCards $cards): JsonResponse
+    /** How long the two rails are kept whole (W2, 29 Dec 2026): they asked the database 9 times on every request. */
+    public const ANSWER_SECONDS = 600;
+
+    public function show(string $slug, Request $request, StorefrontContext $ctx, ProductCards $cards, StorefrontCache $cache): JsonResponse
+    {
+        $exclude = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('exclude', ''))), fn (int $i) => $i > 0));
+        $build = fn (): array => $this->build($slug, $exclude, $ctx, $cards);
+        // what a page leaves out is its own product or nothing; a cart's longer list is one shopper's and is not kept
+        $payload = count($exclude) > 1 ? $build() : $cache->answer($ctx->id(), 'related_answer', json_encode([$slug, $exclude, $ctx->locale], JSON_THROW_ON_ERROR), self::ANSWER_SECONDS, $build);
+
+        return response()->json($payload, 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * @param  list<int>  $exclude
+     * @return array<string, mixed>
+     */
+    private function build(string $slug, array $exclude, StorefrontContext $ctx, ProductCards $cards): array
     {
         $productId = DB::table('storefront_product')
             ->where('storefront_id', $ctx->id())->where('slug', $slug)->where('is_visible', 1)
@@ -43,7 +60,6 @@ class RelatedController extends Controller
             throw new NotFoundHttpException('Product not found');
         }
         $productId = (int) $productId;
-        $exclude = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('exclude', ''))), fn (int $i) => $i > 0));
 
         $compat = new CompatServices(app(StorefrontCache::class), app(InventoryService::class), CompatStorefront::pinned($ctx->id()));
         $addons = $compat->related->addOns([$productId], $exclude, CompatRelated::ADDON_LIMIT);
@@ -59,11 +75,11 @@ class RelatedController extends Controller
         }
         $pick = fn (array $list): array => array_values(array_filter(array_map(fn ($id) => is_int($id) ? ($byId[$id] ?? null) : null, $list)));
 
-        return response()->json([
+        return [
             'product_id' => $productId,
             'addons' => $pick($addons),
             'similar' => $pick($similar),
             'locale' => $ctx->locale,
-        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ];
     }
 }

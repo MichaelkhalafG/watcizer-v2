@@ -197,6 +197,10 @@ it('names EVERY table the dashboard authors, in order, so adding one is a delibe
         'storefront_addons', 'storefront_addon_choices', 'order_addons',
         // The gift guide (2026-11-29): its tiles and the team's gift picks.
         'storefront_gift_tiles', 'storefront_gift_picks',
+        // The gift offer (29 Dec 2026): the offers, the carts' choices, each order's gift-to-watch link.
+        'storefront_gift_offers', 'storefront_gift_choices', 'order_gifts',
+        // Pickups awaiting confirmation (29 Dec 2026): dropping it would leave unconfirmed pickups open for ever.
+        'pickup_checks',
     ]);
 
     foreach (CoreChecksumCommand::DASHBOARD_TABLES as $table) {

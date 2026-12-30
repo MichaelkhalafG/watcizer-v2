@@ -78,7 +78,7 @@ final class BlogPublisher
                 ]);
                 if ($done > 0) {
                     BlogWriter::articleChanged($id);
-                    $this->cache->flush($sf);
+                    $this->cache->flushExceptProducts($sf);
                     $out[$sf]['published']++;
                 }
             } catch (Throwable $e) {

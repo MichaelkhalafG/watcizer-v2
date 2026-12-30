@@ -4,6 +4,7 @@ namespace App\Storefront;
 
 use App\Domain\Addons\CartAddons;
 use App\Domain\Campaigns\CampaignPrices;
+use App\Domain\Gifts\CartGift;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Promotions\CartLine;
 use App\Domain\Promotions\CartSnapshot;
@@ -50,6 +51,7 @@ final class StorefrontCart
         private readonly StorefrontContext $ctx,
         private readonly InventoryService $inventory,
         private readonly ProductCards $cards,
+        private readonly StorefrontCache $cache,
     ) {}
 
     /** The cart of a signed-in shopper or of a guest token on THIS storefront, or null. */
@@ -206,6 +208,7 @@ final class StorefrontCart
         $id = Row::int($cart, 'id');
         DB::table('cart_items')->where('cart_id', $id)->delete();
         CartAddons::forgetCart($id);            // the cart's ticked add-ons go with it (2026-11-29)
+        CartGift::forgetCart($id);              // and the perfume it chose (29 Dec 2026)
         DB::table('carts')->where('id', $id)->where('storefront_id', $this->ctx->id())->delete();
     }
 
@@ -216,6 +219,9 @@ final class StorefrontCart
         if ($removed) {
             // the last line gone: an empty cart keeps no add-on ticked (2026-11-29)
             CartAddons::forgetIfEmpty(Row::int($cart, 'id'));
+            if (DB::table('cart_items')->where('cart_id', Row::int($cart, 'id'))->doesntExist()) {
+                CartGift::forgetCart(Row::int($cart, 'id'));
+            }
         }
 
         return $removed;
@@ -333,7 +339,7 @@ final class StorefrontCart
     {
         $currency = $this->cards->currency();
         if ($cart === null) {
-            return ['id' => null, 'items' => [], 'addons' => CartAddons::forCart($this->ctx->id(), null),
+            return ['id' => null, 'items' => [], 'addons' => CartAddons::forCart($this->ctx->id(), null), 'gift' => null,
                 'totals' => ['count' => 0, 'subtotal' => 0.0, 'currency' => $currency, 'shipping' => FreeShipping::summaryFor($this->freeOver(), 0.0),
                     'addons' => ['lines' => [], 'total' => 0.0],
                     'promotion' => $this->promotionPreview([], [], 0.0, $coupon, $userId, $phone, $pickup)]];
@@ -419,11 +425,14 @@ final class StorefrontCart
                 $addonLines[] = ['id' => $addon['id'], 'name' => $addon['name'], 'price' => $addon['price']];
             }
         }
+        $promotion = $this->promotionPreview($promoLines, $promoItemIds, round($subtotal, 2), $coupon, $userId, $phone, $pickup);
 
         return [
             'id' => Row::int($cart, 'id'),
             'items' => $items,
             'addons' => $addons,
+            // the free perfume this cart may choose (29 Dec 2026, CartGift), or null; it moves none of the totals below
+            'gift' => $this->gift(Row::int($cart, 'id'), $promoLines, $promoItemIds, $promotion),
             // Offer rows are not items here (v2 cannot price one), but their COUNT is reported so the cart can
             // say so. Silence would mean a shopper sees a total that does not include something they added.
             'blocked' => $this->offerLines($cart),
@@ -432,8 +441,33 @@ final class StorefrontCart
                 // `addons`: each ticked add-on as its own fee line, and their sum - added to the total AFTER any discount
                 'addons' => ['lines' => $addonLines, 'total' => CartAddons::total($addonLines)],
                 // `promotion`: what core would take off these lines today (M1u) — the page SHOWS it; the checkout recomputes it
-                'promotion' => $this->promotionPreview($promoLines, $promoItemIds, round($subtotal, 2), $coupon, $userId, $phone, $pickup)],
+                'promotion' => $promotion],
         ];
+    }
+
+    /**
+     * The gift offer on these lines: each watch at its final unit price, its share of the promotion taken off.
+     *
+     * @param  list<CartLine>  $lines
+     * @param  list<int>  $itemIds
+     * @param  array{discount: float, applied: list<array<string, mixed>>, lines: list<array{item_id: int, amount: float}>, coupon: array<string, mixed>|null, rewards: list<array{product_id: int, quantity: int, title: array{en: string|null, ar: string|null}}>}  $promotion
+     * @return array<string, mixed>|null
+     */
+    private function gift(int $cartId, array $lines, array $itemIds, array $promotion): ?array
+    {
+        $off = [];
+        foreach ($promotion['lines'] as $line) {
+            $off[$line['item_id']] = $line['amount'];
+        }
+        $mine = [];
+        foreach ($lines as $i => $line) {
+            if ($line->productId !== null) {
+                $mine[] = ['product_id' => $line->productId, 'variant_id' => $line->variantId, 'bucket' => $line->typeStock ?? 'Express',
+                    'quantity' => $line->quantity, 'unit' => $line->unitPrice, 'discount' => $off[$itemIds[$i]] ?? 0.0];
+            }
+        }
+
+        return CartGift::forCart($this->ctx->id(), $cartId, $mine, $promotion['rewards'] !== [], $this->cache);
     }
 
     /**

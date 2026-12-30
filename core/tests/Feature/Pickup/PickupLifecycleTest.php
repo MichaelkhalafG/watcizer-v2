@@ -1,9 +1,11 @@
 <?php
 
+use App\Domain\Inventory\Actor;
 use App\Domain\Notifications\OrderEmailData;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Notifications\PickupWhatsApp;
 use App\Domain\Pickup\Pickup;
+use App\Domain\Pickup\PickupChecks;
 use App\Domain\Pickup\PickupLifecycle;
 use App\Domain\Pickup\PickupStores;
 use App\Mail\OrderStatusUpdate;
@@ -33,8 +35,11 @@ use function Pest\Laravel\put;
 
 const PKL_PHONE = '01098765432';
 
-/** Pickup on for Brand Fashion with its pay-at-store method enabled; places one pay-at-store pickup and returns its id. */
-function pklPlace(): int
+/**
+ * Pickup on for Brand Fashion with its pay-at-store method enabled; places one pay-at-store pickup, CONFIRMED by the
+ * team as every one is since 29 Dec 2026 (PickupChecksTest tests that step), and returns its id.
+ */
+function pklPlace(string $phone = PKL_PHONE): int
 {
     DB::table(PickupStores::TABLE)->where('storefront_id', 2)->update(['hours_en' => 'Daily 10:00–24:00', 'hours_ar' => 'يوميًا']);
     Pickup::setEnabled(2, true, 'Brand Fashion');
@@ -55,10 +60,13 @@ function pklPlace(): int
 
     $order = postJson('/api/v2/brandfashion/orders', [
         'total' => $total, 'payment_method' => 'cash', 'payment_method_id' => $method, 'fulfilment' => 'pickup',
-        'pickup_store_id' => $store, 'phone' => PKL_PHONE, 'guest_name' => 'Lifecycle Buyer', 'guest_email' => 'lifecycle.buyer@example.com',
+        'pickup_store_id' => $store, 'phone' => $phone, 'guest_name' => 'Lifecycle Buyer', 'guest_email' => 'lifecycle.buyer@example.com',
     ], ['X-Guest-Token' => $token])->assertCreated();
 
-    return T::int(DB::table('orders')->where('order_number', T::str($order->json('data.order_number')))->value('id'));
+    $id = T::int(DB::table('orders')->where('order_number', T::str($order->json('data.order_number')))->value('id'));
+    app(PickupChecks::class)->confirm($id, Actor::system());
+
+    return $id;
 }
 
 /** @return array<string, mixed> the order's e-mail data */
@@ -189,7 +197,7 @@ it('closes the reservation when the team cancels, and the stock comes back', fun
 
 it('releases a pay-at-the-store reservation past its collect-by time exactly once; a prepaid one waits for a person', function () {
     $id = pklPlace();
-    $prepaid = pklPlace();
+    $prepaid = pklPlace('01098765499');
     $product = T::int(DB::table('order_items')->where('order_id', $id)->value('product_id'));
     actingAs(Staff::admin());
     post("/manage/orders/{$id}/pickup/ready")->assertSessionHasNoErrors();

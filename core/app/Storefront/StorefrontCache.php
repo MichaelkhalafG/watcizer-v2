@@ -5,10 +5,15 @@ namespace App\Storefront;
 use App\Domain\Campaigns\CampaignPrices;
 use App\Domain\Modes\Modes;
 use App\Domain\Seasons\Seasons;
+use App\Support\Coerce;
+use App\Support\Database\ShopReads;
+use App\Support\Database\ShopReadUnavailable;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Application cache with per-storefront version keys (CLEAN_CORE_STUDY §5.2 / §5.2.1).
@@ -38,6 +43,14 @@ final class StorefrontCache
         // events of a listing index plus the banner's; the rails screen flushes the storefront on every write.
         'home' => ['PlacementChanged', 'StorefrontProductChanged', 'ProductUpdated', 'StockChanged', 'LookupChanged', 'CategoryTreeChanged', 'BannerChanged'],
         'product' => ['ProductUpdated', 'StockChanged', 'StorefrontProductChanged'],
+        // W2, 29 Dec 2026: the product a slug names on a shop (its id; 0 = none), so a cached product page needs no query.
+        // Forgotten with the product (forgetProduct); the slugs a product was found under are kept beside it.
+        'product_slug' => ['ProductUpdated', 'StorefrontProductChanged', 'PlacementChanged'],
+        // W2: whole answers that were rebuilt with queries on every request, even with every cache warm (answer()): a
+        // listing page, the two rails of a product page, the article list and one article.
+        'listing_answer' => ['PlacementChanged', 'StorefrontProductChanged', 'ProductUpdated', 'StockChanged', 'LookupChanged', 'CategoryTreeChanged', 'BannerChanged', 'PageTextChanged', 'CampaignChanged', 'StorefrontSettingsChanged'],
+        'related_answer' => ['PlacementChanged', 'StorefrontProductChanged', 'ProductUpdated', 'StockChanged', 'LookupChanged', 'CampaignChanged'],
+        'blog_answer' => ['BlogChanged', 'ProductUpdated', 'StorefrontProductChanged', 'LookupChanged', 'StockChanged'],
         // 2026-10-30 (M1y): a brand or category page's own text, both languages (ProductListing::context). Written only by
         // the dashboard's Page texts screen and seo:seed-texts, and both flush the storefront after the write.
         'page_text' => ['PageTextChanged'],
@@ -74,6 +87,34 @@ final class StorefrontCache
         // re-key it (a sitemap carries no price).
         'compat_locale_sitemap' => ['ProductUpdated', 'StorefrontProductChanged', 'PlacementChanged', 'LookupChanged', 'CategoryTreeChanged', 'BlogChanged'],
     ];
+
+    /**
+     * The families about ONE product each. They have a version of their own (W2, 29 Dec 2026): a sale, a stock count or a
+     * save of one product forgets that product (forgetProduct) and must not empty the pages of the other nine thousand,
+     * which crawlers then rebuilt together. flush() still empties them; flushExceptProducts() does not.
+     *
+     * @var list<string>
+     */
+    public const PRODUCT_FAMILIES = ['product', 'product_slug'];
+
+    /** Names and structure: a copy a day old is still right enough to stand in while the new one is built. */
+    private const NAME_FAMILIES = ['meta', 'tree', 'lookups', 'page_text', 'landing_pages', 'blog_blocks', 'sitemap', 'compat_names', 'compat_meta', 'compat_nav', 'compat_locale_sitemap'];
+
+    /** A copy with a price or a stock figure stands in at most this long after its own lifetime. */
+    public const PRICE_COPY_SECONDS = 1800;
+
+    /** This request was given a last good copy somewhere (App\Http\Middleware\ShopRead answers it no-store). */
+    private static bool $servedStale = false;
+
+    public static function servedStale(): bool
+    {
+        return self::$servedStale;
+    }
+
+    public static function forgetServedStale(): void
+    {
+        self::$servedStale = false;
+    }
 
     /**
      * Storefronts flushed during this request / command — warmed once it has answered
@@ -142,8 +183,46 @@ final class StorefrontCache
         Cache::increment($key);
     }
 
+    /** The version in the keys of PRODUCT_FAMILIES: moved by flush() only. */
+    public function productsVersion(int $storefrontId): int
+    {
+        $v = Cache::get(self::productsVersionKeyFor($storefrontId));
+
+        return is_int($v) ? $v : 1;
+    }
+
+    /** An article was written, published or removed: the article list and the articles are read again, nothing else. */
+    public function articlesChanged(int $storefrontId): void
+    {
+        $key = self::articlesKeyFor($storefrontId);
+        if (! Cache::has($key)) {
+            Cache::forever($key, 0);
+        }
+        Cache::increment($key);
+    }
+
+    public static function articlesKeyFor(int $storefrontId): string
+    {
+        return "sf:{$storefrontId}:articles";
+    }
+
     /** Bump the storefront version: every versioned key goes stale at once. */
     public function flush(int $storefrontId): int
+    {
+        $key = self::productsVersionKeyFor($storefrontId);
+        if (! Cache::has($key)) {
+            Cache::forever($key, 1);
+        }
+        Cache::increment($key);
+
+        return $this->flushExceptProducts($storefrontId);
+    }
+
+    /**
+     * After a write that touched named products (each forgotten with forgetProduct) or no product at all: everything the
+     * shop shows goes stale, except the pages of the products that did not change (PRODUCT_FAMILIES).
+     */
+    public function flushExceptProducts(int $storefrontId): int
     {
         $key = $this->versionKey($storefrontId);
         if (! Cache::has($key)) {
@@ -163,7 +242,16 @@ final class StorefrontCache
     public function forgetProduct(int $storefrontId, int $productId): void
     {
         $this->key($storefrontId, 'product'); // refuses a family that is not in INVALIDATION_MAP
-        $v = $this->version($storefrontId);
+        $v = $this->productsVersion($storefrontId);
+        // the addresses it was found under, and the one it has now (its old answer may be "no such product")
+        $known = $this->key($storefrontId, 'product_slug', 'of:'.$productId);
+        $slugs = Coerce::arr(Cache::get($known));
+        $slugs[] = DB::table('storefront_product')->where('storefront_id', $storefrontId)->where('product_id', $productId)->value('slug');
+        foreach ($slugs as $slug) {
+            if (is_string($slug) && $slug !== '') {
+                Cache::forget($this->compose($storefrontId, 'product_slug', $slug, $v, ''));
+            }
+        }
         foreach (CampaignPrices::liveKeys($storefrontId) as $live) {
             Cache::forget($this->compose($storefrontId, 'product', (string) $productId, $v, $live));
         }
@@ -233,23 +321,72 @@ final class StorefrontCache
         if (! array_key_exists($what, self::INVALIDATION_MAP)) {
             throw new \InvalidArgumentException("Cache key family [$what] is not in StorefrontCache::INVALIDATION_MAP.");
         }
-        $v = $this->version($storefrontId);
+        $v = (string) (in_array($what, self::PRODUCT_FAMILIES, true) ? $this->productsVersion($storefrontId) : $this->version($storefrontId));
+        if ($what === 'blog_answer') {
+            $v .= '.'.Coerce::int(Cache::get(self::articlesKeyFor($storefrontId)));
+        }
         // CAMPAIGN PRICES (2026-11-10): the name of the live priced campaigns is part of every storefront key, so every
         // cached card, product page, home and listing is a different entry the second a priced campaign starts or ends
         // (no cron, no query: CampaignPrices' cached windows). The compat families build their keys in keysFor() and are
         // not read by either shop; they keep their keys.
-        $live = str_starts_with($what, 'compat') ? '' : CampaignPrices::liveKey($storefrontId);
+        $live = str_starts_with($what, 'compat') || $what === 'product_slug' ? '' : CampaignPrices::liveKey($storefrontId);
 
         return $this->compose($storefrontId, $what, $suffix, $v, $live);
     }
 
     /** The one place a storefront key is spelled. */
-    private function compose(int $storefrontId, string $what, string $suffix, int $version, string $live): string
+    private function compose(int $storefrontId, string $what, string $suffix, int|string $version, string $live): string
     {
         return "sf:{$storefrontId}:{$what}".($suffix !== '' ? ":{$suffix}" : '').":v{$version}".($live !== '' ? ":{$live}" : '');
     }
 
+    /** How long "no product has this address" is believed; a product given that address is seen at once (forgetProduct). */
+    public const NO_SUCH_SLUG_SECONDS = 60;
+
     /**
+     * The visible product a slug names on a shop, or null (W2). Cached with the product's own version.
+     *
+     * @param  Closure(): ?int  $find
+     */
+    public function productIdBySlug(int $storefrontId, string $slug, int $ttl, Closure $find): ?int
+    {
+        $key = $this->key($storefrontId, 'product_slug', $slug);
+        $hit = Cache::get($key);
+        if (! is_int($hit)) {
+            $lastKey = self::lastGoodKey($storefrontId, 'product_slug', $slug);
+            $copy = ShopReads::active() ? Cache::get($lastKey) : null;
+            try {
+                $hit = ShopReads::covered(is_int($copy), $find) ?? 0;
+            } catch (Throwable $e) {
+                if (! is_int($copy) || ! ShopReads::isUnavailable($e)) {
+                    throw $e;
+                }
+                self::$servedStale = true;                      // the database did not answer: the product it last named
+
+                return $copy;
+            }
+            if ($hit > 0) {
+                Cache::put($lastKey, $hit, $ttl + self::PRICE_COPY_SECONDS);
+                $known = $this->key($storefrontId, 'product_slug', 'of:'.$hit);
+                $slugs = array_values(array_filter(Coerce::arr(Cache::get($known)), 'is_string'));
+                if (! in_array($slug, $slugs, true)) {
+                    Cache::put($known, [...array_slice($slugs, -9), $slug], $ttl + self::PRICE_COPY_SECONDS);
+                }
+            }
+            if ($hit === 0) {
+                Cache::forget($lastKey);
+            }
+            Cache::put($key, $hit, $hit > 0 ? $ttl : self::NO_SUCH_SLUG_SECONDS);
+        }
+
+        return $hit > 0 ? $hit : null;
+    }
+
+    /**
+     * A cached entry, built when it is not there. In a shop's public read (ShopReads) it is guarded like
+     * {@see self::rememberGuarded()}: one request builds, the others get the last good copy (W2, 29 Dec 2026). Anywhere
+     * else - a cart, a checkout, the dashboard, a command - it behaves as it always did.
+     *
      * @template T
      *
      * @param  Closure(): T  $build
@@ -257,8 +394,124 @@ final class StorefrontCache
      */
     public function remember(int $storefrontId, string $what, string $suffix, int $ttl, Closure $build): mixed
     {
+        if (ShopReads::active()) {
+            return $this->rememberGuarded($storefrontId, $what, $suffix, $ttl, $build);
+        }
+
         /** @var T */
         return Cache::remember($this->key($storefrontId, $what, $suffix), $ttl, $build);
+    }
+
+    /**
+     * A WHOLE ANSWER of a public read (W2, 29 Dec 2026), for reads that asked the database on every request. One entry
+     * per address, written over in place (the version is inside it, not in its name), so a crawler's thousand filter
+     * addresses stay a thousand small files whatever is saved meanwhile. The same guard as rememberGuarded(): one
+     * builds, the others are given the last good answer. Outside a public read it only builds.
+     *
+     * @param  Closure(): (array<array-key, mixed>|null)  $build  null = there is no such thing; not kept
+     * @return array<array-key, mixed>|null
+     */
+    public function answer(int $storefrontId, string $what, string $suffix, int $ttl, Closure $build): ?array
+    {
+        $tag = sha1($this->key($storefrontId, $what, $suffix));     // the version and the live campaign prices
+        if (! ShopReads::active() || ! Cache::getStore() instanceof LockProvider) {
+            return $build();
+        }
+        $name = self::lastGoodKey($storefrontId, $what, sha1($suffix));
+        $read = function () use ($name): ?array {
+            $e = Coerce::arr(Cache::get($name));
+            $raw = is_string($e['z'] ?? null) ? @gzuncompress($e['z']) : false;
+            $value = is_string($raw) ? @unserialize($raw, ['allowed_classes' => [\stdClass::class]]) : null;
+
+            return is_array($value) ? ['tag' => Coerce::str($e['tag'] ?? ''), 'until' => Coerce::int($e['until'] ?? 0), 'value' => $value] : null;
+        };
+        $fresh = fn (?array $e): bool => $e !== null && $e['tag'] === $tag && $e['until'] > time();
+        $held = $read();
+        if ($held !== null && $fresh($held)) {
+            return $held['value'];
+        }
+
+        return $this->build($storefrontId, $what, sha1($suffix), $held['value'] ?? null, function () use ($read, $fresh): ?array {
+            $e = $read();
+
+            return $e !== null && $fresh($e) ? $e['value'] : null;
+        }, $build, function (?array $value) use ($name, $tag, $ttl, $what): void {
+            if ($value === null) {
+                return;                                           // a builder answers an array; there is nothing to keep
+            }
+            Cache::put($name, ['tag' => $tag, 'until' => time() + $ttl, 'z' => gzcompress(serialize($value), 3)], self::lastGoodSeconds($what, $ttl));
+        });
+    }
+
+    /**
+     * THE ONE BUILDER (rememberGuarded and answer): this request builds, unless another is building already. Then, and when
+     * the database does not answer, the copy is served; without a copy the request waits for the builder, a public read at
+     * most `build_wait_seconds`.
+     *
+     * A request that was served the copy leaves a mark; the builder, once the new entry is there, moves the shops' page
+     * stamp, so no shop keeps a page made from the old copy (its page cache holds a page five minutes).
+     *
+     * @template T
+     *
+     * @param  T|null  $copy
+     * @param  Closure(): (T|null)  $again  the entry as it is now, null when it is still missing
+     * @param  Closure(): T  $build
+     * @param  Closure(T): void  $store  keeps what was built
+     * @return T
+     */
+    private function build(int $storefrontId, string $what, string $suffix, mixed $copy, Closure $again, Closure $build, Closure $store): mixed
+    {
+        $public = ShopReads::active();
+        $wait = $public ? config()->integer('storefront.reads.build_wait_seconds', 8) : self::BUILD_LOCK_SECONDS;
+        $mark = self::lastGoodKey($storefrontId, $what, $suffix).':served';
+        $serve = function () use ($copy, $mark, $public): mixed {
+            if ($public) {
+                self::$servedStale = true;
+                Cache::put($mark, 1, 600);
+            }
+
+            return $copy;
+        };
+        $lock = Cache::lock(self::buildLockKey($storefrontId, $what, $suffix), self::BUILD_LOCK_SECONDS);
+        if (! $lock->get()) {
+            if ($copy !== null) {
+                /** @var T */
+                return $serve();                                // another request is building: the last good value now
+            }
+            try {
+                $lock->block($wait);                            // never built before: wait for the one builder…
+            } catch (LockTimeoutException $e) {
+                $why = "The [{$what}] of storefront {$storefrontId} is still being built — try again shortly.";
+                throw $public ? new ShopReadUnavailable($why, 0, $e) : new \RuntimeException($why, 0, $e);
+            }
+        }
+        try {
+            $hit = $again();                                    // …whose result is usually there by now
+            if ($hit !== null) {
+                return $hit;
+            }
+            try {
+                $value = $public ? ShopReads::covered($copy !== null, $build) : $build();
+            } catch (Throwable $e) {
+                if ($public && $copy !== null && ShopReads::isUnavailable($e)) {
+                    /** @var T */
+                    return $serve();                            // the database did not answer: the last good value
+                }
+                throw $e;
+            }
+            if ($value !== null) {
+                $store($value);
+                if (Cache::pull($mark) !== null) {
+                    $this->bumpEdits($storefrontId);
+                }
+            } else {
+                Cache::forget(self::lastGoodKey($storefrontId, $what, $suffix));   // it is gone: its copy goes too
+            }
+
+            return $value;
+        } finally {
+            $lock->release();
+        }
     }
 
     /** How long a guarded entry's LAST GOOD value is kept (the copy served while one request rebuilds). */
@@ -292,42 +545,25 @@ final class StorefrontCache
             /** @var T */
             return $hit;
         }
-        $lastKey = self::lastGoodKey($storefrontId, $what, $suffix);
+        $store = function (mixed $value) use ($storefrontId, $what, $suffix, $key, $ttl): void {
+            Cache::put($key, $value, $ttl);
+            Cache::put(self::lastGoodKey($storefrontId, $what, $suffix), $value, self::lastGoodSeconds($what, $ttl));
+        };
         if (! Cache::getStore() instanceof LockProvider) {
             $value = $build();
-            Cache::put($key, $value, $ttl);
-            Cache::put($lastKey, $value, self::LAST_GOOD_TTL);
+            $store($value);
 
             return $value;
         }
 
-        $lock = Cache::lock(self::buildLockKey($storefrontId, $what, $suffix), self::BUILD_LOCK_SECONDS);
-        if (! $lock->get()) {
-            $last = Cache::get($lastKey);
-            if ($last !== null) {
-                /** @var T */
-                return $last;                                   // another request is building: the last good value now
-            }
-            try {
-                $lock->block(self::BUILD_LOCK_SECONDS);         // never built before: wait for the one builder…
-            } catch (LockTimeoutException $e) {
-                throw new \RuntimeException("The [{$what}] of storefront {$storefrontId} is still being built — try again shortly.", 0, $e);
-            }
-        }
-        try {
-            $hit = Cache::get($key);                            // …whose result is usually there by now
-            if ($hit !== null) {
-                /** @var T */
-                return $hit;
-            }
-            $value = $build();
-            Cache::put($key, $value, $ttl);
-            Cache::put($lastKey, $value, self::LAST_GOOD_TTL);
+        /** @var T */
+        return $this->build($storefrontId, $what, $suffix, Cache::get(self::lastGoodKey($storefrontId, $what, $suffix)), fn () => Cache::get($key), $build, $store);
+    }
 
-            return $value;
-        } finally {
-            $lock->release();
-        }
+    /** A guarded entry's last good value is kept a day for names, and its lifetime plus half an hour where a price or a stock figure is in it. */
+    private static function lastGoodSeconds(string $what, int $ttl): int
+    {
+        return in_array($what, self::NAME_FAMILIES, true) ? self::LAST_GOOD_TTL : $ttl + self::PRICE_COPY_SECONDS;
     }
 
     /**
@@ -365,9 +601,15 @@ final class StorefrontCache
         }
     }
 
+    /**
+     * The last good value's key. The live priced campaigns are part of it like of the entry itself (W2): the prices of a
+     * campaign that has ended are never served as the copy after it, nor the old ones once it has started.
+     */
     public static function lastGoodKey(int $storefrontId, string $what, string $suffix = ''): string
     {
-        return "sf:{$storefrontId}:{$what}".($suffix !== '' ? ":{$suffix}" : '').':last-good';
+        $live = str_starts_with($what, 'compat') ? '' : CampaignPrices::liveKey($storefrontId);
+
+        return "sf:{$storefrontId}:{$what}".($suffix !== '' ? ":{$suffix}" : '').($live !== '' ? ":{$live}" : '').':last-good';
     }
 
     public static function buildLockKey(int $storefrontId, string $what, string $suffix = ''): string
@@ -391,6 +633,7 @@ final class StorefrontCache
         $key = $this->key($storefrontId, $what, $suffix);
         $value = $build();
         Cache::put($key, $value, $ttl);
+        Cache::put(self::lastGoodKey($storefrontId, $what, $suffix), $value, self::lastGoodSeconds($what, $ttl));
 
         return $value;
     }
@@ -465,5 +708,10 @@ final class StorefrontCache
     public static function versionKeyFor(int $storefrontId): string
     {
         return "sf:{$storefrontId}:version";
+    }
+
+    public static function productsVersionKeyFor(int $storefrontId): string
+    {
+        return "sf:{$storefrontId}:products-version";
     }
 }

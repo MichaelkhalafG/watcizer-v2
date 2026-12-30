@@ -118,9 +118,99 @@ it('counts core\'s 429s per host, bucket and minute: one line at 1 and at 10, ne
 
     $lines = $lines->getArrayCopy();
     expect($lines)->toHaveCount(2)
-        ->and($lines[0])->toMatch('/^api 429 host=api\.shop-one\.test bucket=visitor minute=\d{4}-\d\d-\d\d \d\d:\d\dZ count reached 1$/')
+        ->and($lines[0])->toMatch('/^api 429 host=api\.shop-one\.test bucket=visitor limit=general kind=other minute=\d{4}-\d\d-\d\d \d\d:\d\dZ count reached 1$/')
         ->and($lines[1])->toEndWith('count reached 10')
         ->and(implode("\n", $lines))->not->toContain('10.77.0.10');
+});
+
+it('writes the 429 counts to their own daily file while the main log takes errors only (29 Dec 2026)', function () {
+    $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'api429-'.bin2hex(random_bytes(6));
+    mkdir($dir);
+    $main = $dir.DIRECTORY_SEPARATOR.'laravel.log';
+    // production's setting: the main log at `error`. Only the two paths are the test's own.
+    config(['logging.default' => 'single', 'logging.channels.single.level' => 'error', 'logging.channels.single.path' => $main,
+        'logging.channels.throttle.path' => $dir.DIRECTORY_SEPARATOR.'api-429.log']);
+    Illuminate\Support\Facades\Log::forgetChannel('single');
+    Illuminate\Support\Facades\Log::forgetChannel('throttle');
+    // forty older days on the disk: the file is kept 30 days
+    for ($d = 1; $d <= 40; $d++) {
+        touch($dir.DIRECTORY_SEPARATOR.'api-429-'.now()->subDays($d)->format('Y-m-d').'.log');
+    }
+
+    try {
+        Illuminate\Support\Facades\Log::warning('a main warning');                 // dropped, as on production
+        Illuminate\Support\Facades\Log::error('a main error');
+        $answers = [];
+        for ($i = 0; $i < 75; $i++) {
+            $answers[] = withHeaders([StorefrontServerKey::HEADER => ''])->withServerVariables(['REMOTE_ADDR' => '10.77.0.11'])
+                ->getJson('http://api.shop-one.test/api/v2/watchizer/payment-methods')->status();
+        }
+        expect(array_count_values($answers))->toBe([200 => 60, 429 => 15]);        // the limit itself: still 60 a minute
+        Illuminate\Support\Facades\Log::forgetChannel('throttle');
+        gc_collect_cycles();                                                       // the file is closed: old days are dropped then
+
+        $file = $dir.DIRECTORY_SEPARATOR.'api-429-'.now()->format('Y-m-d').'.log';
+        expect(is_file($file))->toBeTrue();
+        $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        expect($lines)->toHaveCount(2)
+            ->and($lines[0])->toMatch('/api 429 host=api\.shop-one\.test bucket=visitor limit=general kind=other minute=\d{4}-\d\d-\d\d \d\d:\d\dZ count reached 1\b/')
+            ->and($lines[1])->toMatch('/count reached 10\b/')
+            ->and(preg_match('/10\.77\.0\.11|payment-methods/', implode("\n", $lines)))->toBe(0);
+        $mainText = (string) file_get_contents($main);
+        expect($mainText)->toContain('a main error')
+            ->and(preg_match('/a main warning|api 429/', $mainText))->toBe(0);
+        expect(count(glob($dir.DIRECTORY_SEPARATOR.'api-429-*.log') ?: []))->toBe(30);
+    } finally {
+        Illuminate\Support\Facades\Log::forgetChannel('single');
+        array_map(unlink(...), glob($dir.DIRECTORY_SEPARATOR.'*') ?: []);
+        rmdir($dir);
+    }
+});
+
+it('says which limit refused and whether the request was an order (29 Dec 2026)', function (string $path) {
+    $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'api429-'.bin2hex(random_bytes(6));
+    mkdir($dir);
+    config(['logging.default' => 'single', 'logging.channels.single.level' => 'error', 'logging.channels.single.path' => $dir.DIRECTORY_SEPARATOR.'laravel.log',
+        'logging.channels.throttle.path' => $dir.DIRECTORY_SEPARATOR.'api-429.log']);
+    Illuminate\Support\Facades\Log::forgetChannel('single');
+    Illuminate\Support\Facades\Log::forgetChannel('throttle');
+    $post = fn (): int => withHeaders([StorefrontServerKey::HEADER => '', 'Api-Code' => config()->string('compat.api_key')])
+        ->withServerVariables(['REMOTE_ADDR' => '10.77.0.12'])->postJson('http://api.shop-one.test'.$path, [])->status();
+
+    try {
+        // an empty order is refused by its own rules; the 11th in a minute by the order limit
+        $answers = array_map(fn (): int => $post(), range(1, 12));
+        expect(in_array(429, array_slice($answers, 0, 10), true))->toBeFalse()
+            ->and(array_slice($answers, 10))->toBe([429, 429]);
+        // the rest of the shared 60 goes; now the same order request is refused by the shared limit
+        for ($i = 0; $i < 60; $i++) {
+            withHeaders([StorefrontServerKey::HEADER => ''])->withServerVariables(['REMOTE_ADDR' => '10.77.0.12'])->getJson('http://api.shop-one.test/api/v2/watchizer/payment-methods');
+        }
+        expect($post())->toBe(429);
+        // and so is any other request: general too, but not an order
+        expect(withHeaders([StorefrontServerKey::HEADER => ''])->withServerVariables(['REMOTE_ADDR' => '10.77.0.12'])
+            ->getJson('http://api.shop-one.test/api/v2/watchizer/payment-methods')->status())->toBe(429);
+        Illuminate\Support\Facades\Log::forgetChannel('throttle');
+        gc_collect_cycles();
+
+        $text = implode('', array_map(fn (string $f): string => (string) file_get_contents($f), glob($dir.DIRECTORY_SEPARATOR.'api-429-*.log') ?: []));
+        expect(preg_match_all('/bucket=visitor limit=order kind=order minute=\S+ \S+ count reached 1\b/', $text))->toBe(1)
+            ->and(preg_match_all('/bucket=visitor limit=general kind=order minute=\S+ \S+ count reached 1\b/', $text))->toBe(1)
+            ->and(preg_match_all('/bucket=visitor limit=general kind=other minute=\S+ \S+ count reached 1\b/', $text))->toBe(1)
+            ->and(preg_match('/limit=order kind=other|10\.77\.0\.12|orders|add_order/', $text))->toBe(0);
+    } finally {
+        Illuminate\Support\Facades\Log::forgetChannel('single');
+        array_map(unlink(...), glob($dir.DIRECTORY_SEPARATOR.'*') ?: []);
+        rmdir($dir);
+    }
+})->with(['v2 orders' => '/api/v2/watchizer/orders', 'compat add_order' => '/api/add_order']);
+
+it('fixes the level and the 30 days of the 429 file in the code, whatever LOG_LEVEL says', function () {
+    $source = (string) file_get_contents(config_path('logging.php'));
+    expect(preg_match("/'throttle' => \[(.*?)\n        \],/s", $source, $m))->toBe(1)
+        ->and(str_contains($m[1] ?? 'env(', 'env('))->toBeFalse()
+        ->and(config('logging.channels.throttle.level'))->toBe('info')
+        ->and(config('logging.channels.throttle.days'))->toBe(30);
 });
 
 it('never lets the 429 counter break the 429 answer', function () {

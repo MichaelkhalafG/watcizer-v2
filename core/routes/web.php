@@ -16,6 +16,7 @@ use App\Http\Controllers\Manage\CampaignController;
 use App\Http\Controllers\Manage\CategoryController;
 use App\Http\Controllers\Manage\CustomerController;
 use App\Http\Controllers\Manage\GiftGuideController;
+use App\Http\Controllers\Manage\GiftOfferController;
 use App\Http\Controllers\Manage\HomeController;
 use App\Http\Controllers\Manage\HomeRailController;
 use App\Http\Controllers\Manage\InventoryController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Manage\ShippingController;
 use App\Http\Controllers\Manage\StorefrontController;
 use App\Http\Controllers\Manage\UnitController;
 use App\Http\Controllers\Manage\UserRoleController;
+use App\Http\Controllers\Manage\PickupChecksController;
 use App\Http\Controllers\Manage\PickupController;
 use App\Http\Controllers\Manage\WheelController;
 use App\Http\Middleware\EnsureDashboardAccess;
@@ -486,6 +488,19 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
             ->where('order', '[0-9]+')
             ->middleware('can:'.Role::MANAGE_ORDER_FULFILMENT)->name('orders.pickup.collect');
 
+        // Pickups awaiting confirmation (29 Dec 2026): the list of one shop, Confirm, and the one cancel the entry team
+        // holds - only while the pickup is still awaiting (PickupChecks claims it); every other cancel is the route below.
+        Route::middleware([
+            'can:'.Role::MANAGE_ORDER_FULFILMENT,
+            EnsureStorefrontScope::with(Role::MANAGE_ORDER_FULFILMENT),
+        ])->group(function (): void {
+            Route::get('storefronts/{storefront}/pickup-checks', [PickupChecksController::class, 'index'])->name('pickup_checks.index');
+            Route::post('storefronts/{storefront}/pickup-checks/{order}/confirm', [PickupChecksController::class, 'confirm'])
+                ->where('order', '[0-9]+')->name('pickup_checks.confirm');
+            Route::post('storefronts/{storefront}/pickup-checks/{order}/cancel', [PickupChecksController::class, 'cancel'])
+                ->where('order', '[0-9]+')->name('pickup_checks.cancel');
+        });
+
         // Cancel: money and stock. Admin only, and the stock return goes through
         // InventoryService inside OrderFulfilment::cancel() -- never a column write.
         Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])
@@ -621,6 +636,19 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
             Route::put('storefronts/{storefront}/wheel/prizes', [WheelController::class, 'prizes'])->name('wheel.prizes');
             // a new round (2026-11-08): everybody may spin again; the old round's codes keep their terms
             Route::post('storefronts/{storefront}/wheel/round', [WheelController::class, 'round'])->name('wheel.round');
+        });
+
+        /*
+        | THE GIFT OFFER (29 Dec 2026): a watch above a price, one free perfume. The entry team and administrators.
+        */
+        Route::middleware([
+            'can:'.Role::MANAGE_GIFT_OFFER,
+            EnsureStorefrontScope::with(Role::MANAGE_GIFT_OFFER),
+        ])->group(function (): void {
+            Route::get('storefronts/{storefront}/gift-offer', [GiftOfferController::class, 'index'])->name('gift_offer.index');
+            Route::put('storefronts/{storefront}/gift-offer', [GiftOfferController::class, 'update'])->name('gift_offer.update');
+            // the picker's search, perfumes only
+            Route::get('storefronts/{storefront}/gift-offer/products', [ProductPickerController::class, 'search'])->defaults('family', 'perfume')->name('gift_offer.products');
         });
 
         /*

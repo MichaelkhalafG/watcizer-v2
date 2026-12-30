@@ -10,6 +10,8 @@ use App\Http\Middleware\HttpCacheHeaders;
 use App\Http\Middleware\NegotiateLegacyLocale;
 use App\Http\Middleware\ResolveStorefront;
 use App\Http\Middleware\SetDashboardLocale;
+use App\Http\Middleware\ShopRead;
+use App\Support\Database\ShopReads;
 use App\Support\ThrottleLog;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -37,7 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->throttleApi();
         // TESTING MODE (2026-12-04): a shop's write is answered before the throttle, a controller or a query (ApiModeGate)
-        $middleware->api(prepend: [ApiModeGate::class]);
+        $middleware->api(prepend: [ApiModeGate::class, ShopRead::class]);   // + W2 (29 Dec 2026): limits for the shops' public reads
 
         // The dashboard's login route is `manage.login`, not the framework's default `login`.
         // Without this, `auth` throws RouteNotFoundException for a guest — a 500 where a redirect
@@ -57,6 +59,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // W2 (29 Dec 2026): a shop read the database could not answer in time is "come back", not "broken": the shop shows
+        // its last good copy, a crawler waits. Only while the shop-read mode is on; every other route answers as before.
+        $exceptions->render(fn (Throwable $e) => ShopReads::active() && ShopReads::isUnavailable($e)
+            ? response()->json(['message' => 'Temporarily unavailable'], 503, ['Retry-After' => '5', 'Cache-Control' => 'no-store, private'])
+            : null);
 
         /*
          * ── A dead end inside /manage is still inside /manage (D-17, 2026-09-19) ─────────────
@@ -83,7 +91,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // core's own 429s, counted per shop, bucket and minute (2026-12-06, item 13; ThrottleLog never throws)
             if ($status === 429 && $request->is('api/*')) {
-                ThrottleLog::record($request);
+                ThrottleLog::record($request, $exception);
             }
 
             if (! $request->is('manage', 'manage/*') || $request->expectsJson()) {

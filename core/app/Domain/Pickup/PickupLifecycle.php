@@ -79,7 +79,7 @@ final class PickupLifecycle
         $expires = Row::nstr($pickup, 'expires_at');
 
         return [
-            'ready' => $status === self::RESERVED && $orderStatus === 'processing',
+            'ready' => $status === self::RESERVED && $orderStatus === 'processing' && ! PickupChecks::awaiting(Row::int($pickup, 'order_id')),
             'extend' => $status === self::READY && Row::nstr($pickup, 'extended_at') === null,
             'collect' => $status === self::READY && $orderStatus === 'processing',
             // ready and past its collect-by time (a prepaid one waits for a person; a pay-at-store one for the job)
@@ -107,6 +107,10 @@ final class PickupLifecycle
         }
         if ($orderStatus !== 'processing') {
             throw new RuntimeException(ManageText::t('pickup.not_open', 'هذا الطلب ليس مفتوحًا (:status).', ['status' => OrderFulfilment::label($orderStatus)]));
+        }
+
+        if (PickupChecks::awaiting($orderId)) {
+            throw new RuntimeException(ManageText::t('pickup_checks.confirm_first', 'اتصل بالعميل وأكّد الحجز أولًا، ثم اجعله جاهزًا للاستلام.'));
         }
 
         $settings = Pickup::settings(Row::int($order, 'storefront_id'));
@@ -272,6 +276,7 @@ final class PickupLifecycle
     {
         DB::table(PickupCheckout::TABLE)->where('order_id', $orderId)->whereIn('status', PickupStores::OPEN)
             ->update(['status' => self::CANCELLED, 'closed_at' => now(), 'updated_at' => now()]);
+        PickupChecks::closeForCancelledOrder($orderId);
     }
 
     /**

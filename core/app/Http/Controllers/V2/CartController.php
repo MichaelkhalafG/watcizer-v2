@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\V2;
 
 use App\Domain\Addons\CartAddons;
+use App\Domain\Gifts\CartGift;
 use App\Domain\Analytics\TikTokEvents;
 use App\Http\Controllers\Controller;
 use App\Storefront\StorefrontCart;
@@ -124,6 +125,25 @@ class CartController extends Controller
         }
         if (! CartAddons::choose(Row::int($cart, 'storefront_id'), Row::int($cart, 'id'), $addon, filter_var($data['on'] ?? false, FILTER_VALIDATE_BOOLEAN))) {
             return $this->refuse('addon_unavailable', $userId === null ? $token : null);
+        }
+
+        return $this->respond($carts->payload($cart, self::coupon($request), $userId, self::phone($request), self::pickup($request)), $userId === null ? $token : null);
+    }
+
+    /**
+     * PUT cart/gift - the free perfume this cart wants ({"product_id": 123}), or none ({"product_id": null}); the gift
+     * offer (29 Dec 2026). Whether the cart is owed one is decided on every read and again by the order.
+     */
+    public function gift(Request $request, StorefrontCart $carts): JsonResponse
+    {
+        $data = Validator::make($request->all(), ['product_id' => 'present|nullable|integer|min:1'])->validate();
+        [$userId, $token] = $this->identity($request);
+        $cart = $carts->find($userId, $token);
+        if ($cart === null || $carts->lines($cart) === []) {
+            return $this->refuse('cart_empty', $userId === null ? $token : null);
+        }
+        if (! CartGift::choose(Row::int($cart, 'storefront_id'), Row::int($cart, 'id'), Val::nint($data, 'product_id'))) {
+            return $this->refuse('gift_unavailable', $userId === null ? $token : null);
         }
 
         return $this->respond($carts->payload($cart, self::coupon($request), $userId, self::phone($request), self::pickup($request)), $userId === null ? $token : null);

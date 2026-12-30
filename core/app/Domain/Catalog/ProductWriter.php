@@ -991,7 +991,7 @@ final class ProductWriter
 
         foreach (array_keys($ids) as $storefrontId) {
             $this->cache->forgetProduct($storefrontId, $productId);
-            $this->cache->flush($storefrontId);
+            $this->cache->flushExceptProducts($storefrontId);
         }
     }
 }

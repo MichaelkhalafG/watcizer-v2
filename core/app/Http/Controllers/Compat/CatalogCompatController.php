@@ -133,14 +133,14 @@ class CatalogCompatController extends Controller
      */
     public function blogs(): JsonResponse
     {
-        return response()->json(['blogs' => $this->compat->blogs->list()], 200, [], JSON_UNESCAPED_UNICODE);
+        return response()->json(['blogs' => $this->compat->blogs->listAnswer()], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
     /** GET catalog/blog?slug= — one published article of this storefront, or 404. */
     public function blog(Request $request): JsonResponse
     {
         $request->validate(['slug' => ['required', 'string', 'max:191']]);
-        $blog = $this->compat->blogs->one($request->string('slug')->toString());
+        $blog = $this->compat->blogs->oneAnswer($request->string('slug')->toString());
 
         return $blog === null
             ? response()->json(['blog' => null], 404)

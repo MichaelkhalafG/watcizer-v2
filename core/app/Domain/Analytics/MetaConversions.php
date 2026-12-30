@@ -109,11 +109,12 @@ final class MetaConversions
      */
     public static function recordSignals(int $orderId, Request $request): void
     {
+        // 29 Dec 2026: a click id is long; 236 characters after the longest prefix is what the column (255) holds
         $fb = static function (mixed $v): ?string {
             $v = is_string($v) ? trim($v) : '';
 
             // `fb.1.1554763741205.1098115397` / `fb.1.1554763741205.AbCdEf…` — anything else is not Meta's.
-            return preg_match('/^fb\.\d\.\d{10,13}\.[A-Za-z0-9_\-]{1,200}$/', $v) === 1 ? $v : null;
+            return preg_match('/^fb\.\d\.\d{10,13}\.[A-Za-z0-9_\-]{1,236}$/', $v) === 1 ? $v : null;
         };
         $ua = trim((string) $request->userAgent());
 

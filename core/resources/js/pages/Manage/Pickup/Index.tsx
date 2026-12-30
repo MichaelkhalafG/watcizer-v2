@@ -58,7 +58,11 @@ interface Terms {
     express_max: number | string;
     market_min: number | string;
     market_max: number | string;
-    max_open_store_pay: number | string;
+    phone_active: number | string;
+    device_day: number | string;
+    phone_item: number | string;
+    ip_day: number | string;
+    confirm_hours: number | string;
 }
 
 interface Props {
@@ -68,7 +72,7 @@ interface Props {
     terms: Terms;
     sentences: { express: { en: string; ar: string }; market: { en: string; ar: string } };
     stores: SavedStore[];
-    limits: { hold: number; extend: number; days: number; open: number };
+    limits: { hold: number; extend: number; days: number; guards: Record<'phone_active' | 'device_day' | 'phone_item' | 'ip_day' | 'confirm_hours', number> };
 }
 
 const toStore = (s: SavedStore): Store => ({
@@ -206,7 +210,6 @@ export default function PickupIndex({ storefront, storefronts, enabled, terms, s
                     <div className="flex flex-wrap gap-4">
                         {termField('hold_hours', t('pickup.hold_hours', 'مدة الحجز بعد «جاهز» (ساعة)'), limits.hold)}
                         {termField('extend_hours', t('pickup.extend_hours', 'تمديد واحد بطلب العميل (ساعة)'), limits.extend)}
-                        {termField('max_open_store_pay', t('pickup.max_open', 'حجوزات «الدفع في الفرع» المفتوحة لكل رقم'), limits.open)}
                     </div>
                     <div className="flex flex-wrap gap-6">
                         <div className="space-y-1">
@@ -233,6 +236,19 @@ export default function PickupIndex({ storefront, storefronts, enabled, terms, s
                     <p className="text-xs text-muted-foreground">
                         {t('pickup.window_note', 'الطلب الذي فيه منتج ماركت واحد على الأقل يأخذ مدة ماركت. يرى العميل هذه الجملة في صفحة إتمام الطلب وفي بريد التأكيد.')}
                     </p>
+                    <div className="space-y-2 border-t pt-3">
+                        <p className="text-sm font-medium">{t('pickup.guards_heading', 'حجوزات الدفع في الفرع: التأكيد والحدود')}</p>
+                        <div className="flex flex-wrap gap-4">
+                            {termField('confirm_hours', t('pickup.confirm_hours', 'ساعات التأكيد قبل الإلغاء التلقائي'), limits.guards.confirm_hours)}
+                            {termField('phone_active', t('pickup.phone_active', 'حجوزات مفتوحة لكل رقم'), limits.guards.phone_active)}
+                            {termField('phone_item', t('pickup.phone_item', 'حجوزات مفتوحة لنفس المنتج لكل رقم'), limits.guards.phone_item)}
+                            {termField('device_day', t('pickup.device_day', 'حجوزات لكل جهاز خلال ٢٤ ساعة'), limits.guards.device_day)}
+                            {termField('ip_day', t('pickup.ip_day', 'حجوزات لكل عنوان إنترنت خلال ٢٤ ساعة قبل وضع علامة'), limits.guards.ip_day)}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {t('pickup.guards_note', 'الحجز المدفوع أونلاين لا يخضع لأي من هذه القواعد. حدّا الرقم والجهاز يرفضان الحجز الجديد، أما عنوان الإنترنت فيضع علامة «مشكوك فيه» فقط.')}
+                        </p>
+                    </div>
                     <Button onClick={saveTerms} disabled={termsForm.processing}>
                         {t('pickup.save_terms', 'حفظ الشروط')}
                     </Button>

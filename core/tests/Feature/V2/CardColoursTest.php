@@ -135,11 +135,18 @@ it('costs the listing exactly ONE query against catalog_product_color per page, 
     getJson(H::base('products?per_page=96'))->assertOk();
     DB::connection()->flushQueryLog();
     DB::connection()->enableQueryLog();
-    getJson(H::base('products?per_page=96'))->assertOk();
+    // page 2: the same filters, not answered yet (since W2, 2026-12-28, a repeated page is one kept answer)
+    getJson(H::base('products?per_page=96&page=2'))->assertOk();
     $log = DB::connection()->getQueryLog();
     DB::connection()->disableQueryLog();
 
     $colourQueries = array_values(array_filter($log, fn (array $q) => str_contains(strtolower((string) $q['query']), 'catalog_product_color')));
     expect($colourQueries)->toHaveCount(1, 'the card colours must be ONE batch query per page, not one per card')
         ->and(count($log))->toBeLessThanOrEqual(6, 'the listing budget of QueryBudgetTest (≤ 6 warm) holds with the colours on the row');
+
+    DB::connection()->flushQueryLog();
+    DB::connection()->enableQueryLog();
+    getJson(H::base('products?per_page=96&page=2'))->assertOk();
+    expect(DB::connection()->getQueryLog())->toBe([], 'the same page again is the kept answer: no query at all (W2)');
+    DB::connection()->disableQueryLog();
 });

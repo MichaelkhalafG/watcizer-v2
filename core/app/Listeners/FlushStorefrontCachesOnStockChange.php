@@ -36,7 +36,7 @@ final class FlushStorefrontCachesOnStockChange
                 continue;
             }
             $this->cache->forgetProduct($storefrontId, $event->productId);
-            $this->cache->flush($storefrontId);
+            $this->cache->flushExceptProducts($storefrontId);      // the other products' pages stay (W2, 29 Dec 2026)
         }
     }
 }

@@ -1,4 +1,4 @@
-import { router, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import { useState } from "react";
 
 import { ConfirmAction } from "@/components/manage/ConfirmAction";
@@ -45,6 +45,7 @@ export interface PickupInfo {
     hold_hours: number;
     extend_hours: number;
     actions: { ready: boolean; extend: boolean; collect: boolean };
+    awaiting: { until: string | null; url: string } | null;
     overdue: boolean;
     late: boolean;
     whatsapp_url: string | null;
@@ -118,6 +119,15 @@ export function PickupPanel({
                 {errors.pickup ? <Alert tone="error">{errors.pickup}</Alert> : null}
                 {errors.code ? <Alert tone="error">{errors.code}</Alert> : null}
 
+                {pickup.awaiting ? (
+                    <Alert tone="warning">
+                        <strong>{t("pickup.awaiting", "في انتظار التأكيد")}</strong>{" "}
+                        {t("pickup.awaiting_body", "اتصل بالعميل ثم أكّد الحجز. يُلغى تلقائيًا في :until إن لم يؤكّده أحد.", { until: pickup.awaiting.until ?? "—" })}{" "}
+                        <Link href={pickup.awaiting.url} className="font-medium underline">
+                            {t("pickup.awaiting_link", "افتح القائمة للتأكيد أو الإلغاء")}
+                        </Link>
+                    </Alert>
+                ) : null}
                 {pickup.overdue && !pickup.pay_at_store ? (
                     <Alert tone="warning">
                         {t(

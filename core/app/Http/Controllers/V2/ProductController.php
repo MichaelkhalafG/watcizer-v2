@@ -56,7 +56,7 @@ class ProductController extends Controller
         ]);
 
         /** @var array<string, mixed> $input */
-        $page = $listing->run($input, '/'.$request->path());
+        $page = $listing->answer($input, '/'.$request->path());
         if ($page === null) {
             throw new NotFoundHttpException('Category not found');
         }

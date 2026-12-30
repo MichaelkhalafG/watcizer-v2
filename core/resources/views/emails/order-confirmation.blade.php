@@ -130,7 +130,7 @@
 
         @if(!empty($pickup))
         <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.2em;font-weight:700;color:#111;margin:18px 0 8px;">Ready For Pickup &middot; <span dir="rtl">موعد الاستلام</span></p>
-        <p style="font-size:13px;color:rgba(0,0,0,0.65);margin:0;line-height:1.7;">{{ $pickup['ready']['sentence']['en'] }} &middot; <span dir="rtl">{{ $pickup['ready']['sentence']['ar'] }}</span><br>We hold it for you for {{ $pickupHoldHours }} hours after it is ready. &middot; <span dir="rtl">نحتفظ به لك {{ $pickupHoldHours }} ساعة بعد أن يصبح جاهزًا.</span></p>
+        <p style="font-size:13px;color:rgba(0,0,0,0.65);margin:0;line-height:1.7;">@if(!empty($pickup['confirm'])){{ $pickup['confirm']['en'] }} &middot; <span dir="rtl">{{ $pickup['confirm']['ar'] }}</span><br>@endif{{ $pickup['ready']['sentence']['en'] }} &middot; <span dir="rtl">{{ $pickup['ready']['sentence']['ar'] }}</span><br>We hold it for you for {{ $pickupHoldHours }} hours after it is ready. &middot; <span dir="rtl">نحتفظ به لك {{ $pickupHoldHours }} ساعة بعد أن يصبح جاهزًا.</span></p>
         @else
         <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.2em;font-weight:700;color:#111;margin:18px 0 8px;">Estimated Delivery &middot; <span dir="rtl">موعد التوصيل</span></p>
         <p style="font-size:13px;color:rgba(0,0,0,0.65);margin:0;">2–5 business days &middot; <span dir="rtl">من ٢ إلى ٥ أيام عمل</span></p>

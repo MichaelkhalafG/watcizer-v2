@@ -34,6 +34,7 @@ import {
     Timer,
     Trash2,
     Users,
+    PhoneCall,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -53,6 +54,7 @@ import { useT } from '@/lib/i18n';
  */
 const ICONS: Record<string, ComponentType<{ className?: string }>> = {
     LayoutDashboard,
+    PhoneCall,
     Package,
     FolderTree,
     Layers,

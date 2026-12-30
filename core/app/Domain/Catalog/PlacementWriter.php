@@ -275,7 +275,7 @@ final class PlacementWriter
             }
 
             $this->cache->forgetProduct($storefrontId, $productId);
-            $this->cache->flush($storefrontId);
+            $this->cache->flushExceptProducts($storefrontId);
         });
     }
 
@@ -355,7 +355,7 @@ final class PlacementWriter
             $this->indexer->reindex($productId);
 
             $this->cache->forgetProduct($storefrontId, $productId);
-            $this->cache->flush($storefrontId);
+            $this->cache->flushExceptProducts($storefrontId);
         });
     }
 

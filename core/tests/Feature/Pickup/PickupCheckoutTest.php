@@ -165,7 +165,7 @@ it('refuses BEFORE writing: pickup off, another shop\'s or a switched-off store,
     expect(DB::table('orders')->count())->toBe($before)->and(DB::table('order_pickups')->count())->toBe(0);
 });
 
-it('caps pay-at-store like cash on delivery, and a phone holds at most two OPEN pay-at-store reservations', function () {
+it('caps pay-at-store like cash on delivery, and a phone holds at most ONE open pay-at-store reservation', function () {
     $setup = pkcSetup();
     $product = pkcProduct(2);
     $place = function () use ($setup, $product) {
@@ -179,7 +179,6 @@ it('caps pay-at-store like cash on delivery, and a phone holds at most two OPEN 
     DB::table('storefront_payment_methods')->where('id', $setup['method'])->update(['settings' => null]);
 
     $first = T::str($place()->assertCreated()->json('data.order_number'));
-    $place()->assertCreated();
     expect(T::str($place()->assertStatus(422)->json('error')))->toBe(PickupCheckout::LIMIT);
     // once one is collected, the phone may reserve again
     DB::table('order_pickups')->where('order_id', DB::table('orders')->where('order_number', $first)->value('id'))->update(['status' => 'collected']);

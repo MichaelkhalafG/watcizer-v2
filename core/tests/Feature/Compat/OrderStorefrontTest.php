@@ -214,6 +214,9 @@ it('has no NULL branch left in the payment callback, and knows every v2 write ro
         // a cart add-on ticked or unticked (2026-11-29): only an add-on of the PATH's storefront on a cart of that storefront,
         // proved in CartAddonsTest › "shows a shop's active add-ons" (another shop's add-on is refused, nothing written)
         'api/v2/{storefront}/cart/addons/{addon}',
+        // the free perfume chosen for a cart (29 Dec 2026): only on a cart of the PATH's storefront and only a perfume of that
+        // storefront's offer, proved in GiftOfferTest › "keeps the choice to the shop of its path"
+        'api/v2/{storefront}/cart/gift',
         'api/v2/{storefront}/cart/items',
         'api/v2/{storefront}/cart/items/{item}',
         // the abandoned-cart e-mail's button (2026-11-25): reads a reminder of the PATH's storefront only and writes nothing,

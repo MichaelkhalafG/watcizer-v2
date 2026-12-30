@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Pickup\PickupChecks;
 use App\Domain\Pickup\PickupLifecycle;
 use Illuminate\Console\Command;
 
@@ -15,6 +16,9 @@ use Illuminate\Console\Command;
  * ledger and e-mails the customer that the reservation was released. A claim per row: a tick that overlaps a
  * collection, an extension, a dashboard cancel or another tick changes nothing twice. Prepaid pickups are never
  * cancelled here (that would owe a refund); the dashboard shows them as overdue.
+ *
+ * And, first, the pay-at-the-store pickups nobody CONFIRMED in time (29 Dec 2026, PickupChecks): at most twenty a run,
+ * the same cancel; a pickup made before that release has no confirmation row and is never touched.
  *
  * Runs every five minutes from routes/console.php.
  *
@@ -28,10 +32,18 @@ final class OrdersExpirePickupsCommand extends Command
 
     protected $description = 'Release pay-at-the-store pickup reservations past their collect-by time and return their stock';
 
-    public function handle(PickupLifecycle $pickups): int
+    public function handle(PickupLifecycle $pickups, PickupChecks $checks): int
     {
         $limit = is_numeric($this->option('limit')) ? max(1, (int) $this->option('limit')) : 100;
         $dry = (bool) $this->option('dry-run');
+
+        $unconfirmed = $checks->expireDue(min($limit, PickupChecks::PER_RUN), $dry);
+        if ($unconfirmed !== []) {
+            $this->info(($dry ? 'Would cancel, not confirmed: #' : count($unconfirmed).' unconfirmed pickup(s) cancelled: #').implode(', #', $unconfirmed));
+        }
+        if (! $dry) {
+            PickupChecks::forgetOld();
+        }
 
         $numbers = $pickups->expireDue($limit, $dry);
         if ($numbers === []) {

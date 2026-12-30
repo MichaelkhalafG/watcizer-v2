@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\V2;
 
 use App\Domain\Pickup\Pickup;
+use App\Domain\Pickup\PickupFormStamp;
 use App\Domain\Pickup\PickupStores;
 use App\Http\Controllers\Controller;
 use App\Storefront\StorefrontContext;
@@ -41,6 +42,8 @@ class PickupController extends Controller
             'enabled' => $settings['enabled'] && $stores !== [],
             'stores' => $stores,
             'hold_hours' => $settings['hold_hours'],
+            // when this page opened, signed; it comes back with a pickup order (29 Dec 2026, PickupFormStamp)
+            'stamp' => PickupFormStamp::issue($ctx->id()),
             'windows' => [
                 'express' => self::window($settings['express_days'], Pickup::KIND_EXPRESS),
                 'market' => self::window($settings['market_days'], Pickup::KIND_MARKET),

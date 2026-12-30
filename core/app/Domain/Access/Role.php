@@ -66,6 +66,7 @@ enum Role: string
         self::EDIT_PRODUCT_SLUG,
         self::DELETE_PRODUCTS,
         self::MANAGE_LEGACY_CONTENT,
+        self::MANAGE_GIFT_OFFER,
         self::MANAGE_MEDIA,
         self::VIEW_ORDERS,
         self::MANAGE_ORDER_FULFILMENT,
@@ -157,6 +158,12 @@ enum Role: string
     public const DELETE_PRODUCTS = 'delete-products';
 
     public const MANAGE_LEGACY_CONTENT = 'manage-legacy-content'; // offers, banners, blogs (4C)
+
+    /**
+     * THE GIFT OFFER PAGE (29 Dec 2026): a watch above a price, one free perfume. Its own ability because the entry team
+     * runs it (Michael's decision) while every other promotion stays an administrator's ({@see self::MANAGE_PROMOTIONS}).
+     */
+    public const MANAGE_GIFT_OFFER = 'manage-gift-offer';
 
     public const MANAGE_MEDIA = 'manage-media';                   // uploads
 
@@ -299,6 +306,7 @@ enum Role: string
                 self::MANAGE_CATALOG,
                 self::MANAGE_PLACEMENT,
                 self::MANAGE_LEGACY_CONTENT,
+                self::MANAGE_GIFT_OFFER,
                 self::MANAGE_MEDIA,
                 self::VIEW_ORDERS,
                 self::MANAGE_ORDER_FULFILMENT,

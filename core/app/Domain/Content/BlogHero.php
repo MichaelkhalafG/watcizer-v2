@@ -7,6 +7,7 @@ namespace App\Domain\Content;
 use App\Domain\Catalog\SearchExposure;
 use App\Storefront\ProductCards;
 use App\Support\Coerce;
+use App\Storefront\StorefrontCache;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -206,6 +207,7 @@ final class BlogHero
                     ->update(['cover_alt' => mb_substr($pick['alt'][$locale], 0, 255)]);
             }
         });
+        app(StorefrontCache::class)->articlesChanged(Coerce::int(DB::table('core_blogs')->where('id', $blogId)->value('storefront_id')));
     }
 
     /**

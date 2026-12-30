@@ -39,6 +39,11 @@ final class ProductPickerController
         }
 
         $query = self::base($storefront->id);
+        // a screen that picks one kind of product says so on its own route (the gift offer: perfumes, 29 Dec 2026)
+        $family = $request->route()?->defaults['family'] ?? null;
+        if (is_string($family)) {
+            $query->where('p.family', $family);
+        }
         if ($ids !== []) {
             // 300 = the largest selection a screen keeps (a campaign's, Campaigns::MAX_PRODUCTS); it was 50 while the
             // largest was a home rail's 24, and a longer list would have shown its tail as "no longer available".
@@ -65,6 +70,8 @@ final class ProductPickerController
                 'price' => $price,
                 'was' => $price < $selling ? $selling : null,
                 'in_stock' => Row::int($row, 'stock_express') + Row::int($row, 'stock_market') > 0,
+                'stock_express' => Row::int($row, 'stock_express'),
+                'stock_market' => Row::int($row, 'stock_market'),
                 'visible' => Row::bool($row, 'is_visible'),
             ];
         }

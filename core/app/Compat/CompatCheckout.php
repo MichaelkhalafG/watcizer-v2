@@ -2,6 +2,7 @@
 
 namespace App\Compat;
 
+use App\Domain\Gifts\GiftLine;
 use App\Domain\Inventory\Actor;
 use App\Domain\Inventory\InsufficientOfferStock;
 use App\Domain\Inventory\InsufficientStock;
@@ -157,6 +158,8 @@ final class CompatCheckout
          * (`$addressId` null) and its reservation is written beside it (App\Domain\Pickup\PickupCheckout::record).
          */
         string $fulfilment = 'delivery',
+        /* The gift offer's free perfume (29 Dec 2026), or null: every caller but the v2 checkout. */
+        ?GiftLine $gift = null,
     ): int {
         $now = now();
         $orderId = (int) DB::table('orders')->insertGetId([
@@ -238,6 +241,27 @@ final class CompatCheckout
                 'piece_price' => '0.00',
                 'total_price' => '0.00',
                 'type_stock' => $reward->typeStock,
+                'color_band' => null,
+                'color_dial' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        // the gift offer's perfume: the same kind of line as a promotion's reward (a real line at price 0, its stock taken
+        // by the commit below and given back by a cancel), with no promotion rule behind it (29 Dec 2026, CartGift)
+        if ($gift !== null) {
+            DB::table('order_items')->insert([
+                'order_id' => $orderId,
+                'product_id' => $gift->productId,
+                'variant_id' => null,
+                'promotion_rule_id' => null,
+                'is_reward' => true,
+                'offer_id' => null,
+                'quantity' => 1,
+                'piece_price' => '0.00',
+                'total_price' => '0.00',
+                'type_stock' => $gift->typeStock,
                 'color_band' => null,
                 'color_dial' => null,
                 'created_at' => $now,

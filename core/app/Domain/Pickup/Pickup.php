@@ -22,7 +22,12 @@ use Illuminate\Validation\ValidationException;
  *   express_days         [min, max] business days until "ready" for items in OUR stock (1–2: they only travel to the store)
  *   market_days          [min, max] for items SOURCED first (4–7, the delivery promise of the shops' own shipping page);
  *                        an order with any market line is promised the market window
- *   max_open_store_pay   open pay-at-store reservations one phone may hold at once (2)
+ *   phone_active         active pay-at-store pickups one phone may hold at once (1; 29 Dec 2026 - it replaced
+ *                        `max_open_store_pay`, 2, whose stored value is left alone)
+ *   device_day           pay-at-store pickups one device may make in 24 hours (2)
+ *   phone_item           active pay-at-store pickups of one product a phone may hold (1)
+ *   ip_day               pickups from one address in 24 hours before the next is marked suspicious (2)
+ *   confirm_hours        hours the team has to confirm a pay-at-store pickup before it is cancelled (24)
  *
  * Michael's decisions of 2026-11-14: every product (express AND market) may be picked up; pay online or at the store
  * (the store method capped like cash on delivery, on the Payments screen); order number + 4-digit code at the counter,
@@ -43,7 +48,10 @@ final class Pickup
     /** @var array{0: int, 1: int} */
     public const DEFAULT_MARKET_DAYS = [4, 7];
 
-    public const DEFAULT_MAX_OPEN_STORE_PAY = 2;
+    /** The limits and the confirmation time (29 Dec 2026): key => [default, highest the dashboard may set]. */
+    public const GUARDS = [
+        'phone_active' => [1, 20], 'device_day' => [2, 50], 'phone_item' => [1, 20], 'ip_day' => [2, 100], 'confirm_hours' => [24, 168],
+    ];
 
     public const KIND_EXPRESS = 'express';
 
@@ -56,13 +64,12 @@ final class Pickup
 
     public const MAX_DAYS = 60;
 
-    public const MAX_OPEN_LIMIT = 20;
 
     /**
      * The shop's pickup settings, the defaults where a key is absent. One primary-key read, never cached (switching it
      * OFF must bite at once).
      *
-     * @return array{enabled: bool, hold_hours: int, extend_hours: int, express_days: array{0: int, 1: int}, market_days: array{0: int, 1: int}, max_open_store_pay: int}
+     * @return array{enabled: bool, hold_hours: int, extend_hours: int, express_days: array{0: int, 1: int}, market_days: array{0: int, 1: int}, phone_active: int, device_day: int, phone_item: int, ip_day: int, confirm_hours: int}
      */
     public static function settings(int $storefrontId): array
     {
@@ -82,7 +89,7 @@ final class Pickup
     /**
      * The same answer from a DECODED settings column (the resolved storefront row a v2 request already holds).
      *
-     * @return array{enabled: bool, hold_hours: int, extend_hours: int, express_days: array{0: int, 1: int}, market_days: array{0: int, 1: int}, max_open_store_pay: int}
+     * @return array{enabled: bool, hold_hours: int, extend_hours: int, express_days: array{0: int, 1: int}, market_days: array{0: int, 1: int}, phone_active: int, device_day: int, phone_item: int, ip_day: int, confirm_hours: int}
      */
     public static function settingsFrom(mixed $settings): array
     {
@@ -98,8 +105,18 @@ final class Pickup
             'extend_hours' => $int($bag['extend_hours'] ?? null, self::DEFAULT_EXTEND_HOURS, 0, self::MAX_EXTEND_HOURS),
             'express_days' => self::daysPair($bag['express_days'] ?? null, self::DEFAULT_EXPRESS_DAYS),
             'market_days' => self::daysPair($bag['market_days'] ?? null, self::DEFAULT_MARKET_DAYS),
-            'max_open_store_pay' => $int($bag['max_open_store_pay'] ?? null, self::DEFAULT_MAX_OPEN_STORE_PAY, 1, self::MAX_OPEN_LIMIT),
+            'phone_active' => $int($bag['phone_active'] ?? null, ...self::bounds('phone_active')),
+            'device_day' => $int($bag['device_day'] ?? null, ...self::bounds('device_day')),
+            'phone_item' => $int($bag['phone_item'] ?? null, ...self::bounds('phone_item')),
+            'ip_day' => $int($bag['ip_day'] ?? null, ...self::bounds('ip_day')),
+            'confirm_hours' => $int($bag['confirm_hours'] ?? null, ...self::bounds('confirm_hours')),
         ];
+    }
+
+    /** @return array{0: int, 1: int, 2: int} default, lowest, highest */
+    private static function bounds(string $key): array
+    {
+        return [self::GUARDS[$key][0], 1, self::GUARDS[$key][1]];
     }
 
     public static function enabled(int $storefrontId): bool
@@ -138,7 +155,7 @@ final class Pickup
     /**
      * The terms — all or nothing; every refusal lands on its own field.
      *
-     * @param  array<string, mixed>  $terms  hold_hours, extend_hours, express_min, express_max, market_min, market_max, max_open_store_pay
+     * @param  array<string, mixed>  $terms  hold_hours, extend_hours, express_min, express_max, market_min, market_max, and each key of GUARDS
      *
      * @throws ValidationException
      */
@@ -152,7 +169,6 @@ final class Pickup
         $exMax = $num('express_max');
         $mkMin = $num('market_min');
         $mkMax = $num('market_max');
-        $maxOpen = $num('max_open_store_pay');
         if ($hold === null || $hold < 1 || $hold > self::MAX_HOLD_HOURS) {
             $errors['hold_hours'] = ManageText::t('pickup.hold_range', 'مدة الحجز بالساعات من 1 إلى :max.', ['max' => self::MAX_HOLD_HOURS]);
         }
@@ -169,8 +185,14 @@ final class Pickup
                 $errors[$maxKey] = ManageText::t('pickup.days_order', 'الحد الأقصى لا يقل عن الحد الأدنى.');
             }
         }
-        if ($maxOpen === null || $maxOpen < 1 || $maxOpen > self::MAX_OPEN_LIMIT) {
-            $errors['max_open_store_pay'] = ManageText::t('pickup.max_open_range', 'عدد الحجوزات المفتوحة للرقم الواحد من 1 إلى :max.', ['max' => self::MAX_OPEN_LIMIT]);
+        $guards = [];
+        foreach (self::GUARDS as $key => [, $max]) {
+            $n = $num($key);
+            if ($n === null || $n < 1 || $n > $max) {
+                $errors[$key] = ManageText::t('pickup.guard_range', 'رقم من 1 إلى :max.', ['max' => $max]);
+            } else {
+                $guards[$key] = $n;
+            }
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -181,8 +203,7 @@ final class Pickup
             'extend_hours' => $extend,
             'express_days' => [$exMin, $exMax],
             'market_days' => [$mkMin, $mkMax],
-            'max_open_store_pay' => $maxOpen,
-        ];
+        ] + $guards;
         self::writeBag($storefrontId, $patch);
         $old = array_intersect_key($before, $patch);
         if ($old != $patch) {

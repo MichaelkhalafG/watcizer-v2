@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * Before anything is written (`prepare`): the shop's switch is ON; the store is one of ITS active stores; the contact
  * phone is an Egyptian mobile (the order has no address to carry one); the payment suits a pickup — online (a card
  * method) or AT THE STORE (the `store` method row, its amount limit already checked by CheckoutMethods) — never cash on
- * delivery or WhatsApp; and a phone holds at most `max_open_store_pay` OPEN pay-at-store reservations.
+ * delivery or WhatsApp; and a pay-at-store pickup is inside the shop's limits ({@see PickupLimits}, 29 Dec 2026).
  *
  * Written with the order (`record`): the store's snapshot, a 4-digit pickup code, the ready window the slowest line
  * decides (market if any line is sourced first), `reserved` now. Stock is held by the order itself, exactly as for a
@@ -44,9 +44,10 @@ final class PickupCheckout
      * Null-free answer: either a refusal (`status` + `body`, nothing written) or what the order needs.
      *
      * @param  array<string, mixed>  $data  the validated body (pickup_store_id, phone, guest_phone, payment_method_id)
-     * @return array{refusal: array{status: int, body: array<string, mixed>}}|array{store: array{id: int, position: int, name_en: string, name_ar: string, address_en: string, address_ar: string, hours_en: string|null, hours_ar: string|null, map_url: string|null, phone: string|null, whatsapp: string|null, is_active: bool}, settings: array{enabled: bool, hold_hours: int, extend_hours: int, express_days: array{0: int, 1: int}, market_days: array{0: int, 1: int}, max_open_store_pay: int}, phone: string, pay_at_store: bool}
+     * @param  list<int>  $productIds  what the cart holds, for the limit per product
+     * @return array{refusal: array{status: int, body: array<string, mixed>}}|array{store: array{id: int, position: int, name_en: string, name_ar: string, address_en: string, address_ar: string, hours_en: string|null, hours_ar: string|null, map_url: string|null, phone: string|null, whatsapp: string|null, is_active: bool}, settings: array{enabled: bool, hold_hours: int, extend_hours: int, express_days: array{0: int, 1: int}, market_days: array{0: int, 1: int}, phone_active: int, device_day: int, phone_item: int, ip_day: int, confirm_hours: int}, phone: string, pay_at_store: bool}
      */
-    public function prepare(int $storefrontId, array $data, string $legacyMethod, ?string $postedMethodId): array
+    public function prepare(int $storefrontId, array $data, string $legacyMethod, ?string $postedMethodId, array $productIds = [], ?string $deviceHash = null): array
     {
         $settings = Pickup::settings($storefrontId);
         if (! $settings['enabled']) {
@@ -80,15 +81,9 @@ final class PickupCheckout
             return ['refusal' => ['status' => 422, 'body' => ['error' => $u['code'], 'messages' => $u['messages']]]];
         }
         if ($payAtStore) {
-            $open = DB::table(self::TABLE)->where('storefront_id', $storefrontId)->where('phone_key', Wheel::phoneKey($phone))
-                ->where('pay_at_store', true)->whereIn('status', PickupStores::OPEN)->count();
-            if ($open >= $settings['max_open_store_pay']) {
-                $n = $settings['max_open_store_pay'];
-
-                return self::refuse(self::LIMIT, [
-                    'en' => "This number already has {$n} reservation(s) to pay at the store. Collect one first, or pay online now.",
-                    'ar' => "لهذا الرقم {$n} حجز للدفع في الفرع بالفعل. استلم أحدها أولًا، أو ادفع أونلاين الآن.",
-                ]);
+            $over = PickupLimits::refusal($storefrontId, $settings, $phone, $deviceHash, $productIds, $store['phone']);
+            if ($over !== null) {
+                return self::refuse(self::LIMIT, $over);
             }
         }
 
@@ -133,7 +128,7 @@ final class PickupCheckout
     /**
      * What the customer is shown about a pickup order — the confirmation page, the e-mails — or null for a delivery.
      *
-     * @return array{status: string, code: string, pay_at_store: bool, store: array{name: array{en: string, ar: string}, address: array{en: string, ar: string}, hours: array{en: string|null, ar: string|null}, map_url: string|null, phone: string|null, whatsapp: string|null}, ready: array{kind: string, min: int, max: int, sentence: array{en: string, ar: string}}, ready_at: string|null, expires_at: string|null}|null
+     * @return array{status: string, code: string, pay_at_store: bool, store: array{name: array{en: string, ar: string}, address: array{en: string, ar: string}, hours: array{en: string|null, ar: string|null}, map_url: string|null, phone: string|null, whatsapp: string|null}, ready: array{kind: string, min: int, max: int, sentence: array{en: string, ar: string}}, ready_at: string|null, expires_at: string|null, confirm: array{en: string, ar: string}|null}|null
      */
     public static function facts(int $orderId): ?array
     {
@@ -159,6 +154,8 @@ final class PickupCheckout
             'ready' => $window + ['sentence' => Pickup::readySentence($window)],
             'ready_at' => Row::nstr($row, 'ready_at'),
             'expires_at' => Row::nstr($row, 'expires_at'),
+            // "we will call you to confirm", while the team has not (29 Dec 2026); null once confirmed, or paid online
+            'confirm' => PickupChecks::awaiting($orderId) ? PickupChecks::sentence(Pickup::settings(Row::int($row, 'storefront_id'))['confirm_hours']) : null,
         ];
     }
 

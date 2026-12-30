@@ -4,6 +4,7 @@ namespace App\Storefront;
 
 use App\Compat\CompatCart;
 use App\Domain\Addons\CartAddons;
+use App\Domain\Gifts\CartGift;
 use App\Compat\CompatCheckout;
 use App\Domain\Analytics\MetaConversions;
 use App\Domain\Analytics\TikTokEvents;
@@ -13,13 +14,18 @@ use App\Domain\Inventory\InsufficientStock;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Orders\OrderCustomer;
+use App\Domain\Orders\OrderNumberClash;
 use App\Domain\Orders\UnpaidOrders;
 use App\Domain\Payment\CheckoutMethods;
 use App\Domain\Payment\OfflineProvider;
 use App\Domain\Payment\PaymentInitiator;
 use App\Domain\Payment\StartFailure;
 use App\Domain\Pickup\PickupCheckout;
+use App\Domain\Pickup\PickupChecks;
+use App\Domain\Pickup\PickupFormStamp;
 use App\Domain\Pickup\PickupLifecycle;
+use App\Domain\Pickup\PickupLimits;
+use App\Domain\Wheel\Wheel;
 use App\Domain\Promotions\CartLine;
 use App\Domain\Promotions\CartSnapshot;
 use App\Domain\Promotions\CouponStatus;
@@ -28,6 +34,7 @@ use App\Domain\Promotions\PromotionEngine;
 use App\Domain\Promotions\PromotionOutcome;
 use App\Domain\Promotions\PromotionSkips;
 use App\Domain\Shipping\FreeShipping;
+use App\Support\Val;
 use App\Transform\Row;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +96,23 @@ final class StorefrontCheckout
      */
     public function place(Request $request, ?int $userId, ?string $guestToken, ?int $addressId, array $data): array
     {
+        if (($data['fulfilment'] ?? null) !== 'pickup') {
+            return $this->placeOne($request, $userId, $guestToken, $addressId, $data);
+        }
+        // two pickups sent at the same moment from one phone or device are placed one after the other (29 Dec 2026)
+        $phone = self::str($data['phone'] ?? null) ?? self::str($data['guest_phone'] ?? null);
+
+        return PickupLimits::alone($this->ctx->id(), $phone, Wheel::hashOf(self::str($data['pickup_device'] ?? null)),
+            fn (): array => $this->placeOne($request, $userId, $guestToken, $addressId, $data));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private function placeOne(Request $request, ?int $userId, ?string $guestToken, ?int $addressId, array $data, bool $again = false): array
+    {
+        $postedAddressId = $addressId;   // as posted: the attempt below may create one, and a rollback takes it away
         $storefrontId = $this->ctx->id();
         if ($storefrontId < 1) {
             // The path resolved no storefront: an order without one is never written (Michael, round 6).
@@ -113,9 +137,16 @@ final class StorefrontCheckout
         $pickup = ($data['fulfilment'] ?? null) === 'pickup';
         $pickupPlan = null;
         if ($pickup) {
-            $prepared = $this->pickups->prepare($storefrontId, $data, $legacyMethod, $postedMethodId);
+            $device = Wheel::hashOf(self::str($data['pickup_device'] ?? null));
+            $pickupCart = $this->carts->find($userId, $guestToken);
+            $prepared = $this->pickups->prepare($storefrontId, $data, $legacyMethod, $postedMethodId,
+                $pickupCart === null ? [] : array_column($this->carts->lines($pickupCart), 'product_id'), $device);
             if (isset($prepared['refusal'])) {
                 return $prepared['refusal'];
+            }
+            // the hidden field no person sees: filled, the order is refused with the page's general message
+            if ($prepared['pay_at_store'] && ($data['pickup_website'] ?? null) !== null) {
+                return ['status' => 422, 'body' => ['error' => 'order_failed']];
             }
             $pickupPlan = $prepared;
             $addressId = null;
@@ -221,6 +252,16 @@ final class StorefrontCheckout
                 $serverTotal = round(max(0.0, $goodsTotal - $promotion->discount) + $addonTotal, 2);
             }
 
+            // THE GIFT OFFER (29 Dec 2026): decided here from the order's own lines and the discounts just computed, never from
+            // the body. Not owed: no gift line. Owed but sold out: said once, the choice forgotten, and the next press goes through.
+            $gift = CartGift::forOrder($storefrontId, Row::int($cart, 'id'), self::giftLines($priced, $promotion), $promotion->rewards !== []);
+            if ($gift['sold_out']) {
+                self::unwindTo($outer);
+
+                return self::giftSoldOut(Row::int($cart, 'id'));
+            }
+            $giftLine = $gift['gift'];
+
             // THE order writer, unchanged, with the path's storefront.
             $writer = new CompatCheckout(new CompatCart($storefrontId), $this->inventory, $storefrontId);
             $orderId = $writer->placeOrder(
@@ -236,10 +277,22 @@ final class StorefrontCheckout
                 $priced,
                 $promotion,
                 $pickupPlan !== null ? 'pickup' : 'delivery',
+                $giftLine,
             );
+            if ($giftLine !== null) {
+                CartGift::record($orderId, $giftLine);
+            }
             if ($pickupPlan !== null) {
                 $this->pickups->record($orderId, $storefrontId, $pickupPlan['store'], $pickupPlan['settings'], $priced,
                     $pickupPlan['phone'], $pickupPlan['pay_at_store']);
+                if ($pickupPlan['pay_at_store']) {
+                    // it waits for the team's call (29 Dec 2026, PickupChecks); a pickup paid online does not
+                    PickupChecks::open($orderId, $storefrontId, $pickupPlan['settings'], Wheel::phoneKey($pickupPlan['phone']),
+                        self::str($data['guest_name'] ?? null) ?? self::nameOf($userId), $pickupPlan['phone'], [
+                            'ip_hash' => Wheel::hashOf($request->ip()), 'device_hash' => $device,
+                            'fill_seconds' => PickupFormStamp::age($storefrontId, self::str($data['pickup_stamp'] ?? null)),
+                        ]);
+                }
             }
             PromotionDiscounts::record($orderId, $promotion);
             // the order's own copy of each add-on (name and price as they are now): what every screen and e-mail reads
@@ -256,10 +309,25 @@ final class StorefrontCheckout
             DB::commit();
         } catch (InsufficientStock|InsufficientOfferStock $e) {
             self::unwindTo($outer);
+            if (($giftLine ?? null) !== null && $e instanceof InsufficientStock && $e->productId === $giftLine->productId) {
+                // another order took the last one between the check and the reservation
+                return self::giftSoldOut(Row::int($cart, 'id'));
+            }
 
             return ['status' => 422, 'body' => ['error' => 'insufficient_stock', 'product_id' => $e instanceof InsufficientStock ? $e->productId : null]];
         } catch (Throwable $e) {
             self::unwindTo($outer);
+            /*
+             * TWO ORDERS AT THE SAME INSTANT (29 Dec 2026, OrderNumberClash): the other one took the number. This attempt
+             * is rolled back whole by the line above, and no payment, e-mail or event has left yet (all of them come after
+             * the commit), so the order is placed ONCE more from the top: cart, prices, stock and gift read again, and a new
+             * number by the normal path. That exact clash only, and never a second time.
+             */
+            if (! $again && OrderNumberClash::is($e)) {
+                Log::notice('order number clash: placing the order once more', ['storefront_id' => $storefrontId]);
+
+                return $this->placeOne($request, $userId, $guestToken, $postedAddressId, $data, again: true);
+            }
             Log::error($e);
 
             return ['status' => 500, 'body' => ['error' => 'server_error', 'ref' => (string) Str::uuid()]];
@@ -279,6 +347,8 @@ final class StorefrontCheckout
             'fulfilment' => $pickupPlan !== null ? 'pickup' : 'delivery',
             // each add-on the order was charged for, for the confirmation page (already inside `total`)
             'addons' => array_map(fn (array $a): array => ['name' => $a['name'], 'price' => $a['price']], $addons),
+            // the free perfume the order carries, for the confirmation page (already an order line, at price 0)
+            'gift' => $giftLine === null ? null : ['product_id' => $giftLine->productId],
         ];
         if ($pickupPlan !== null) {
             // what the confirmation shows: the store, the code, the ready window, how it is paid
@@ -337,6 +407,50 @@ final class StorefrontCheckout
         StartFailure::logCancel($orderId, $storefrontId, count($movements));
         // a pickup whose card payment never started closes its reservation too (2026-11-14)
         PickupLifecycle::closeForCancelledOrder($orderId);
+    }
+
+    /**
+     * The order's lines as the gift offer reads them: the price charged, and what the promotions took off each line.
+     *
+     * @param  list<array<string, mixed>>  $priced
+     * @return list<array{product_id: int, variant_id: int|null, bucket: string, quantity: int, unit: float, discount: float}>
+     */
+    private static function giftLines(array $priced, PromotionOutcome $promotion): array
+    {
+        $off = [];
+        foreach ($promotion->lines as $line) {
+            $off[$line['index']] = ($off[$line['index']] ?? 0.0) + $line['amount'];
+        }
+        $out = [];
+        foreach ($priced as $i => $line) {
+            $out[] = ['product_id' => Val::int($line, 'product_id'), 'variant_id' => Val::nint($line, 'variant_id'), 'bucket' => Val::str($line, 'type_stock'),
+                'quantity' => Val::int($line, 'quantity'), 'unit' => (float) Val::str($line, 'piece_price'), 'discount' => $off[$i] ?? 0.0];
+        }
+
+        return $out;
+    }
+
+    private static function nameOf(?int $userId): ?string
+    {
+        $raw = $userId === null ? null : DB::table('users')->where('id', $userId)->first(['first_name', 'last_name']);
+        if (! is_object($raw)) {
+            return null;
+        }
+        $user = Row::cast($raw);
+
+        return trim((Row::nstr($user, 'first_name') ?? '').' '.(Row::nstr($user, 'last_name') ?? ''));
+    }
+
+    /** @return array{status: int, body: array<string, mixed>} */
+    private static function giftSoldOut(int $cartId): array
+    {
+        CartGift::forgetCart($cartId);
+
+        return ['status' => 422, 'body' => ['error' => 'gift_sold_out', 'messages' => [
+            // i18n-exempt: customer text, both languages carried together
+            'en' => 'The free perfume you chose has just run out. Choose another one in your cart, or place the order again without a gift.',
+            'ar' => 'العطر الهدية اللي اخترته خلص للتو. اختر عطرًا آخر من السلة، أو أكّد الطلب مرة أخرى بدون هدية.', // i18n-exempt: customer text
+        ]]];
     }
 
     /**

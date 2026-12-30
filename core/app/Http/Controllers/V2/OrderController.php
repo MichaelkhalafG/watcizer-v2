@@ -85,10 +85,20 @@ class OrderController extends Controller
             'coupon' => Val::nstr($data, 'coupon'),
             'fulfilment' => Val::nstr($data, 'fulfilment') ?? 'delivery',
             'pickup_store_id' => Val::nint($data, 'pickup_store_id'),
+            // a pay-at-store pickup's checks (29 Dec 2026): the hidden field, the signed opening time, the device's own id.
+            // Read as they come and never a validation error: a wrong one is refused or marked by StorefrontCheckout.
+            'pickup_website' => self::short($request->input('website')),
+            'pickup_stamp' => self::short($request->input('pickup_stamp')),
+            'pickup_device' => self::short($request->input('device')),
         ];
         $result = $checkout->place($request, $userId, $guestToken, Val::nint($data, 'address_id'), $fields);
 
         return $this->respond($result['body'], $result['status']);
+    }
+
+    private static function short(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, 200) : null;
     }
 
     /** @param  array<string, mixed>  $body */

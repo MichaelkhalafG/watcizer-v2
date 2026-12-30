@@ -7,6 +7,7 @@ use App\Domain\Access\Role;
 use App\Domain\Access\Roles;
 use App\Domain\Addons\CartAddons;
 use App\Domain\Inventory\Actor;
+use App\Domain\Gifts\CartGift;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Notifications\PickupWhatsApp;
@@ -18,6 +19,7 @@ use App\Domain\Payment\CallbackPolicy;
 use App\Domain\Payment\StartFailure;
 use App\Domain\Pickup\Pickup;
 use App\Domain\Pickup\PickupCheckout;
+use App\Domain\Pickup\PickupChecks;
 use App\Domain\Pickup\PickupLifecycle;
 use App\Domain\Promotions\PromotionDiscounts;
 use App\Models\User;
@@ -525,6 +527,7 @@ final class OrderController
                 'variant' => Coerce::nstr($i['variant'] ?? null),
                 'quantity' => Coerce::int($i['quantity'] ?? 0),
                 'total' => Coerce::str($i['total_price'] ?? '0'),
+                'gift' => ($i['is_gift'] ?? false) === true,
             ], $items),
             'totals' => self::totals($orderRow, $items),
             'printed' => PickupLifecycle::cairo(now()->toDateTimeString()),
@@ -982,6 +985,8 @@ final class OrderController
     {
         $out = [];
         $hexes = [];
+        $gifts = CartGift::linkOf($orderId);
+        $titles = [];
         foreach (
             DB::table('order_items as oi')
                 ->leftJoin('catalog_products as p', 'p.id', '=', 'oi.product_id')
@@ -998,7 +1003,7 @@ final class OrderController
                 ->orderBy('oi.id')
                 ->get([
                     'oi.id', 'oi.product_id', 'oi.variant_id', 'oi.offer_id', 'oi.quantity',
-                    'oi.piece_price', 'oi.total_price', 'oi.type_stock', 'oi.color_band', 'oi.color_dial',
+                    'oi.piece_price', 'oi.total_price', 'oi.type_stock', 'oi.color_band', 'oi.color_dial', 'oi.is_reward',
                     'p.wa_code', 'pt.title as title_ar', 'pte.title as title_en',
                     'v.label as variant_label', 'v.sku as variant_sku',
                 ]) as $raw
@@ -1044,12 +1049,24 @@ final class OrderController
                     : InventoryService::bucketForTypeStock(Row::nstr($row, 'type_stock')),
                 'color_band' => self::colour(Row::nstr($row, 'color_band')),
                 'color_dial' => self::colour(Row::nstr($row, 'color_dial')),
+                // a free item (a promotion's, or the gift offer's perfume), and for the latter the watch it belongs to
+                'is_gift' => Row::bool($row, 'is_reward'),
+                'gift_for' => null,
             ];
 
             foreach (['color_band', 'color_dial'] as $slot) {
                 foreach (self::colour(Row::nstr($row, $slot)) ?? [] as $part) {
                     $hexes[] = $part['hex'];
                 }
+            }
+        }
+
+        if ($gifts !== []) {
+            foreach ($out as $line) {
+                $titles[$line['id']] = $line['title'];
+            }
+            foreach ($out as $i => $line) {
+                $out[$i]['gift_for'] = $titles[$gifts[$line['id']] ?? 0] ?? null;
             }
         }
 
@@ -1586,6 +1603,7 @@ final class OrderController
             return null;
         }
         $options = PickupLifecycle::options($row, $orderStatus);
+        $check = PickupChecks::row($orderId);
         $storefrontId = Row::int($row, 'storefront_id');
         $settings = Pickup::settings($storefrontId);
         $who = static function (?int $id): ?string {
@@ -1623,6 +1641,11 @@ final class OrderController
             'actions' => ['ready' => $options['ready'], 'extend' => $options['extend'], 'collect' => $options['collect']],
             'overdue' => $options['overdue'],
             'late' => $options['late'],
+            // the team has not called yet (29 Dec 2026): Confirm and Cancel are on the shop's list
+            'awaiting' => $check !== null && Row::str($check, 'state') === PickupChecks::AWAITING ? [
+                'until' => PickupLifecycle::cairo(Row::nstr($check, 'confirm_by')),
+                'url' => route('manage.pickup_checks.index', ['storefront' => $storefrontId]),
+            ] : null,
             'whatsapp_url' => PickupWhatsApp::url($orderId, $customer?->phone, $customer?->name),
             'slip_url' => route('manage.orders.pickup.slip', ['order' => $orderId]),
         ];

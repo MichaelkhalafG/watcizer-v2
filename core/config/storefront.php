@@ -34,6 +34,25 @@ return [
         'sitemap' => 21600,
     ],
 
+    /*
+    | The limits of a shop's public reads (W2, 29 Dec 2026; App\Support\Database\ShopReads and ConnectSlots). The host
+    | allows 20 new connections a second for the whole account: shop reads take at most 10, and 5 of them at once.
+    | slots_per_second = 0 switches the ceiling off.
+    */
+    'reads' => [
+        'connect_seconds' => 3,
+        'read_seconds' => 6,              // a little over statement_seconds: only a server that stopped answering gets here
+        'pause_seconds' => 3,             // after a connect that was never answered, no new one for this long
+        'statement_seconds' => 5,
+        'request_seconds' => 12,
+        'build_wait_seconds' => 8,        // how long a request without a copy waits for the one that builds it
+        'slots_per_second' => (int) env('SHOP_READ_CONNECTIONS_PER_SECOND', 10),
+        'slots_burst' => 5,
+        'slot_wait_ms' => 4000,
+        'slot_wait_covered_ms' => 300,    // when a copy can be served instead
+        'one_connection' => true,
+    ],
+
     'http_cache' => [
         // PRIVATE since 2026-10-19 (the deploy rehearsal — measured on production): Hostinger's CDN keeps ONE copy per
         // URL and ignores `Vary: Origin`, so a `public, s-maxage=600` answer carried the CORS header of whichever request

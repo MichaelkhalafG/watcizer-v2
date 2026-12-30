@@ -114,6 +114,8 @@ final class Navigation
                     // order queue and ONE stock list and filters them, because partitioning the
                     // shop floor by storefront would mean two tabs to run one day.
                     self::item('orders', ManageText::t('common.orders', 'الطلبات'), 'ShoppingCart', Role::VIEW_ORDERS, route: 'manage.orders.index', badge: $newOrders),
+                    // Pay-at-store pickups the team has to call about (29 Dec 2026).
+                    self::item('pickup_checks', ManageText::t('pickup_checks.title', 'حجوزات في انتظار التأكيد'), 'PhoneCall', Role::MANAGE_ORDER_FULFILMENT, route: 'manage.pickup_checks.index', params: ['storefront' => $storefrontId]),
                     // The people who buy — read-only, same ability as the queue (wave 4D).
                     self::item('customers', ManageText::t('common.customers', 'العملاء'), 'Contact', Role::VIEW_ORDERS, route: 'manage.customers.index'),
                     self::item('inventory', ManageText::t('common.inventory', 'المخزون'), 'Boxes', Role::MANAGE_INVENTORY, route: 'manage.inventory.index'),
@@ -140,6 +142,8 @@ final class Navigation
                     self::item('home_rails', ManageText::t('home_rails.title', 'أشرطة الصفحة الرئيسية'), 'Rows3', Role::MANAGE_LEGACY_CONTENT, route: 'manage.home_rails.index', params: ['storefront' => $storefrontId]),
                     // The gift guide's tiles and the gift picks (2026-11-29): shown by the shop while a season is on.
                     self::item('gift_guide', ManageText::t('gift_guide.title', 'دليل الهدايا'), 'Sparkles', Role::MANAGE_LEGACY_CONTENT, route: 'manage.gift_guide.index', params: ['storefront' => $storefrontId]),
+                    // The gift offer (29 Dec 2026): a watch above a price, choose one free perfume.
+                    self::item('gift_offer', ManageText::t('gift_offer.title', 'عرض الهدية'), 'Gift', Role::MANAGE_GIFT_OFFER, route: 'manage.gift_offer.index', params: ['storefront' => $storefrontId]),
                     // Timed campaigns — Hot Deals and Flash Sale (Part 2, 2026-11-05).
                     self::item('campaigns', ManageText::t('campaigns.title', 'الحملات المؤقتة'), 'Timer', Role::MANAGE_LEGACY_CONTENT, route: 'manage.campaigns.index', params: ['storefront' => $storefrontId]),
                     self::item('blogs', ManageText::t('nav.blogs', 'المقالات'), 'Newspaper', Role::MANAGE_LEGACY_CONTENT, route: 'manage.blogs.index'),

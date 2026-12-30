@@ -56,6 +56,7 @@
                 <p style="margin:4px 0;"><strong style="color:#111;">Pickup code:</strong> {{ $pickup['code'] }}</p>
                 <p style="margin:4px 0;"><strong style="color:#111;">Ready window:</strong> {{ $pickup['ready']['sentence']['en'] }} ({{ $pickup['ready']['kind'] }})</p>
                 <p style="margin:4px 0;"><strong style="color:#111;">Payment:</strong> {{ $pickup['pay_at_store'] ? 'At the store, on collection' : 'Online' }}</p>
+                @if(!empty($pickup['confirm']))<p style="margin:4px 0;"><strong style="color:#111;">Awaiting confirmation:</strong> call the customer, then confirm it on the dashboard.</p>@endif
                 @endif
         <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f8f8f8;border-radius:8px;">
             <tr><td style="padding:12px 16px;font-size:13px;color:#333;">

@@ -54,7 +54,7 @@ function pkHours(int $storefrontId): void
  */
 function pkTerms(array $patch = []): array
 {
-    return $patch + ['hold_hours' => 48, 'extend_hours' => 24, 'express_min' => 1, 'express_max' => 2, 'market_min' => 4, 'market_max' => 7, 'max_open_store_pay' => 2];
+    return $patch + ['hold_hours' => 48, 'extend_hours' => 24, 'express_min' => 1, 'express_max' => 2, 'market_min' => 4, 'market_max' => 7, 'phone_active' => 1, 'device_day' => 2, 'phone_item' => 1, 'ip_day' => 2, 'confirm_hours' => 24];
 }
 
 it('creates the tables, the fulfilment column and an optional address, seeds the two stores for every shop, and keeps both tables through a rebuild', function () {
@@ -89,10 +89,10 @@ it('is OFF by default with the agreed terms, and falls back to them when a store
     expect($s['enabled'])->toBeFalse()
         ->and($s['hold_hours'])->toBe(48)->and($s['extend_hours'])->toBe(24)
         ->and($s['express_days'])->toBe([1, 2])->and($s['market_days'])->toBe([4, 7])
-        ->and($s['max_open_store_pay'])->toBe(2);
-    $bad = Pickup::settingsFrom(['pickup' => ['enabled' => 'yes', 'hold_hours' => 0, 'extend_hours' => 999, 'express_days' => [3, 1], 'market_days' => [4], 'max_open_store_pay' => 0]]);
+        ->and(array_intersect_key($s, Pickup::GUARDS))->toBe(['phone_active' => 1, 'device_day' => 2, 'phone_item' => 1, 'ip_day' => 2, 'confirm_hours' => 24]);
+    $bad = Pickup::settingsFrom(['pickup' => ['enabled' => 'yes', 'hold_hours' => 0, 'extend_hours' => 999, 'express_days' => [3, 1], 'market_days' => [4], 'phone_active' => 0, 'confirm_hours' => 9999]]);
     expect($bad['enabled'])->toBeFalse()->and($bad['hold_hours'])->toBe(48)->and($bad['extend_hours'])->toBe(24)
-        ->and($bad['express_days'])->toBe([1, 2])->and($bad['market_days'])->toBe([4, 7])->and($bad['max_open_store_pay'])->toBe(2);
+        ->and($bad['express_days'])->toBe([1, 2])->and($bad['market_days'])->toBe([4, 7])->and($bad['phone_active'])->toBe(1)->and($bad['confirm_hours'])->toBe(24);
 });
 
 it('promises the market window when any line is sourced first, and says it in both languages', function () {
@@ -144,13 +144,13 @@ it('turns ON only with an active store, logs the switch, and turns OFF again', f
 
 it('saves the terms all or nothing, each refusal on its field', function () {
     actingAs(Staff::admin());
-    put('/manage/storefronts/2/pickup/terms', pkTerms(['hold_hours' => 0, 'market_min' => 6, 'market_max' => 5, 'max_open_store_pay' => 99]))
-        ->assertSessionHasErrors(['hold_hours', 'market_max', 'max_open_store_pay']);
+    put('/manage/storefronts/2/pickup/terms', pkTerms(['hold_hours' => 0, 'market_min' => 6, 'market_max' => 5, 'phone_active' => 99, 'confirm_hours' => 0]))
+        ->assertSessionHasErrors(['hold_hours', 'market_max', 'phone_active', 'confirm_hours']);
     expect(Pickup::settings(2)['market_days'])->toBe([4, 7]);
 
-    put('/manage/storefronts/2/pickup/terms', pkTerms(['hold_hours' => 72, 'market_min' => 5, 'market_max' => 10, 'max_open_store_pay' => 3]))->assertSessionHasNoErrors();
+    put('/manage/storefronts/2/pickup/terms', pkTerms(['hold_hours' => 72, 'market_min' => 5, 'market_max' => 10, 'phone_active' => 3, 'confirm_hours' => 12]))->assertSessionHasNoErrors();
     $s = Pickup::settings(2);
-    expect($s['hold_hours'])->toBe(72)->and($s['market_days'])->toBe([5, 10])->and($s['max_open_store_pay'])->toBe(3)
+    expect($s['hold_hours'])->toBe(72)->and($s['market_days'])->toBe([5, 10])->and($s['phone_active'])->toBe(3)->and($s['confirm_hours'])->toBe(12)
         ->and(Pickup::settings(1)['hold_hours'])->toBe(48);
     expect(Pickup::readySentence(['min' => 5, 'max' => 10])['ar'])->toBe('جاهز للاستلام خلال ٥–١٠ أيام عمل');
 });

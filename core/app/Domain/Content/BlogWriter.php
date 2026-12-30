@@ -8,6 +8,7 @@ use App\Compat\CatalogWarmer;
 use App\Compat\CompatBlogs;
 use App\Compat\CompatLocaleSitemap;
 use App\Domain\Seo\IndexNow;
+use App\Storefront\StorefrontCache;
 use App\Support\Coerce;
 use App\Support\LegacySlug;
 use App\Support\ManageText;
@@ -331,6 +332,7 @@ final class BlogWriter
         // page at its Arabic slug, percent-encoded (SEO Phase 3)
         app(IndexNow::class)->queue($storefrontId, $slug === null ? ['/blogs'] : ['/blogs', '/blog/'.$slug], 'article changed',
             $slug !== null && $slugAr !== null ? ['/blog/'.$slug => '/blog/'.rawurlencode($slugAr)] : []);
+        app(StorefrontCache::class)->articlesChanged($storefrontId);   // the kept list and articles (W2, 29 Dec 2026)
         CompatLocaleSitemap::forget($storefrontId);
         try {
             app(CatalogWarmer::class)->warmSitemaps([$storefrontId]);

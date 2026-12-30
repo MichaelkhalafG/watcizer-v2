@@ -124,6 +124,42 @@ final class ProductListing
         private readonly ProductCards $cards,
     ) {}
 
+    /** How long a listing page is kept whole (W2): a write that changes it is seen at once, this is for what no write tells. */
+    public const ANSWER_SECONDS = 300;
+
+    /** Pages past this one are asked for by crawlers only and are not kept. */
+    public const ANSWER_PAGES = 40;
+
+    /**
+     * run(), kept whole for the shops' public reads (W2, 29 Dec 2026): a listing page asked the database 7 times on every
+     * request with every cache warm, so every listing request was a new connection. Not kept: a search, a price range
+     * (endless addresses), and a campaign's list, which must be empty the second the campaign ends.
+     *
+     * @param  array<string, mixed>  $input  validated request input
+     * @return array<array-key, mixed>|null
+     */
+    public function answer(array $input, string $selfPath): ?array
+    {
+        $given = array_filter($input, fn ($v) => $v !== null && $v !== '');
+        ksort($given);
+        if (isset($given['q']) || isset($given['price_min']) || isset($given['price_max']) || isset($given['campaign'])
+            || self::intIn($given['page'] ?? null, 1, 100000, 1) > self::ANSWER_PAGES) {
+            return $this->run($input, $selfPath);
+        }
+        $kept = $this->cache->answer($this->ctx->id(), 'listing_answer', json_encode([$given, $selfPath, $this->ctx->locale], JSON_THROW_ON_ERROR), self::ANSWER_SECONDS,
+            function () use ($input, $selfPath): ?array {
+                $page = $this->run($input, $selfPath);
+
+                return $page === null ? null : ['page' => $page, 'tags' => $this->ctx->tags->all()];
+            });
+        if ($kept === null) {
+            return null;
+        }
+        $this->ctx->tags->restore(Coerce::arr($kept['tags'] ?? null));
+
+        return Coerce::arr($kept['page'] ?? null);
+    }
+
     /**
      * @param  array<string, mixed>  $input  validated request input
      * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>, links: array<string, string|null>}|null null when a category filter names an unknown node
