@@ -24,6 +24,7 @@ import { flushSync } from 'react-dom'
 import { checkoutView } from '../../lib/cartRead'
 import { openPickupForm, pickupFormFields } from '../../lib/pickupForm'
 import { metaIdFields } from '../../lib/metaIds'
+import { paymentTestPass } from '../../lib/paymentTest'
 import PickupChoice from '../../Components/Checkout/PickupChoice'
 import { inLang, readyWindowFor } from '../../lib/pickup'
 import { useUIStore } from '../../Store/uiStore'
@@ -215,7 +216,7 @@ const OrderSummary = memo(function OrderSummary({
         </div>
       ) : null}
       {/* a gift a code grants (a wheel prize, 2026-11-14 as on Watchizer): a line at no charge */}
-      <GiftLine isRTL={isRTL} className="wz-checkout-line is-save wz-checkout-gift" valueClassName="v" />
+      <GiftLine isRTL={isRTL} className="wz-checkout-line is-save wz-checkout-gift" valueClassName="v" notes />
       {promotion.rewards.map((reward) => (
         <div className="wz-checkout-line is-save wz-checkout-gift" key={`gift-${reward.product_id}`}>
           <span>
@@ -541,6 +542,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
     if (initiateFired.current) return
     if (items.length === 0 || subtotal <= 0) return
     initiateFired.current = true
+    if (paymentTestPass()) return // a test checkout opened from the dashboard is not a checkout (paymentTest.js)
     trackInitiateCheckout({
       value: payable(subtotal, promotion.discount, 0),
       coupon: couponApplied,
@@ -587,6 +589,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
   // A chosen method the order has since outgrown (or that disappeared): nothing counts as
   // selected, so the shopper picks again instead of meeting a refusal after pressing the button.
   const chosenOnline = methodId == null ? null : offered.find((m) => m.id === methodId)
+  const isTestMethod = chosenOnline?.test === true // listed only for the developer's test pass (paymentTest.js)
   const choiceLost = methodId == null || !chosenOnline || Boolean(chosenOnline.reason)
 
   // ── Validation gate ──────────────────────────────────────────────────────
@@ -710,7 +713,8 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
         // the landing the payment callback sends the browser to fires it for a PAID order only —
         // see the card note at the top of src/scripts/pixels.js.
         if (data.redirect_url) {
-          savePendingPurchase({
+          // a TEST method's order is no sale: with nothing saved, the landing has no Purchase to send (paymentTest.js)
+          if (!isTestMethod) savePendingPurchase({
             orderNumber: data.order_number,
             value: payable(subtotal, promotion.discount, 0),
             shipping: sentShipping,
@@ -757,8 +761,11 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
           shippingPrice: sentShipping,
           // each cart add-on core charged (its name and price as the order keeps them)
           addons: Array.isArray(data.addons) ? data.addons : [],
-          // the free perfume core put on the order (29 Dec 2026): its name as the cart showed it
-          gift: data.gift ? giftOffer.getSnapshot().gift?.options.find((o) => o.id === data.gift.product_id)?.title ?? null : null,
+          // the free perfumes core put on the order: named by core (30 Dec 2026), or as the cart showed the one of a core
+          // of the release before
+          gifts: Array.isArray(data.gifts)
+            ? data.gifts.map((g) => g.title)
+            : [data.gift ? giftOffer.getSnapshot().gift?.options.find((o) => o.id === data.gift.product_id)?.title : null].filter(Boolean),
           paymentMethod,
           // a pickup: the store, the code and the window core recorded (click & collect)
           ...(isPickup && data.pickup ? { pickup: data.pickup, holdHours: pickup.hold_hours } : {}),
@@ -784,7 +791,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
         setBanner(b.messages?.[lang] || t('Pick up in store is not available for this order.', 'الاستلام من الفرع غير متاح لهذا الطلب.'))
         queryClient.invalidateQueries({ queryKey: ['pickup'] })
       } else if (status === 422 && b.error === 'gift_sold_out') {
-        // the perfume ran out as the order was placed: said once, nothing was written, the next press goes without it
+        // the perfume ran out as the order was placed: said once, nothing was written, the next press goes with the other gifts only
         await cartStore.fetchCart()
         setBannerToCart(true)
         setBanner(b.messages?.[isRTL ? 'ar' : 'en'] || t('The free perfume has just run out. Place the order again without a gift.', 'العطر الهدية نفد للتو. أكّد الطلب مرة أخرى بدون هدية.'))
@@ -829,7 +836,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
       setProcessing(false)
     }
   }, [
-    canSubmit, items, paymentMethod, methodId, refetchMethods, notes, useInline, street,
+    canSubmit, items, paymentMethod, methodId, isTestMethod, refetchMethods, notes, useInline, street,
     apartment, shippingid, phone, selectedAddressId, isGuest, firstName, lastName, email,
     isRTL, lang, fmt, cleanupAfterOrder, router, setOrderData, shippingName, activeCity, user, t,
     subtotal, promotion, payTotal, couponApplied, isPickup, chosenStore, pickup.hold_hours, queryClient,
@@ -1177,6 +1184,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
                         <span className="wz-checkout-dot" aria-hidden="true" />
                         <div className="wz-checkout-payopt-main">
                           <div className="wz-checkout-payopt-title">
+                            {m.test ? <b>TEST · </b> : null}
                             {name}
                             {/* the line icon only where no picture was uploaded */}
                             {Icon && !badge ? (

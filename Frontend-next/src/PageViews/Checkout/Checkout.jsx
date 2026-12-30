@@ -217,7 +217,7 @@ const OrderSummary = memo(function OrderSummary({
           <span className="v">−{fmt(promotion.discount)} {currency}</span>
         </div>
       ) : null}
-      <GiftLine isRTL={isRTL} className="wz-checkout-line is-save wz-checkout-gift" valueClassName="v" />
+      <GiftLine isRTL={isRTL} className="wz-checkout-line is-save wz-checkout-gift" valueClassName="v" notes />
       {promotion.rewards.map((reward) => (
         <div className="wz-checkout-line is-save wz-checkout-gift" key={`gift-${reward.product_id}`}>
           <span>
@@ -793,8 +793,11 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
           shippingPrice: sentShipping,
           // each cart add-on core charged (its name and price as the order keeps them)
           addons: Array.isArray(data.addons) ? data.addons : [],
-          // the free perfume core put on the order (29 Dec 2026): its name as the cart showed it
-          gift: data.gift ? giftOffer.getSnapshot().gift?.options.find((o) => o.id === data.gift.product_id)?.title ?? null : null,
+          // the free perfumes core put on the order: named by core (30 Dec 2026), or as the cart showed the one of a core
+          // of the release before
+          gifts: Array.isArray(data.gifts)
+            ? data.gifts.map((g) => g.title)
+            : [data.gift ? giftOffer.getSnapshot().gift?.options.find((o) => o.id === data.gift.product_id)?.title : null].filter(Boolean),
           paymentMethod,
           // a pickup: the store, the code and the window core recorded (click & collect)
           ...(isPickup && data.pickup ? { pickup: data.pickup, holdHours: pickup.hold_hours } : {}),
@@ -820,7 +823,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
         setBanner(b.messages?.[isRTL ? 'ar' : 'en'] || t('Pick up in store is not available for this order.', 'الاستلام من الفرع غير متاح لهذا الطلب.'))
         queryClient.invalidateQueries({ queryKey: ['pickup'] })
       } else if (status === 422 && b.error === 'gift_sold_out') {
-        // the perfume ran out as the order was placed: said once, nothing was written, the next press goes without it
+        // the perfume ran out as the order was placed: said once, nothing was written, the next press goes with the other gifts only
         await cartStore.fetchCart()
         setBannerToCart(true)
         setBanner(b.messages?.[isRTL ? 'ar' : 'en'] || t('The free perfume has just run out. Place the order again without a gift.', 'العطر الهدية نفد للتو. أكّد الطلب مرة أخرى بدون هدية.'))

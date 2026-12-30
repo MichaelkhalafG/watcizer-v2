@@ -132,7 +132,7 @@ export const TRUST_PAGES = {
                 // the Google sentence only while this storefront runs Google sign-in (L3, 2026-10-19 — TrustPage)
                 { text: '**Your account.** We keep your name, email, phone number and password; the password is stored encrypted. We use them to sign you in and show your orders.', withGoogle: ' You can also sign in with Google.' },
                 '**Your orders.** We keep your delivery address, phone number and the items you buy. We use them to deliver and to handle exchanges and returns. We keep order records for as long as we need them for that and for our accounts.',
-                '**Online payments.** Our payment provider, MyFatoorah, handles them. We never see or store your card number.',
+                '**Online payments.** Our payment providers, MyFatoorah and Paymob, handle them. We never see or store your card number.',
                 "**“Email me when it’s back”.** We keep the address you leave and use it only for that product. The email has a link to stop it. We delete the request 30 days after we email you, or after 180 days if the product doesn't come back.",
                 "**Emails about new products.** If you have an account and haven't visited for a while, we may email you a few new products, at most once a week. Every email has an unsubscribe link, and unsubscribing is permanent.",
               ],
@@ -154,7 +154,7 @@ export const TRUST_PAGES = {
           title: 'Who we share it with',
           blocks: [
             { p: 'Only what each one needs:' },
-            { ul: ['our delivery partner: your name, address and phone number;', 'MyFatoorah: online payments;', 'Meta and TikTok: advert measurement, as above;', 'Cloudflare: Turnstile, an invisible check that protects our review form from automated reviews ([Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/));', 'our email provider.'] },
+            { ul: ['our delivery partner: your name, address and phone number;', 'MyFatoorah and Paymob: online payments;', 'Meta and TikTok: advert measurement, as above;', 'Cloudflare: Turnstile, an invisible check that protects our review form from automated reviews ([Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/));', 'our email provider.'] },
             { p: 'We do not sell your data.' },
           ],
         },
@@ -176,7 +176,7 @@ export const TRUST_PAGES = {
               ul: [
                 { text: '**حسابك.** نحفظ اسمك وبريدك الإلكتروني ورقم هاتفك وكلمة المرور، وكلمة المرور محفوظة مشفّرة. نستخدمها لتسجيل دخولك وعرض طلباتك.', withGoogle: ' يمكنك أيضاً تسجيل الدخول بحساب جوجل.' },
                 '**طلباتك.** نحفظ عنوان التوصيل ورقم الهاتف والمنتجات التي تشتريها. نستخدمها للتوصيل وللاستبدال والإرجاع. نحتفظ بسجلات الطلبات طالما احتجنا إليها لذلك ولحساباتنا.',
-                '**الدفع أونلاين.** يتولاه مزوّد الدفع MyFatoorah. لا نرى رقم بطاقتك ولا نحفظه.',
+                '**الدفع أونلاين.** يتولاه مزوّدا الدفع MyFatoorah وPaymob. لا نرى رقم بطاقتك ولا نحفظه.',
                 '**«أبلغني عند التوفر».** نحفظ البريد الذي تتركه ونستخدمه لهذا المنتج فقط. في الرسالة رابط لإيقافها. نحذف الطلب بعد ٣٠ يوماً من مراسلتك، أو بعد ١٨٠ يوماً إن لم يعد المنتج متوفراً.',
                 '**رسائل المنتجات الجديدة.** إن كان لديك حساب ولم تزر الموقع منذ فترة، قد نرسل إليك بعض المنتجات الجديدة، مرة في الأسبوع على الأكثر. في كل رسالة رابط لإلغاء الاشتراك، والإلغاء نهائي.',
               ],
@@ -195,7 +195,7 @@ export const TRUST_PAGES = {
           title: 'مع من نشاركها',
           blocks: [
             { p: 'فقط ما يحتاجه كل طرف:' },
-            { ul: ['شريك التوصيل: الاسم والعنوان ورقم الهاتف؛', 'MyFatoorah: الدفع أونلاين؛', 'ميتا وتيك توك: قياس الإعلانات كما سبق؛', 'Cloudflare: خدمة Turnstile، فحص غير مرئي يحمي نموذج التقييمات من التقييمات الآلية ([ملحق خصوصية Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/))؛', 'مزوّد البريد الإلكتروني.'] },
+            { ul: ['شريك التوصيل: الاسم والعنوان ورقم الهاتف؛', 'MyFatoorah وPaymob: الدفع أونلاين؛', 'ميتا وتيك توك: قياس الإعلانات كما سبق؛', 'Cloudflare: خدمة Turnstile، فحص غير مرئي يحمي نموذج التقييمات من التقييمات الآلية ([ملحق خصوصية Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/))؛', 'مزوّد البريد الإلكتروني.'] },
             { p: 'لا نبيع بياناتك.' },
           ],
         },
@@ -225,7 +225,7 @@ export const TRUST_PAGES = {
           title: 'Payment',
           blocks: [
             { p: 'You can pay:' },
-            { ul: ['cash on delivery;', 'by bank card online through MyFatoorah;', 'with the other MyFatoorah methods shown at checkout.'] },
+            { ul: ['cash on delivery;', 'by bank card online through MyFatoorah or Paymob;', 'with the other online methods shown at checkout.'] },
             { p: 'Checkout shows the methods available for your order.' },
             { p: INSPECT_FULL.en },
           ],
@@ -278,7 +278,7 @@ export const TRUST_PAGES = {
           title: 'الدفع',
           blocks: [
             { p: 'يمكنك الدفع:' },
-            { ul: ['نقداً عند الاستلام؛', 'بالبطاقة البنكية أونلاين عبر MyFatoorah؛', 'بوسائل MyFatoorah الأخرى المعروضة عند إتمام الطلب.'] },
+            { ul: ['نقداً عند الاستلام؛', 'بالبطاقة البنكية أونلاين عبر MyFatoorah أو Paymob؛', 'بوسائل الدفع الأونلاين الأخرى المعروضة عند إتمام الطلب.'] },
             { p: 'وتعرض صفحة إتمام الطلب الوسائل المتاحة لطلبك.' },
             { p: INSPECT_FULL.ar },
           ],

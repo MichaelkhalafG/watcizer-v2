@@ -23,7 +23,7 @@ const { giftOffer } = await import('../src/lib/giftOffer.js')
 describe('the gift sheet and the cart store', () => {
   it('a cart that is read shows the offer and opens nothing', async () => {
     await cartStore.fetchCart()
-    expect(giftOffer.getSnapshot()).toMatchObject({ open: false, gift: { chosen: null } })
+    expect(giftOffer.getSnapshot()).toMatchObject({ open: false, gift: { units: [{ chosen: null }] } })
   })
   it('the checkout putting the cart right opens nothing', async () => {
     await cartStore.reconcile()

@@ -90,7 +90,7 @@ function OrderConfirmation() {
     shippingPrice = 0,
     // the cart add-ons the order was charged for (gift wrapping and the like, 2026-11-29): [{ name: {en, ar}, price }]
     addons = [],
-    gift = null,
+    gifts = [],
     paymentMethod = 'cash',
     // the coupon code the order used (M1u), for the Purchase event
     coupon = null,
@@ -216,14 +216,14 @@ function OrderConfirmation() {
                     <b>{fmt(it.lineTotal)} {currency}</b>
                   </div>
                 ))}
-                {gift ? (
-                  <div className="wz-oc-item">
+                {(Array.isArray(gifts) ? gifts : []).map((gift, i) => (
+                  <div className="wz-oc-item" key={`gift-${i}`}>
                     <span>
                       {t('Gift', 'هدية')}: {(isRTL ? gift.ar || gift.en : gift.en || gift.ar) || ''}
                     </span>
                     <b>{t('Free', 'مجانًا')}</b>
                   </div>
-                ) : null}
+                ))}
                 {/* each cart add-on, its own line (already inside the total) */}
                 {(Array.isArray(addons) ? addons : []).map((a, i) => (
                   <div className="wz-oc-item" key={`addon-${i}`}>

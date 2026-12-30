@@ -34,6 +34,13 @@
 .wz-gifts__policy, .wz-gifts__err { margin: 0; font-size: 13px; color: var(--wz-ink-2, #555); }
 .wz-gifts__err { color: #b42318; }
 .wz-gifts__ok { min-height: 48px; border: 0; border-radius: var(--wz-r-card, 10px); background: var(--wz-ink, #111); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.wz-gifts__item.is-out { opacity: 0.5; cursor: default; }
+.wz-gifts__steps { display: flex; gap: 8px; flex: none; overflow-x: auto; padding: 3px; margin: -3px; }
+.wz-gifts__steps button { flex: none; min-width: 48px; height: 44px; padding: 0 12px; border: 2px solid var(--wz-line, #e5e5e5); border-radius: 999px; background: none; color: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.wz-gifts__steps button[aria-current] { border-color: var(--wz-ink, #111); background: var(--wz-ink, #111); color: #fff; }
+.wz-gifts__for, .wz-gifts__why { margin: 0; font-size: 14px; line-height: 1.6; }
+.wz-gifts__foot { display: grid; gap: 4px; flex: none; }
+.wz-gifts__skip { min-height: 44px; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wz-gifts__ok:disabled { opacity: 0.45; cursor: default; }
 
 .wz-giftc { display: grid; gap: 8px; margin-block: 16px; padding: 12px 14px; border: 2px solid var(--wz-line, #e5e5e5); border-radius: var(--wz-r-card, 10px); background: var(--wz-page, #fff); color: var(--wz-ink, #111); }
@@ -47,6 +54,8 @@
 .wz-giftc__text { display: grid; gap: 2px; flex: 1 1 160px; min-width: 0; }
 .wz-giftc__tag { font-size: 12px; font-weight: 700; }
 .wz-giftc__name { font-size: 14px; }
+.wz-giftc__for { font-size: 13px; color: var(--wz-ink-2, #555); }
+.wz-gift-note { margin: 4px 0; font-size: 13px; line-height: 1.6; color: var(--wz-ink-2, #555); }
 .wz-giftc__acts { display: flex; gap: 4px; }
 .wz-giftc__acts button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wz-giftc button:focus-visible, .wz-gifts button:focus-visible, .wz-gifts__item:focus-within { outline: 2px solid var(--wz-focus-ring, #111); outline-offset: 2px; }
