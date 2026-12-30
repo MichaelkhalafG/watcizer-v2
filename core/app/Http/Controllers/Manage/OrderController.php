@@ -1573,6 +1573,8 @@ final class OrderController
             return null;
         }
         $shape = new \stdClass;
+        // the list's row is the ORDER's: its id is the pickup's order_id, which options() reads for a reserved pickup
+        $shape->order_id = Row::int($row, 'id');
         $shape->status = $status;
         $shape->expires_at = Row::nstr($row, 'pickup_expires_at');
         $shape->reserved_at = Row::nstr($row, 'pickup_reserved_at');
