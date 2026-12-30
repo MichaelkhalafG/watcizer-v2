@@ -28,6 +28,7 @@ import { INSPECT_SHORT } from '@/src/content/inspection'
 import { pickupFrom, storeNames } from '@/src/lib/pickup'
 import { useSeason } from '@/src/Hooks/useSeason'
 import { GiftBadge, PerfectGift, GiftWrapNotice } from '@/src/Components/Season/SeasonProduct'
+import GiftOfferBadge from '@/src/Components/Gifts/GiftOfferBadge'
 import WarrantyBadge from '@/src/Components/Product/WarrantyBadge'
 import './BfProductPage.css'
 
@@ -384,6 +385,7 @@ export default function BfProductPage({ detail, related, pickup = null }) {
                   </div>
                 ))}
               </div>
+              <GiftOfferBadge product={p} price={hasSale ? price.sale_amount : price.amount} lang={lang} />
               {!p.stock?.in_stock && !variants.length ? <span className="bf-gal__badge">{t.soldOut}</span> : null}
             </div>
             {images.length > 1 ? (

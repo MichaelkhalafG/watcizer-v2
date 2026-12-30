@@ -66,9 +66,95 @@
   line-gap-override: 0%;
   size-adjust: 95.78%;
 }
+/* The numbers above are for the LATIN letters. El Messiri's Arabic letters are about a third wider than Arial's (measured
+   29 Dec 2026 on 50 of the shops' words: 1.30 at weight 400, 1.34 at 700 against Arial Bold), so Arabic lines broke onto more
+   rows when the font arrived and moved the page (CLS 0.33 on an Arabic brand page). The Arabic letters get their own stand-in,
+   at their own width; the line height stays El Messiri's (101.9% and 54.4% of the size, divided by the width). */
+@font-face {
+  font-family: 'El Messiri Arabic Fallback';
+  src: local('Arial');
+  font-weight: 400 500;
+  ascent-override: 77.8%;
+  descent-override: 41.5%;
+  line-gap-override: 0%;
+  size-adjust: 131%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'El Messiri Arabic Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 600 700;
+  ascent-override: 77.2%;
+  descent-override: 41.2%;
+  line-gap-override: 0%;
+  size-adjust: 132%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+/* ANDROID has no Arial (29 Dec 2026): the same stand-ins from the fonts it does have, each at its own measured width - Noto
+   Naskh Arabic (Android's own Arabic; `UI` is its older name), Noto Sans Arabic, and Roboto for the Latin letters and the
+   digits (it has no Arabic). A device skips every face whose font it does not have. */
+@font-face {
+  font-family: 'El Messiri Naskh Fallback';
+  src: local('Noto Naskh Arabic Regular'), local('Noto Naskh Arabic'), local('NotoNaskhArabic-Regular'), local('Noto Naskh Arabic UI Regular'), local('Noto Naskh Arabic UI'), local('NotoNaskhArabicUI-Regular');
+  font-weight: 400 500;
+  ascent-override: 89.0%;
+  descent-override: 47.5%;
+  line-gap-override: 0%;
+  size-adjust: 114.5%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'El Messiri Naskh Fallback';
+  src: local('Noto Naskh Arabic Bold'), local('NotoNaskhArabic-Bold'), local('Noto Naskh Arabic UI Bold'), local('NotoNaskhArabicUI-Bold');
+  font-weight: 600 700;
+  ascent-override: 89.0%;
+  descent-override: 47.5%;
+  line-gap-override: 0%;
+  size-adjust: 114.5%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'El Messiri Sans Arabic Fallback';
+  src: local('Noto Sans Arabic Regular'), local('Noto Sans Arabic'), local('NotoSansArabic-Regular');
+  font-weight: 400 500;
+  ascent-override: 99.4%;
+  descent-override: 53.1%;
+  line-gap-override: 0%;
+  size-adjust: 102.5%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'El Messiri Sans Arabic Fallback';
+  src: local('Noto Sans Arabic Bold'), local('NotoSansArabic-Bold');
+  font-weight: 600 700;
+  ascent-override: 105.8%;
+  descent-override: 56.5%;
+  line-gap-override: 0%;
+  size-adjust: 96.3%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'El Messiri Roboto Fallback';
+  src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular');
+  font-weight: 400 500;
+  ascent-override: 106.4%;
+  descent-override: 56.8%;
+  line-gap-override: 0%;
+  size-adjust: 95.8%;
+}
+@font-face {
+  font-family: 'El Messiri Roboto Fallback';
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  font-weight: 600 700;
+  ascent-override: 105.3%;
+  descent-override: 56.2%;
+  line-gap-override: 0%;
+  size-adjust: 96.8%;
+}
 :root {
   --font-el-messiri: var(--font-el-messiri-arabic), var(--font-el-messiri-latin-ext), var(--font-el-messiri-latin),
-    'El Messiri Fallback';
+    'El Messiri Arabic Fallback', 'El Messiri Naskh Fallback', 'El Messiri Sans Arabic Fallback',
+    'El Messiri Fallback', 'El Messiri Roboto Fallback';
 }
 [dir='rtl'] {
   --wz-serif: var(--font-el-messiri), Georgia, 'Times New Roman', serif;

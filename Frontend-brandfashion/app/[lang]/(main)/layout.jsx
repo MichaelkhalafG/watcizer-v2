@@ -7,6 +7,7 @@ import { LiveOffersProvider } from '@/src/Hooks/queries/usePromo'
 import AppStateBridge from './app-state-bridge'
 import Header from '@/src/Components/Header/Header'
 import CartModalHost from '../../cart-modal-host'
+import GiftSheetHost from '@/src/Components/Gifts/GiftSheetHost'
 import SkipLink from './skip-link'
 import DesktopFooter from './desktop-footer'
 import { FloatingHost } from '@/src/Components/Floating/FloatingStack'
@@ -79,6 +80,7 @@ export default async function MainLayout({ children }) {
         {/* Cart drawer lives here (below the boundary) — CartModal reads the
             catalog to resolve line-item names. */}
         <CartModalHost />
+        <GiftSheetHost />
       </LiveOffersProvider>
     </HydrationBoundary>
   )

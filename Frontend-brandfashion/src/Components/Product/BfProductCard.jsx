@@ -12,6 +12,7 @@ import { useLivePrices, useProductOffer } from '@/src/Hooks/queries/usePromo'
 import { livePrice } from '@/src/lib/campaign'
 import OfferStrip, { offerClass } from '@/src/Components/Promo/OfferStrip'
 import { GiftPickTag } from '@/src/Components/Season/SeasonProduct'
+import GiftOfferBadge from '../Gifts/GiftOfferBadge'
 import './BfProductCard.css'
 import { productPath } from '../../utils/productUrl'
 
@@ -228,6 +229,7 @@ export default function BfProductCard({
           <OfferStrip offer={offer} lang={lang} />
           {/* the season's "Gift pick" tag on a product the team flagged; nothing with no season */}
           <GiftPickTag productId={product.id} />
+          <GiftOfferBadge product={product} price={hasSale ? price.sale_amount : price.amount} lang={lang} />
           <picture className="bf-card__picture">
             {coverSources.avif ? <source type="image/avif" srcSet={coverSources.avif} sizes={SIZES.cardDense} /> : null}
             {coverSources.webp ? <source type="image/webp" srcSet={coverSources.webp} sizes={SIZES.cardDense} /> : null}

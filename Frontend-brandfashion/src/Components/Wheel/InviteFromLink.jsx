@@ -1,5 +1,5 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, memo } from 'react'
 import { useUIStore } from '../../Store/uiStore'
 import { useToastStore } from '../../Store/toastStore'
 import { setCouponNotice, setStoredCoupon } from '../../lib/coupon'
@@ -11,7 +11,7 @@ import { setCouponNotice, setStoredCoupon } from '../../lib/coupon'
 
 const CODE = /^[A-Z]{3,10}-[A-Z0-9-]{4,30}$/
 
-export default function InviteFromLink() {
+function InviteFromLink() {
   const language = useUIStore((s) => s.language)
   const showToast = useToastStore((s) => s.showToast)
   useEffect(() => {
@@ -45,3 +45,6 @@ export default function InviteFromLink() {
   }, [language, showToast])
   return null
 }
+
+// memo (W3, 29 Dec 2026): the header draws again when its menu or search opens, on scroll and with the cart; this part does not
+export default memo(InviteFromLink)

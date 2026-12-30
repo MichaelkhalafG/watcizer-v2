@@ -16,6 +16,31 @@ const trName = (item, key, language) =>
   item?.translations?.find((t) => t.locale === 'en')?.[key] ??
   ''
 
+/*
+ * THE PHONE'S FILTER SHEET HOLDS STILL (W3, 29 Dec 2026). Every tick recounts the options, and a row left without
+ * products used to vanish under the finger, moving everything below it (CLS 0.13). While the sheet is open its rows keep
+ * their places: a row with nothing in it now says (0) and cannot be ticked, a new one joins at the end. Closing the sheet
+ * forgets them.
+ */
+const growRows = (seen, sections, language) => {
+  const old = seen?.language === language ? seen.rows : {}
+  let grew = old !== seen?.rows
+  const rows = { ...old }
+  for (const { key, items } of sections) {
+    const known = new Set((old[key] || []).map((r) => r.id))
+    const fresh = items.filter((i) => !known.has(i.id))
+    if (!fresh.length) continue
+    rows[key] = [...(old[key] || []), ...fresh.map((i) => ({ id: i.id, name: i.name, count: 0 }))]
+    grew = true
+  }
+  return grew ? { language, rows } : seen
+}
+const inPlace = (rows, items) => {
+  if (!rows) return items
+  const now = new Map(items.map((i) => [i.id, i]))
+  return rows.map((r) => now.get(r.id) ?? r)
+}
+
 function FilterSection({ title, items, selectedIds, onToggle, onClear, searchable }) {
   const [expanded, setExpanded] = useState(true)
   const [showAll, setShowAll] = useState(false)
@@ -72,11 +97,12 @@ function FilterSection({ title, items, selectedIds, onToggle, onClear, searchabl
 
           <ul className="wz-fs-list">
             {visible.map((item) => (
-              <li key={item.id} className="wz-fs-item">
+              <li key={item.id} className={`wz-fs-item${item.count ? '' : ' is-none'}`}>
                 <label>
                   <input
                     type="checkbox"
                     checked={selectedIds.includes(item.id)}
+                    disabled={!item.count && !selectedIds.includes(item.id)}
                     onChange={() => onToggle(item.id)}
                   />
                   <span className="wz-fs-item-name">{item.name}</span>
@@ -178,7 +204,7 @@ function SaleSection({ filters, setFilters, setCurrentPage, isRTL }) {
 // `facets`: the option counts from core's listing (C-1 stage 3; v2 since the move) — for each section, the
 // products matching that option AND every OTHER active filter. The sidebar used to count them
 // itself over the whole catalogue, once per option.
-function SideBar({ facets }) {
+function SideBar({ facets, steady = false }) {
   const { data: tables = {} } = useTables()
   const { language, filters, setFilters, setCurrentPage } = useUIStore()
   const isRTL = language === 'ar'
@@ -239,7 +265,7 @@ function SideBar({ facets }) {
 
   // ── Option counts: for each section, products matching this option AND every
   // OTHER active filter (faceted search) — counted by core, looked up here. ──
-  const sections = useMemo(() => {
+  const counted = useMemo(() => {
     const build = (source, key, nameKey) =>
       (source || [])
         .map((item) => ({
@@ -329,6 +355,11 @@ function SideBar({ facets }) {
       },
     ]
   }, [tables, facets, language, isRTL, genderItems])
+
+  const [seen, setSeen] = useState(null)
+  const kept = steady ? growRows(seen, counted, language) : null
+  if (kept !== seen) setSeen(kept)
+  const sections = kept ? counted.map((s) => ({ ...s, items: inPlace(kept.rows[s.key], s.items) })) : counted
 
   // ── Price ──
   // The track's end: the result's highest price when the listing serves it (v2, without the price filter itself, so

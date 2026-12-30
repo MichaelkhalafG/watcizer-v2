@@ -14,8 +14,8 @@ const baseURL = ORIGIN ? `${ORIGIN.replace(/\/$/, '')}/api` : API_BASE
 // load, core answered in 5 to 12 seconds for about ten seconds around each catalog:warm run, both attempts of a page
 // that had no copy here timed out, and the visitor got the error page - 17 to 35 pages in that minute. With 15 seconds
 // the first attempt is answered, late, and nothing is asked twice (a retry adds load exactly when core has none to
-// spare). What it costs: when core is really down, a page with no last good copy shows the error after 30 seconds at
-// most instead of 10.
+// spare). What it costs: when core is really down, a page with no last good copy shows the error after 15 seconds at
+// most (a timed-out read is not asked again, W2, 29 Dec 2026).
 export const SERVER_TIMEOUT_MS = 15000
 const serverHttp = axios.create({ baseURL, timeout: SERVER_TIMEOUT_MS })
 

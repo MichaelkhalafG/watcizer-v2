@@ -225,8 +225,16 @@ export function LiveOffersProvider({ children }) {
   // the live campaign prices (2026-11-10), kept only while their campaign is live: a campaign that ends drops its
   // prices at the same second as its countdown (useLiveCampaign's timer), before the refetch confirms it
   const prices = useMemo(() => (data ? livePrices(data.prices ?? {}, { flash_sale: flash, hot_deals: hot }) : null), [data, flash, hot])
-  const value = useMemo(() => ({ flash_sale: flash, hot_deals: hot, offset, prices }), [flash, hot, offset, prices])
+  // the gift offer (29 Dec 2026): the same object while its price and words are the same, so a poll re-renders no card
+  const giftKey = data?.gift_offer ? JSON.stringify(data.gift_offer) : ''
+  const gift = useMemo(() => (giftKey ? JSON.parse(giftKey) : null), [giftKey])
+  const value = useMemo(() => ({ flash_sale: flash, hot_deals: hot, offset, prices, gift }), [flash, hot, offset, prices, gift])
   return createElement(LiveOffers.Provider, { value }, children)
+}
+
+/** The gift offer every watch card and page reads its badge from, or null (29 Dec 2026). */
+export function useGiftOffer() {
+  return useContext(LiveOffers)?.gift ?? null
 }
 
 /** The live campaign prices for every price on a page (null outside the provider, or before the campaigns are known). */

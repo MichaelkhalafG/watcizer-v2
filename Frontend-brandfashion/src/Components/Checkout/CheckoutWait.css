@@ -1,0 +1,24 @@
+/* the checkout before its cart is here (29 Dec 2026). A TWIN. Always taller than the screen, so the footer stays out of sight */
+.wz-checkout.wz-cowait,
+.wz-checkout.is-empty {
+  box-sizing: border-box;
+  min-height: 100vh;
+}
+.wz-cowait__block {
+  height: 190px;
+  margin-bottom: 20px;
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  background: linear-gradient(#f1f1f1, #f1f1f1) 24px 26px / 38% 14px no-repeat, linear-gradient(#f5f5f5, #f5f5f5) 24px 66px / calc(100% - 48px) 46px no-repeat, #fff;
+}
+.wz-cowait__block.is-tall {
+  height: 380px;
+}
+.wz-cowait__failed {
+  padding-top: 40px;
+  text-align: center;
+}
+.wz-cowait__again {
+  max-width: 280px;
+  margin: 24px auto 0;
+}

@@ -18,6 +18,12 @@ import {
 import { usePaymentMethods } from '../../Hooks/queries/usePaymentMethods'
 import { useQueryClient } from '@tanstack/react-query'
 import usePickup from '../../Hooks/queries/usePickup'
+import PickupTrap from '../../Components/Checkout/PickupTrap'
+import CheckoutWait from '../../Components/Checkout/CheckoutWait'
+import { flushSync } from 'react-dom'
+import { checkoutView } from '../../lib/cartRead'
+import { openPickupForm, pickupFormFields } from '../../lib/pickupForm'
+import { metaIdFields } from '../../lib/metaIds'
 import PickupChoice from '../../Components/Checkout/PickupChoice'
 import { inLang, readyWindowFor } from '../../lib/pickup'
 import { useUIStore } from '../../Store/uiStore'
@@ -38,6 +44,8 @@ import { v2CheckoutContact } from '../../lib/v2Cart'
 import { trackInitiateCheckout, savePendingPurchase } from '../../scripts/pixels'
 import useCartAddons, { cartSignature } from '../../Hooks/useCartAddons'
 import { AddonLines } from '../../Components/Cart/CartAddons'
+import { GiftLine } from '../../Components/Gifts/CartGift'
+import { giftOffer } from '../../lib/giftOffer'
 import { cartAddons, payableWithAddons } from '../../lib/cartAddons'
 import { useOrderConfirmStore } from '../../Store/orderConfirmStore'
 import PaymentBadges, { MethodBadge, usePaymentBadgeOf } from '../../Components/Promo/PaymentBadges'
@@ -207,6 +215,7 @@ const OrderSummary = memo(function OrderSummary({
         </div>
       ) : null}
       {/* a gift a code grants (a wheel prize, 2026-11-14 as on Watchizer): a line at no charge */}
+      <GiftLine isRTL={isRTL} className="wz-checkout-line is-save wz-checkout-gift" valueClassName="v" />
       {promotion.rewards.map((reward) => (
         <div className="wz-checkout-line is-save wz-checkout-gift" key={`gift-${reward.product_id}`}>
           <span>
@@ -286,7 +295,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
   }, [])
   const isGuest = !isLoggedIn
 
-  const { cart, clearCart } = useCart()
+  const { cart, clearCart, read } = useCart()
   const items = useMemo(() => cart?.cart_item || [], [cart])
 
   // ── Delivery or pickup (click & collect, 2026-11-14) — as on Watchizer ───
@@ -296,6 +305,10 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
   const queryClient = useQueryClient()
   const [fulfilment, setFulfilment] = useState(initialFulfilment === 'pickup' ? 'pickup' : 'delivery')
   const isPickup = pickup.enabled && fulfilment === 'pickup'
+  // the time this page opened, signed by core, for a pickup's checks (src/lib/pickupForm.js); after the first paint
+  useEffect(() => {
+    if (pickup.enabled) void openPickupForm()
+  }, [pickup.enabled])
   const [storeId, setStoreId] = useState(null)
   // one store: nothing to choose; a store that left the list is no longer chosen
   const chosenStore = useMemo(() => {
@@ -389,6 +402,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
   // A refused CART (a line gone or short, an empty cart): the banner also links back to the cart.
   const [bannerToCart, setBannerToCart] = useState(false)
   const [processing, setProcessing] = useState(false)
+  const [placed, setPlaced] = useState(false) // display only: the order went through, its confirmation page is opening
   const submitting = useRef(false)
 
   // ── Load saved addresses (logged-in only) ────────────────────────────────
@@ -648,12 +662,16 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
       total: sentTotal,
       // the code the cart showed (M1u): core prices it again, and refuses the order if it no longer applies
       ...(sentCoupon ? { coupon: sentCoupon } : {}),
+      // Meta's browser and click ids, for core's server-side events (src/lib/metaIds.js)
+      ...metaIdFields(),
     }
 
     if (isPickup) {
       // a pickup (click & collect): the store, the phone; no address — core checks the store is this shop's and open
       body.fulfilment = 'pickup'
       body.pickup_store_id = chosenStore.id
+      // when this page opened, this browser's own id, and the hidden field (src/lib/pickupForm.js)
+      Object.assign(body, pickupFormFields())
       body.phone = phone.trim()
     } else if (useInline) {
       body.address_line = street.trim() + (apartment.trim() ? `, ${apartment.trim()}` : '')
@@ -718,6 +736,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
             price: Number(i.piece_price),
           }
         })
+        flushSync(() => setPlaced(true)) // before the cart is cleared, or "Your cart is empty" flashes
         cleanupAfterOrder(keptForLater)
         // Next's router.push can't carry navigation state, so hand the order to
         // the confirmation page via the Zustand store (see orderConfirmStore).
@@ -738,6 +757,8 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
           shippingPrice: sentShipping,
           // each cart add-on core charged (its name and price as the order keeps them)
           addons: Array.isArray(data.addons) ? data.addons : [],
+          // the free perfume core put on the order (29 Dec 2026): its name as the cart showed it
+          gift: data.gift ? giftOffer.getSnapshot().gift?.options.find((o) => o.id === data.gift.product_id)?.title ?? null : null,
           paymentMethod,
           // a pickup: the store, the code and the window core recorded (click & collect)
           ...(isPickup && data.pickup ? { pickup: data.pickup, holdHours: pickup.hold_hours } : {}),
@@ -762,6 +783,11 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
         // pickup off, the store switched off, or this phone's pay-at-store limit: nothing was written
         setBanner(b.messages?.[lang] || t('Pick up in store is not available for this order.', 'الاستلام من الفرع غير متاح لهذا الطلب.'))
         queryClient.invalidateQueries({ queryKey: ['pickup'] })
+      } else if (status === 422 && b.error === 'gift_sold_out') {
+        // the perfume ran out as the order was placed: said once, nothing was written, the next press goes without it
+        await cartStore.fetchCart()
+        setBannerToCart(true)
+        setBanner(b.messages?.[isRTL ? 'ar' : 'en'] || t('The free perfume has just run out. Place the order again without a gift.', 'العطر الهدية نفد للتو. أكّد الطلب مرة أخرى بدون هدية.'))
       } else if (status === 422 && b.error === 'coupon') {
         // an offer waiting for another item keeps its code (the cart says what to add); any other refusal drops it
         if (b.status !== 'needs_qualifier') setStoredCoupon('')
@@ -845,10 +871,14 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
     ? `${isRTL ? activeCity.GovernorateAr : activeCity.GovernorateEn} · ${freeShipping.free ? t('Free', 'مجاني') : fmt(shippingCharged(activeCity.Price, freeShipping))}`
     : t('Delivery fee by governorate', 'رسوم التوصيل حسب المحافظة')
 
-  // ── Empty cart guard ─────────────────────────────────────────────────────
-  if (items.length === 0) {
+  // ── No lines: still loading, not loaded, or really empty (29 Dec 2026, display only) ──
+  const view = checkoutView(items.length, read, placed)
+  if (view === 'loading' || view === 'failed' || view === 'placed') {
+    return <CheckoutWait view={view} onRetry={() => cartStore.fetchCart()} isRTL={isRTL} />
+  }
+  if (view === 'empty') {
     return (
-      <div className="wz-checkout" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div key="empty" className="wz-checkout is-empty" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="wz-checkout-inner" style={{ textAlign: 'center', paddingTop: 40 }}>
           <h1 className="wz-checkout-title">{t('Your cart is empty', 'سلة التسوق فارغة')}</h1>
           <p className="wz-checkout-sub">{t('Add items before checking out.', 'أضف منتجات قبل إتمام الطلب.')}</p>
@@ -995,6 +1025,7 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
 
               {isPickup ? (
                 <>
+                  <PickupTrap />
                   {phoneField}
                   <p className="wz-checkout-hint">
                     {t(

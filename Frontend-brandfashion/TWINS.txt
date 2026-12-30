@@ -167,6 +167,9 @@ src/Hooks/useFreeShipping.js
 src/Hooks/usePromotion.js
 tests/galleryKeys.test.mjs
 tests/v2Product.test.mjs
+src/utils/afterPaint.js
+tests/coreReadRetry.test.mjs
+tests/articleImageSize.test.mjs
 tests/variantGallery.test.mjs
 tests/picture.test.mjs
 tests/facetRedirect.test.mjs
@@ -611,3 +614,24 @@ tests/stubs/nextRootParams.mjs
 # longer prefetches a page the shop does not keep unless its caller asks, and no SiteFooter.jsx link prefetches in view.
 # Changed on both sides identically, still twins: src/Components/LocaleLink.jsx, src/Components/Footer/SiteFooter.jsx,
 # tests/cachedPages.test.mjs. Brand Fashion's own src/Components/Footer/OffersFootLink.jsx follows the footer.
+# 2026-12-29: the gift offer (a watch above a price, one free perfume). src/lib/giftOffer.js (the cart answer's gift, the sheet's state), src/Components/Gifts/ (the badge over the photo, the sheet and its host, the cart's block, the styles) and their test. campaign.js, usePromo.js, v2Cart.js, cartAddons.js, DealCard.jsx, ProductDetailClient.jsx, OrderConfirmation.jsx (already twins) changed on both sides identically; each shop's card, Brand Fashion's product page, Cart.jsx and Checkout.jsx (not twins) mount them.
+src/lib/giftOffer.js
+src/Components/Gifts/GiftOfferBadge.jsx
+src/Components/Gifts/GiftSheet.jsx
+src/Components/Gifts/GiftSheetHost.jsx
+src/Components/Gifts/CartGift.jsx
+src/Components/Gifts/GiftOffer.css
+tests/giftCart.test.mjs
+tests/giftOffer.test.mjs
+# 2026-12-29: fake pickups and Meta's browser ids. pickupForm.js (the signed opening time, this browser's id, the hidden field), PickupTrap.jsx, metaIds.js (fbp/fbc with every order) and their test. app/analytics.jsx and OrderConfirmation.jsx (already twins) changed on both sides identically; each shop's Checkout.jsx (not a twin) sends the fields.
+src/lib/metaIds.js
+src/lib/pickupForm.js
+src/Components/Checkout/PickupTrap.jsx
+tests/pickupForm.test.mjs
+# 2026-12-29: the checkout before its cart is here (display only). cartRead.js (loading / read / failed, and what the checkout draws), CheckoutWait.jsx + .css (the placeholder, "We couldn't load your cart" and its button) and their test. useCart.jsx (already a twin) hands the state on; each shop's cartStore.js and Checkout.jsx (not twins) set it and use it.
+src/lib/cartRead.js
+src/Components/Checkout/CheckoutWait.jsx
+src/Components/Checkout/CheckoutWait.css
+tests/cartRead.test.mjs
+# 2026-12-29: the stand-in font for the Arabic letters (app/globals.css of each shop) has one test, the same in both shops.
+tests/arabicFallbackFont.test.mjs

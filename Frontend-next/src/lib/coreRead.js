@@ -9,7 +9,7 @@
 // The rule now:
 //   • a DEFINITE miss — core answered 404 (unknown slug/id) or 422 (a malformed one) → MISS; the page
 //     may 404, because that is the truth;
-//   • anything else is a FAILURE → one retry after a short pause → the last good copy this server
+//   • anything else is a FAILURE → one retry after a short pause (never after a TIMEOUT) → the last good copy this server
 //     process holds for the same key, if any → otherwise CoreUnavailableError, which the page lets
 //     propagate to its error boundary: a 5xx, so Google comes back later instead of dropping the URL.
 //
@@ -61,7 +61,11 @@ const MAX_ENTRIES = 2000
 // the JSON length of the copy, measured once when it is kept; the oldest copies go first, as with the count.
 const MAX_BYTES = 64 * 1024 * 1024
 const MAX_AGE_MS = 24 * 60 * 60 * 1000
-const RETRY_DELAY_MS = 300
+// The one retry waits a RANDOM 300-900 ms (W2, 29 Dec 2026; it was 300 for everyone, so reads refused together knocked
+// again together), and a read that TIMED OUT is not asked again: core had 15 seconds for it and is still at work on it,
+// a second copy of the same work is what it needs least. The last good copy answers, or the 503 page.
+const retryDelay = () => 300 + Math.floor(Math.random() * 601)
+export const isTimeout = (err) => err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT'
 // A failure is remembered this long, so the page body does not repeat what its generateMetadata just
 // tried (measured: a hanging core cost 6 lookups and 34 s for one page view before this), and a rate-
 // limited core is not hammered harder while it is refusing.
@@ -134,6 +138,8 @@ export const HOLD = {
   listing: { fresh: 20_000, stale: 120_000 },
   // a product page: its price and stock are the ones a shopper acts on, so the window is the shortest
   product: { fresh: 10_000, stale: 60_000 },
+  // the article list (read by the blog index and by every brand page) and one article (W2, 29 Dec 2026)
+  article: { fresh: 20_000, stale: 120_000 },
 }
 
 // `load()` performs the request and returns the value to keep. Returns MISS for a definite miss.
@@ -187,7 +193,8 @@ async function attempt(key, load) {
         return MISS
       }
       lastErr = err
-      if (attempt === 0) await pause(RETRY_DELAY_MS)
+      if (isTimeout(err)) break
+      if (attempt === 0) await pause(retryDelay())
     }
   }
   recentFailure.set(key, { err: lastErr, at: Date.now() })

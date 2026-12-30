@@ -165,6 +165,10 @@
   transition: background 0.1s;
 }
 
+.wz-fs-item.is-none label {
+  opacity: 0.45;
+  cursor: default;
+}
 .wz-fs-item label:hover {
   background: rgba(0, 0, 0, 0.03);
 }

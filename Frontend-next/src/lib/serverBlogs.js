@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import serverHttp from './serverFetch'
-import { coreRead } from './coreRead'
+import { coreRead, HOLD } from './coreRead'
 
 // SERVER-ONLY article access for the /blogs list and /blog/[name] detail routes (2026-10-01).
 // React-cached, so generateMetadata() and the page body share ONE upstream fetch per request.
@@ -12,7 +12,7 @@ import { coreRead } from './coreRead'
 // [{ slug, cover, published_at, title: {en, ar}, excerpt: {en, ar} }]. THROWS when core could not
 // answer and no last good copy exists (2026-09-30): an empty list would mark /blogs noindex.
 export const getServerBlogs = cache(async () => {
-  const data = await coreRead('blogs', async () => (await serverHttp.get('catalog/blogs')).data)
+  const data = await coreRead('blogs', async () => (await serverHttp.get('catalog/blogs')).data, HOLD.article)
   return Array.isArray(data?.blogs) ? data.blogs : []
 })
 
@@ -26,7 +26,7 @@ export const getServerBlog = cache(async (slug) => {
   } catch {
     // a malformed escape — look it up as typed
   }
-  const data = await coreRead(`blog:${decoded}`, async () => (await serverHttp.get(`catalog/blog?slug=${encodeURIComponent(decoded)}`)).data)
+  const data = await coreRead(`blog:${decoded}`, async () => (await serverHttp.get(`catalog/blog?slug=${encodeURIComponent(decoded)}`)).data, HOLD.article)
   return data?.blog ?? null
 })
 

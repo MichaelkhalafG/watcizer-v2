@@ -2,6 +2,7 @@ import http from '../Context/api'
 import { STOREFRONT_CODE } from './env'
 import { couponParams } from './coupon'
 import { ttclidField } from './ttclid'
+import { giftOffer } from './giftOffer'
 
 // THE CART on core's v2 API — `/api/v2/{storefront}/cart` (slice 3, 2026-10-21).
 //
@@ -64,6 +65,7 @@ const legacyLine = (item) => ({
  * used to return and what the checkout gate reads. One place, so the two cannot drift.
  */
 export function fromV2Cart(payload) {
+  giftOffer.take(payload) // the gift offer's part of the answer (29 Dec 2026)
   const data = payload?.data ?? payload ?? {}
   const items = Array.isArray(data.items) ? data.items : []
   const lines = items.map(legacyLine)
@@ -99,7 +101,12 @@ export function fromV2Cart(payload) {
  * Verified against the running API: a quantity above the bucket's stock comes back 422
  * `{"error":"insufficient_stock"}`, and the same line at a quantity that fits comes back 200 with the cart.
  */
-const ok = (data) => ({ ok: true, status: 200, code: null, message: null, cart: fromV2Cart(data) })
+// `wrote`: an add or a quantity change, the moment the gift offer may show its sheet (29 Dec 2026)
+const ok = (data, wrote = false) => {
+  if (wrote) giftOffer.take(data, true)
+  return okOf(data)
+}
+const okOf = (data) => ({ ok: true, status: 200, code: null, message: null, cart: fromV2Cart(data) })
 
 const refused = (err) => ({
   ok: false,
@@ -121,7 +128,8 @@ export const v2CartRead = async () => {
  * Set a line's quantity — the same "absolute quantity" contract `add_to_cart` had, so every caller that
  * already passes an absolute number keeps working. No price is sent: the server prices it.
  */
-export const v2CartSet = async ({ productId, variantId = null, bucket = 'Express', quantity }) => {
+// `resend`: the checkout putting back a line the server lost - not something the shopper did, so no gift sheet
+export const v2CartSet = async ({ productId, variantId = null, bucket = 'Express', quantity, resend = false }) => {
   try {
     const { data } = await http.post(`v2/${STOREFRONT_CODE}/cart/items`, {
       product_id: productId,
@@ -130,7 +138,7 @@ export const v2CartSet = async ({ productId, variantId = null, bucket = 'Express
       quantity,
       ...ttclidField(),
     }, { params: couponParams() })
-    return ok(data)
+    return ok(data, quantity > 0 && !resend)
   } catch (err) {
     return refused(err)
   }
@@ -140,7 +148,7 @@ export const v2CartSet = async ({ productId, variantId = null, bucket = 'Express
 export const v2CartUpdate = async (lineId, quantity) => {
   try {
     const { data } = await http.patch(`v2/${STOREFRONT_CODE}/cart/items/${lineId}`, { quantity, ...ttclidField() }, { params: couponParams() })
-    return ok(data)
+    return ok(data, quantity > 0)
   } catch (err) {
     return refused(err)
   }

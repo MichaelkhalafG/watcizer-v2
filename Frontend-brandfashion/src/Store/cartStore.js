@@ -2,6 +2,8 @@ import http from '../Context/api'
 import { trackAddToCart, trackRemoveFromCart } from '../scripts/pixels'
 import { API_BASE, STOREFRONT_CODE } from '../lib/env'
 import { couponParams } from '../lib/coupon'
+import { giftOffer } from '../lib/giftOffer'
+import { CART_LOADING, CART_READ, readFailed, readStarted } from '../lib/cartRead'
 import { useAuthStore } from './authStore'
 
 // ── Brand Fashion's cart is core's v2 cart (DIVERGED 2026-10-19, B7) ───────────────────────────
@@ -17,7 +19,8 @@ import { useAuthStore } from './authStore'
 
 let listeners = new Set()
 let currentCart = null
-let extra = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0 }
+// `read`: how the last read of the server's cart went (lib/cartRead.js) - what a page may SAY about an empty copy, nothing else
+let extra = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0, read: CART_LOADING }
 let undoTimer = null
 let hydrated = false
 let merging = null
@@ -143,6 +146,7 @@ const problemMessage = (line) =>
 
 // Replace the tab's copy with core's answer (the `data` of every v2 cart response).
 const applyPayload = (payload) => {
+  giftOffer.take(payload) // every cart answer carries the gift offer (29 Dec 2026)
   const before = new Map((currentCart || readCart()).cart_item.map((l) => [getItemKey(l), l]))
   const lines = (payload?.items || []).map((it) => {
     const line = toLine(it, payload.id)
@@ -150,6 +154,7 @@ const applyPayload = (payload) => {
   })
   writeCart({ ...(currentCart || readCart()), id: payload?.id ?? null, updated_at: generateTimestamp(), cart_item: lines })
   setExtra({
+    read: CART_READ,
     totals: payload?.totals ?? null,
     warnings: lines.filter((l) => l.problem).map((l) => ({ item_id: l.id, message: problemMessage(l) })),
   })
@@ -178,12 +183,16 @@ const send = (method, path, body) =>
 
 // Set ONE line to an absolute quantity (v2's POST cart/items is a set, keyed by product, variant and
 // bucket). A line that exists keeps its bucket; a new one lets core choose (Express while it has the units).
+// `wrote`: the shopper added or changed a quantity, the moment the gift offer may show its sheet (29 Dec 2026).
 const setLine = (line, quantity) =>
   send('post', 'cart/items', {
     product_id: line.product_id,
     variant_id: line.variant_id ?? null,
     bucket: line.server ? line.type_stock : null,
     quantity,
+  }).then((r) => {
+    if (r.ok && r.data) giftOffer.take(r.data, quantity > 0)
+    return r
   })
 
 // The AddToCart event fires on a CONFIRMED add only, for the delta (Watchizer's rule).
@@ -216,7 +225,7 @@ const settle = (key, previous) => (result) => {
 
 const OK = { ok: true, status: 200, code: null, message: null, data: null }
 const SERVER_EMPTY_CART = createEmptyCart()
-const SERVER_EMPTY_EXTRA = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0 }
+const SERVER_EMPTY_EXTRA = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0, read: CART_LOADING }
 
 export const cartStore = {
   getSnapshot: () => currentCart ?? (currentCart = readCart()),
@@ -336,7 +345,7 @@ export const cartStore = {
   // After an order: core's checkout has already emptied the server cart inside the order's transaction.
   clearCart: () => {
     writeCart(createEmptyCart(currentCart?.user_id))
-    setExtra({ totals: null, warnings: [] })
+    setExtra({ totals: null, warnings: [], read: CART_READ }) // empty because the order took it, not because a read failed
   },
 
   // Core's verdict on the cart as it stands: every line re-checked and re-priced.
@@ -369,8 +378,10 @@ export const cartStore = {
   },
 
   fetchCart: async () => {
+    if (readStarted(extra.read) !== extra.read) setExtra({ read: readStarted(extra.read) })
     const r = await send('get', 'cart')
     if (r.ok && r.data) applyPayload(r.data)
+    else setExtra({ read: r.ok ? CART_READ : readFailed(extra.read) })
     return r.ok ? r.data : null
   },
 

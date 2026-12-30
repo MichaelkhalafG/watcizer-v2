@@ -33,6 +33,7 @@ const useCart = () => {
     totals: extra.totals,
     warnings: extra.warnings,
     lastRemoved: extra.lastRemoved,
+    read: extra.read,
   }
 }
 

@@ -106,7 +106,7 @@ describe('the held campaigns answer', () => {
 
     vi.setSystemTime(new Date(end))
     const pending = read()
-    await vi.advanceTimersByTimeAsync(400) // coreRead's one retry
+    await vi.advanceTimersByTimeAsync(1000) // coreRead's one retry, after 300-900 ms
     const out = await pending
     // core was asked (twice: the retry) and could not answer: the last good copy, without what has ended
     expect(core).toHaveBeenCalledTimes(3)
@@ -115,7 +115,7 @@ describe('the held campaigns answer', () => {
     // every request after it goes on asking (not more than once in five seconds) and goes on leaving it out
     vi.setSystemTime(new Date(Date.now() + 6_000))
     const again = read()
-    await vi.advanceTimersByTimeAsync(400)
+    await vi.advanceTimersByTimeAsync(1000)
     expect((await again).data.flash_sale).toBeNull()
     expect(core.mock.calls.length).toBeGreaterThan(3)
     console.warn.mockRestore()

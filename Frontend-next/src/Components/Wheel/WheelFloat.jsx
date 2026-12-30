@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, memo } from 'react'
 import Link from '../LocaleLink'
 import { useUIStore } from '../../Store/uiStore'
 import { useCampaigns } from '../../Hooks/queries/usePromo'
@@ -75,7 +75,7 @@ function Disc({ colors }) {
   )
 }
 
-export default function WheelFloat() {
+function WheelFloat() {
   const language = useUIStore((s) => s.language)
   const lang = language === 'ar' ? 'ar' : 'en'
   const t = STR[lang]
@@ -136,3 +136,6 @@ export default function WheelFloat() {
     </FloatingSlot>
   )
 }
+
+// memo (W3, 29 Dec 2026): the header draws again when its menu or search opens, on scroll and with the cart; this part does not
+export default memo(WheelFloat)

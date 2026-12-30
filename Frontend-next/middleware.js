@@ -49,8 +49,14 @@ function page(request, headers, lang, pathname) {
   return response
 }
 
+// NO PRODUCT IS CALLED "null" (29 Dec 2026, Michael's B1). Links printed it until 3 Dec (src/utils/productUrl.js holds the
+// rule now) and search engines still ask: a plain 404 here, no page, no question to core, no line in the 404 monitor.
+const NULL_PRODUCT = /^(?:\/ar)?\/product\/(?:null|undefined)\/?$/i
+const notFoundPlain = () => new NextResponse('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } })
+
 export function middleware(request) {
   const { pathname } = request.nextUrl
+  if (NULL_PRODUCT.test(pathname)) return notFoundPlain()
   // www → the apex, permanently (Search Console, 2026-10-22): https://www.watchizereg.com/ answered 200 with a
   // canonical to the apex, so Google held two addresses for every page it reached under www. The host header is
   // the request's own; the path and query are kept. Pages only (this matcher), so /robots.txt under www is not

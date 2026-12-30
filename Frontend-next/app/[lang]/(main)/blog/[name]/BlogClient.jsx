@@ -124,7 +124,7 @@ export default function BlogClient({ blog, team }) {
         {markdown ? (
           segments.map((s, i) =>
             s.type === 'md' ? (
-              <MarkdownBody key={i} text={s.text} assetBase={ASSET_BASE} internalHref={(h) => localizeHref(h, language)} headingIds={headingIds} />
+              <MarkdownBody key={i} text={s.text} assetBase={ASSET_BASE} internalHref={(h) => localizeHref(h, language)} headingIds={headingIds} imageSizes={blog.image_sizes || {}} />
             ) : (
               <DataBlock key={i} block={s.block} lang={bodyLang} />
             ),

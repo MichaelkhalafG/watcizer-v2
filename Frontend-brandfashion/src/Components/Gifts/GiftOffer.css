@@ -1,0 +1,53 @@
+/* THE GIFT OFFER (29 Dec 2026). A TWIN: each shop's look from the tokens both define. The badge is laid over the photo
+   box and takes no room; the sheet is a native dialog above everything. */
+.wz-giftb {
+  position: absolute; z-index: 3; inset-block-end: 8px; inset-inline-start: 8px; max-width: calc(100% - 16px);
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; box-sizing: border-box;
+  background: var(--wz-ink, #111); color: #fff; font-size: 11px; font-weight: 700; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.wz-giftb svg { flex: none; }
+/* a card in a live Hot Deals or Flash Sale offer has that offer's strip on the photo's foot: the badge sits above it */
+.pm-offer .wz-giftb { inset-block-end: 32px; }
+.pm-offer .bf-gal__main .wz-giftb, .pm-offer .wz-pd-gallery .wz-giftb { inset-block-end: 12px; }
+.bf-gal__main .wz-giftb, .wz-pd-main .wz-giftb, .wz-pd-gallery-mobile .wz-giftb { inset-block-end: 12px; inset-inline-start: 12px; font-size: 12px; padding: 6px 11px; }
+
+.wz-gifts {
+  inset: auto 0 0; margin: 0 auto; padding: 0; border: 0; width: 100%; max-width: 520px; max-height: 85dvh;
+  border-radius: 16px 16px 0 0; background: var(--wz-page, #fff); color: var(--wz-ink, #111); overflow: hidden;
+  animation: wz-gifts-in 180ms ease-out;
+}
+.wz-gifts::backdrop { background: rgb(0 0 0 / 0.45); }
+@media (min-width: 768px) { .wz-gifts { inset: 0; margin: auto; height: fit-content; border-radius: 16px; } }
+@keyframes wz-gifts-in { from { transform: translateY(24px); opacity: 0; } }
+.wz-gifts__box { display: flex; flex-direction: column; gap: 12px; max-height: 85dvh; padding: 16px; box-sizing: border-box; }
+.wz-gifts__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wz-gifts__head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.wz-gifts__x { flex: none; width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
+.wz-gifts__list { display: grid; gap: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.wz-gifts__item { display: flex; align-items: center; gap: 12px; min-height: 88px; padding: 8px 12px; box-sizing: border-box; border: 2px solid var(--wz-line, #e5e5e5); border-radius: var(--wz-r-card, 10px); cursor: pointer; }
+.wz-gifts__item.is-on { border-color: var(--wz-ink, #111); background: var(--wz-tile, #f6f6f6); }
+.wz-gifts__item input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--wz-ink, #111); }
+.wz-gifts__item img, .wz-gifts__noimg { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: 6px; background: #fff; }
+.wz-gifts__name { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; }
+.wz-gifts__free { flex: none; font-size: 13px; font-weight: 700; }
+.wz-gifts__policy, .wz-gifts__err { margin: 0; font-size: 13px; color: var(--wz-ink-2, #555); }
+.wz-gifts__err { color: #b42318; }
+.wz-gifts__ok { min-height: 48px; border: 0; border-radius: var(--wz-r-card, 10px); background: var(--wz-ink, #111); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.wz-gifts__ok:disabled { opacity: 0.45; cursor: default; }
+
+.wz-giftc { display: grid; gap: 8px; margin-block: 16px; padding: 12px 14px; border: 2px solid var(--wz-line, #e5e5e5); border-radius: var(--wz-r-card, 10px); background: var(--wz-page, #fff); color: var(--wz-ink, #111); }
+.wz-giftc p { margin: 0; }
+.wz-giftc__line { font-size: 13px; color: var(--wz-ink-2, #555); }
+.wz-giftc__note { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; }
+.wz-giftc__note button { flex: none; width: 44px; height: 44px; margin: -8px; border: 0; background: none; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.wz-giftc__link { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 700; text-align: start; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wz-giftc__row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.wz-giftc__row img { flex: none; width: 56px; height: 56px; object-fit: contain; border-radius: 6px; background: #fff; }
+.wz-giftc__text { display: grid; gap: 2px; flex: 1 1 160px; min-width: 0; }
+.wz-giftc__tag { font-size: 12px; font-weight: 700; }
+.wz-giftc__name { font-size: 14px; }
+.wz-giftc__acts { display: flex; gap: 4px; }
+.wz-giftc__acts button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wz-giftc button:focus-visible, .wz-gifts button:focus-visible, .wz-gifts__item:focus-within { outline: 2px solid var(--wz-focus-ring, #111); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .wz-gifts { animation: none; } }

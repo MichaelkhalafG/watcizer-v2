@@ -1,9 +1,10 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, memo, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useRouter } from '../../Hooks/useLocaleRouter'
 import { useUIStore } from '../../Store/uiStore'
 import { barePath } from '../../utils/localePath'
+import { afterPaint } from '../../utils/afterPaint'
 import { useHotDealsMode, useLiveCampaign, useEffectsAfterLoad, useCampaignStart } from '../../Hooks/queries/usePromo'
 import { CAMPAIGN_PATH } from '../../lib/campaign'
 import { FloatingSlot } from '../Floating/FloatingStack'
@@ -41,7 +42,7 @@ const STR = {
   ar: { hot: 'عروض ساخنة', on: 'وضع العروض الساخنة مفعّل', off: 'تفعيل وضع العروض الساخنة' },
 }
 
-export default function CampaignNav({ variant = 'top' }) {
+function CampaignNav({ variant = 'top' }) {
   const language = useUIStore((s) => s.language)
   const lang = language === 'ar' ? 'ar' : 'en'
   const t = STR[lang]
@@ -60,18 +61,28 @@ export default function CampaignNav({ variant = 'top' }) {
     if (season && mode.available) prefetchSeasonSet(season, 'hot')
   }, [season, mode.available])
 
+  // THE SWITCH MOVES FIRST (W3, 29 Dec 2026): the mode repaints the whole shop, 0.25 s and more on a phone, and that used
+  // to happen inside the tap, so the switch itself stood still for half a second. It is drawn in its new place at once
+  // and the shop follows right after that paint.
+  const [pressed, setPressed] = useState(null)
+  const on = pressed ?? mode.on
+
   if (!mode.available) return null
 
   const toggle = () => {
-    const next = !mode.on
-    mode.set(next)
-    if (next) router.push(CAMPAIGN_PATH.hot_deals)
-    else if (barePath(pathname || '/') === CAMPAIGN_PATH.hot_deals) router.push('/')
+    const next = !on
+    setPressed(next)
+    afterPaint(() => {
+      mode.set(next)
+      setPressed(null)
+      if (next) router.push(CAMPAIGN_PATH.hot_deals)
+      else if (barePath(pathname || '/') === CAMPAIGN_PATH.hot_deals) router.push('/')
+    })
   }
 
   const control = (
     <div className={`pm-nav pm-nav--${variant}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
-      <button type="button" role="switch" aria-checked={mode.on} aria-label={mode.on ? t.on : t.off} className="pm-switch" onClick={toggle}>
+      <button type="button" role="switch" aria-checked={on} aria-label={on ? t.on : t.off} className="pm-switch" onClick={toggle}>
         <span className="pm-switch__orb" aria-hidden="true">
           <FlameIcon size={variant === 'float' ? 19 : 15} />
         </span>
@@ -94,3 +105,6 @@ export default function CampaignNav({ variant = 'top' }) {
     control
   )
 }
+
+// memo (W3, 29 Dec 2026): the header draws again when its menu or search opens, on scroll and with the cart; this part does not
+export default memo(CampaignNav)

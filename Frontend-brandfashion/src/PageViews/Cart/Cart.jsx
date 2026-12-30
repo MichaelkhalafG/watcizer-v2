@@ -19,6 +19,7 @@ import { storeNames } from '../../lib/pickup'
 import { cartStore } from '../../Store/cartStore'
 import useCartAddons, { cartSignature } from '../../Hooks/useCartAddons'
 import CartAddons, { AddonLines } from '../../Components/Cart/CartAddons'
+import CartGift, { GiftLine } from '../../Components/Gifts/CartGift'
 import { payableWithAddons } from '../../lib/cartAddons'
 import { useAuthStore } from '../../Store/authStore'
 import { restoreFromLink, withoutRestore } from '../../lib/cartRestore'
@@ -433,6 +434,8 @@ function Cart({ initialPickup = null }) {
             )}
 
             {/* the shop's cart add-ons (gift wrapping and the like): one checkbox row each, under the items */}
+            {/* the free perfume of the gift offer (29 Dec 2026): the link, or the one chosen */}
+            {items.length > 0 ? <CartGift isRTL={isRTL} /> : null}
             {items.length > 0 ? <CartAddons addons={addons} isRTL={isRTL} money={fmt} /> : null}
 
             <Link href="/listing" className="wz-cart-continue wz-cart-continue--inline">
@@ -495,6 +498,7 @@ function Cart({ initialPickup = null }) {
                 </div>
               ) : null}
               {/* a gift a code grants (a wheel prize, 2026-11-14 as on Watchizer): a line at no charge */}
+              <GiftLine isRTL={isRTL} className="wz-cart-row wz-cart-discount wz-cart-gift" />
               {promotion.rewards.map((reward) => (
                 <div className="wz-cart-row wz-cart-discount wz-cart-gift" key={`gift-${reward.product_id}`}>
                   <span>

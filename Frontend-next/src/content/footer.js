@@ -4,8 +4,9 @@ import { FACEBOOK, INSTAGRAM, TIKTOK } from './social'
 // src/Components/Footer/SiteFooter.jsx. The logo, the tagline, the Shop column and the social accounts.
 export const FOOTER = {
   name: 'Watchizer',
-  // next/image (2026-10-11): reuses the header logo's bytes and loads lazily
-  logo: { src: '/logo.webp', width: 130, height: 38, next: true },
+  // next/image (2026-10-11): reuses the header logo's bytes and loads lazily. The file's own shape (1265 x 851), so the
+  // footer does not grow when it arrives (W3, 29 Dec 2026; it said 38 high and opened to 87)
+  logo: { src: '/logo.webp', width: 130, height: 87, next: true },
   tagline: {
     en: "Egypt's premier destination for authentic luxury timepieces",
     ar: 'وجهتك الأولى للساعات الفاخرة الأصلية في مصر',

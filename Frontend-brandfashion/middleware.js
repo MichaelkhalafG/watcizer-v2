@@ -3,6 +3,7 @@ import { PUBLIC_API_KEY, STOREFRONT_CODE } from './src/lib/env'
 import { askedKey, rememberAsked } from './src/lib/askedStash'
 import { oldTabAnswer, unreadableRouterState } from './src/lib/oldTabGuard'
 import { fixedRedirect } from './src/lib/fixedRedirects'
+import { knownOldPicture } from './src/lib/oldPictures'
 
 // Arabic URLs (S-AR stage 1, 2026-10-01). English keeps the bare URLs; Arabic lives under /ar/.
 //
@@ -159,8 +160,19 @@ function page(request, headers, lang, pathname) {
   return response
 }
 
+// NO PRODUCT IS CALLED "null" (29 Dec 2026, Michael's B1). Links printed it until 3 Dec (src/utils/productUrl.js holds the
+// rule now) and search engines still ask: a plain 404 here, no page, no question to core, no line in the 404 monitor.
+const NULL_PRODUCT = /^(?:\/ar)?\/product\/(?:null|undefined)\/?$/i
+const notFoundPlain = () => new NextResponse('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } })
+
+// The old shop's wishlist pages (/wishlist/WOOSW, ...), and an old address under /ar, which the old shop never had (B3).
+const OLD_GONE = /^(?:\/ar)?\/wishlist\/.+|^\/ar\/wp-content(?:\/|$)/i
+
 export async function middleware(request) {
   const { pathname, searchParams } = request.nextUrl
+  if (NULL_PRODUCT.test(pathname)) return notFoundPlain()
+  if (OLD_GONE.test(pathname)) return gone()
+  if (pathname.startsWith('/wp-content/uploads/') && !knownOldPicture(pathname)) return gone()
   const host = (request.headers.get('host') || '').toLowerCase()
 
   // THE FIXED REDIRECTS FIRST (next.config.js's until 2026-11-28, M4): Next answered them before this middleware ran,
@@ -282,6 +294,9 @@ export const config = {
     '/:family([Aa][Pp][Ii]|[Uu][Pp][Ll][Oo][Aa][Dd][Ss]_[Ii][Mm][Aa][Gg][Ee][Ss])',
     '/:family([Aa][Pp][Ii]|[Uu][Pp][Ll][Oo][Aa][Dd][Ss]_[Ii][Mm][Aa][Gg][Ee][Ss])/:path*',
     '/wp-content/:path*',
+    '/ar/wp-content/:path*',
+    '/wishlist/:path*',
+    '/ar/wishlist/:path*',
     '/wp-login.php',
     '/xmlrpc.php',
     '/wp-cron.php',

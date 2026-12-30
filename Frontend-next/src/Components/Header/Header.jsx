@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef, useMemo, Suspense } from 'react'
+import { useState, useEffect, useRef, useMemo, Suspense, useCallback } from 'react'
 import Link from '@/src/Components/LocaleLink'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
@@ -149,10 +149,11 @@ function Header() {
   const hasAnySubTypes = categoryTypes.some((ct) => subTypesForCat(ct).length > 0)
   const brandLogo = (b) => getImageUrl(b?.image, 'Brand')
 
-  const closeDrawer = () => {
+  // stable, so the drawer's menu (memo) is not drawn again with the header
+  const closeDrawer = useCallback(() => {
     setDrawerOpen(false)
     setOpenSection(null)
-  }
+  }, [])
 
 
   // Encode filters into the /listing URL (Listing reads them back) — same model

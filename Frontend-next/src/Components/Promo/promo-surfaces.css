@@ -966,6 +966,27 @@ html:not([data-pm-fx]) .pm-page *::after {
 .pm-skel--card {
   aspect-ratio: 3 / 5;
 }
+/* the place of a card still on its way: its square picture and the usual height of its text, measured in both shops
+   (29 Dec 2026): Arabic lines are taller, a phone's card is tighter */
+.pm-skel--place {
+  padding-block-end: 125px;
+}
+.pm-page[dir='rtl'] .pm-skel--place {
+  padding-block-end: 143px;
+}
+@media (max-width: 767.98px) {
+  .pm-skel--place {
+    padding-block-end: 116px;
+  }
+  .pm-page[dir='rtl'] .pm-skel--place {
+    padding-block-end: 133px;
+  }
+}
+.pm-skel--place::before {
+  content: '';
+  display: block;
+  aspect-ratio: 1;
+}
 .pm-skel--hero {
   inline-size: 100%;
   block-size: clamp(260px, 30vw, 340px);

@@ -5,6 +5,7 @@ import { barOf, dealLineOf, livePrice, lowStockText, money, payOf, savedOn, txt 
 import { useLivePrices } from '../../Hooks/queries/usePromo'
 import { useSeasonLayer, isGiftPick } from '../../Hooks/useSeason'
 import { productPath } from '../../utils/productUrl'
+import GiftOfferBadge from '../Gifts/GiftOfferBadge'
 
 // One product of a campaign (Part 2, 2026-11-05). A TWIN: it draws core's v2 card and nothing else, so both
 // shops use the same file and take their look from the --pm-* tokens in their own globals.css.
@@ -76,6 +77,7 @@ export default function DealCard({ card, lang = 'en', blend = false, sizes = '(m
     <article className={`pm-card${inStock && bar?.state !== 'unavailable' && !allSold ? '' : ' pm-card--out'}`}>
       <Link className="pm-card__link" href={productPath(card.slug)} prefetch={false}>
         <span className={`pm-card__media${blend ? ' pm-card__media--blend' : ''}`}>
+          <GiftOfferBadge product={card} price={pay} lang={lang} />
           <picture>
             {sources.avif ? <source type="image/avif" srcSet={sources.avif} sizes={sizes} /> : null}
             {sources.webp ? <source type="image/webp" srcSet={sources.webp} sizes={sizes} /> : null}

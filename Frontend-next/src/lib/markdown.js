@@ -75,7 +75,10 @@ const textOf = (node) =>
 // `headingIds` (SEO Phase 3, 2026-11-14): a Map shared by the article's segments — each H2 gets the anchor the table of
 // contents links to (dataBlocks.js tableOfContents: the same words, the same -2/-3 for a repeat). Without it, nothing
 // changes (the dashboard's preview and BlogMarkdownSafeTest's corpus render as before).
-export function MarkdownBody({ text, assetBase, className = 'wz-article-body', internalHref = (h) => h, headingIds = null }) {
+// `imageSizes` (W3, 29 Dec 2026): core's { address in the text: [width, height] } - each photo keeps its room before it
+// loads, so the words under it do not jump. A photo core has no size for keeps a square, the shape of nearly all of them.
+// Without it (the dashboard's preview, a facet's intro) nothing changes.
+export function MarkdownBody({ text, assetBase, className = 'wz-article-body', internalHref = (h) => h, headingIds = null, imageSizes = null }) {
   const anchored = (children) => {
     if (!headingIds) return null
     const base = headingId(textOf(children))
@@ -94,7 +97,9 @@ export function MarkdownBody({ text, assetBase, className = 'wz-article-body', i
     },
     img: ({ src, alt }) => {
       const safe = safeImg(src, assetBase)
-      return safe ? createElement('img', { src: safe, alt: alt || '', loading: 'lazy', decoding: 'async' }) : null
+      if (!safe) return null
+      const [width, height] = imageSizes ? imageSizes[String(src).trim()] || [1200, 1200] : []
+      return createElement('img', { src: safe, alt: alt || '', ...(width && height ? { width, height } : {}), loading: 'lazy', decoding: 'async' })
     },
   }
   return createElement(

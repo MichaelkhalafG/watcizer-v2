@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import Link from '../LocaleLink'
 import { useUIStore } from '../../Store/uiStore'
 import { useCampaignProducts, useLiveCampaign, useHotDealsMode, useMenu, useEffectsAfterLoad } from '../../Hooks/queries/usePromo'
-import { arrangeDeals, categoryChips, discountSteps, firstPageCards, txt } from '../../lib/campaign'
+import { arrangeDeals, categoryChips, discountSteps, firstPageCards, placesLeft, txt } from '../../lib/campaign'
 import Countdown from './Countdown'
 import DealCard from './DealCard'
 import { BoltIcon, FlameIcon, Chevron, FlameArt, BoltArt, Embers } from './icons'
@@ -122,6 +122,7 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
   const shown = useMemo(() => arrangeDeals(all, { category, minDiscount, sort }), [all, category, minDiscount, sort])
   const total = cards ? all.length : campaign?.count || all.length
   const waiting = loadingCards && all.length === 0
+  const places = placesLeft({ total, have: all.length, loading: loadingCards, filtered: category !== null || minDiscount > 0 })
 
   // THE SEASON (2026-11-29): while one is on the hero takes its title and line, an eyebrow above the title, and its
   // illustration in the place of the flame or the bolt (two drawings: the wide one and the phone's; the season
@@ -281,6 +282,9 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
         <div className="pm-grid">
           {shown.map((card, i) => (
             <DealCard key={card.id} card={card} lang={lang} eager={i < 4} sizes="(max-width: 599px) 46vw, (max-width: 1023px) 30vw, 260px" />
+          ))}
+          {Array.from({ length: places }, (_, i) => (
+            <span className="pm-skel pm-skel--place" key={`place-${i}`} aria-hidden="true" />
           ))}
         </div>
       )}

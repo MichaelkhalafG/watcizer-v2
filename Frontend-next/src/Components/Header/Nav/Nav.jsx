@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, useMemo, useLayoutEffect } from 'react'
+import { useState, useRef, useMemo, useLayoutEffect, memo } from 'react'
 import Link from '@/src/Components/LocaleLink'
 import { usePathname } from 'next/navigation'
 import { GiftGuideNavItem } from '@/src/Components/Season/SeasonChrome'
@@ -427,4 +427,5 @@ function Nav() {
   )
 }
 
-export default Nav
+// memo (W3, 29 Dec 2026): the header draws again when its menu or search opens, on scroll and with the cart; this part does not
+export default memo(Nav)

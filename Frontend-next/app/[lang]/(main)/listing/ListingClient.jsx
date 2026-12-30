@@ -1,5 +1,5 @@
 'use client'
-import { startTransition, useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { startTransition, useState, useEffect, useMemo, useRef, useCallback, useDeferredValue } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { barePath, localizeHref } from '@/src/utils/localePath'
 import { useRouter } from '@/src/Hooks/useLocaleRouter'
@@ -180,7 +180,10 @@ export default function ListingClient({ seedParams = null, heading = null, lead 
     page: currentPage,
     lang: language,
   })
-  const { data: listingData, isError, refetch } = listing
+  const { data: answered, isError, refetch } = listing
+  // The tick shows first, the grid follows (W3, 29 Dec 2026): a result already held (a filter taken off again) used to
+  // redraw the whole page inside the tap, 0.4 s on a phone.
+  const listingData = useDeferredValue(answered)
   const displayedProducts = useCardsOf(listingData, language)
   const facets = listingData?.facets
   const resultCount = listingData?.total ?? 0
@@ -596,7 +599,7 @@ export default function ListingClient({ seedParams = null, heading = null, lead 
             <FiX />
           </button>
         </div>
-        <div className="wz-fdrawer-body">{drawerBuilt ? <SideBar facets={facets} /> : null}</div>
+        <div className="wz-fdrawer-body">{drawerBuilt ? <SideBar facets={facets} steady={drawerOpen} /> : null}</div>
         <div className="wz-fdrawer-foot">
           <button className="wz-fdrawer-apply" onClick={() => setDrawerOpen(false)}>
             {isRTL ? `عرض ${resultCount} منتج` : `Show ${resultCount} results`}

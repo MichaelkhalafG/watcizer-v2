@@ -41,6 +41,8 @@ import ReviewStarLine from '../Reviews/ReviewStarLine'
 import ReviewsPanel from '../Reviews/ReviewsPanel'
 import { useSeason } from '../../Hooks/useSeason'
 import { GiftBadge, PerfectGift, GiftWrapNotice } from '../Season/SeasonProduct'
+import GiftOfferBadge from '../Gifts/GiftOfferBadge'
+import WarrantyBadge from './WarrantyBadge'
 import './ProductDetail.css'
 
 // Lightweight star rating (no MUI). Read-only by default; pass onSelect to make
@@ -990,7 +992,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   // the cart is still never suggested. The compat pair below stays for the two OFFER routes, which have no v2
   // product to ask about; only one of the two paths is ever enabled.
   const onV2 = !!v2Specs && !isOffer
-  const { data: v2Rails } = useV2Related(
+  const { data: v2Rails, isError: v2RailsFailed } = useV2Related(
     { slug: param, exclude: inCart },
     { enabled: showRelated && onV2 },
   )
@@ -999,11 +1001,14 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
     { enabled: showRelated && !onV2 },
   )
   const addOns = useCardsOf(onV2 ? v2Rails?.addons : addOnsPayload, language)
-  const { data: relatedPayload } = useRelated(
+  const { data: relatedPayload, isError: relatedFailed } = useRelated(
     { product: relatedBaseId, kind: 'similar', exclude: inCart },
     { enabled: showRelated && !onV2 },
   )
   const related = useCardsOf(onV2 ? v2Rails?.similar : relatedPayload, language)
+  // The band keeps its room until the rails have answered (W3, 29 Dec 2026): empty, it let the footer into view and
+  // then pushed it out again (CLS 0.72 on a computer).
+  const railsWaiting = onV2 ? !v2Rails && !v2RailsFailed : !relatedPayload && !relatedFailed
   // A CALLBACK ref: the observer is attached whenever the band mounts (the cart's suggestions showed
   // that an effect keyed on something else can miss the element once data stops arriving with the page).
   const relatedObserver = useRef(null)
@@ -1018,7 +1023,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
           obs.disconnect()
         }
       },
-      { rootMargin: '200px' },
+      { rootMargin: '600px' },
     )
     obs.observe(el)
     relatedObserver.current = obs
@@ -1258,6 +1263,8 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
         <div className="wz-pd-grid">
           {/* ── Gallery ── */}
           <div className="wz-pd-gallery">
+            {/* the warranty recorded in the data (D2, 2026-12-11): under the breadcrumb, above the photos */}
+            {!isOffer ? <WarrantyBadge product={v2Product} lang={isRTL ? 'ar' : 'en'} /> : null}
             {season && !isOffer ? <GiftBadge productId={product?.id} /> : null}
             {/* what a screen reader hears when the image changes — by key, thumbnail or swipe */}
             {images.length > 1 && (
@@ -1287,6 +1294,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                   sizes={SIZES.galleryMain}
                 />
                 {hasSale && <span className="wz-pd-discount">−{discount}%</span>}
+                <GiftOfferBadge product={v2Product} price={finalPrice} lang={isRTL ? 'ar' : 'en'} />
               </div>
 
               {images.length > 1 && (
@@ -1339,6 +1347,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                       />
                     )}
                     {hasSale && i === 0 && <span className="wz-pd-discount">−{discount}%</span>}
+                    {i === 0 ? <GiftOfferBadge product={v2Product} price={finalPrice} lang={isRTL ? 'ar' : 'en'} /> : null}
                   </div>
                 ))}
               </div>
@@ -1783,7 +1792,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
       </div>
 
       {/* ── Related (full-width band) ── */}
-      <div className="wz-pd-related-band" ref={relatedRef}>
+      <div className={`wz-pd-related-band${railsWaiting ? ' is-waiting' : ''}`} ref={relatedRef}>
         {showRelated && (addOns.length > 0 || related.length > 0) && (
           <div className="wz-pd-related-inner">
             {/* Add-ons first: other kinds of product that go with this one (developer, 2026-09-29). */}

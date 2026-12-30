@@ -23,6 +23,7 @@ import localFont from 'next/font/local'
  * only by a page that prints one of its characters, as before.
  *
  * Licence: SIL Open Font License 1.1 — ./OFL-ElMessiri.txt (copyright 2015 The El Messiri Project Authors).
+ * 29 Dec 2026: those numbers fit the Latin letters only; globals.css now also declares a stand-in for the Arabic ones.
  * The option values below are literals because next/font requires them to be.
  */
 const arabic = localFont({

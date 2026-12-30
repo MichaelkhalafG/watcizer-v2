@@ -747,6 +747,11 @@
   background: #f7f7f7;
   border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
+/* until the two rails answer the band keeps their height, so the footer never jumps (W3, 29 Dec 2026) */
+.wz-pd-related-band.is-waiting {
+  box-sizing: border-box;
+  min-height: 1142px;
+}
 .wz-pd-related-inner {
   max-width: 1200px;
   margin: 0 auto;
@@ -1112,6 +1117,9 @@ body[style*='overflow:hidden'] .wz-pd-sticky {
   .wz-pd-related-band {
     padding: 32px 0;
     margin-top: 32px;
+  }
+  .wz-pd-related-band.is-waiting {
+    min-height: 958px;
   }
 
   /* Sticky bar (mobile only) — generous, notch-safe */

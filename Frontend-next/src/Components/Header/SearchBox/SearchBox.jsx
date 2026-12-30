@@ -1,6 +1,6 @@
 'use client'
 import { IoIosSearch } from 'react-icons/io'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, memo } from 'react'
 import { useListing, useCardsOf } from '../../../Hooks/queries/useListing'
 import { useUIStore } from '../../../Store/uiStore'
 import { useRouter } from '@/src/Hooks/useLocaleRouter'
@@ -169,4 +169,5 @@ function SearchBox() {
   )
 }
 
-export default SearchBox
+// memo (W3, 29 Dec 2026): the header draws again when its menu or search opens, on scroll and with the cart; this part does not
+export default memo(SearchBox)

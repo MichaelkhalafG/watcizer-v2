@@ -12,6 +12,7 @@ import { useLivePrices, useProductOffer } from '../../Hooks/queries/usePromo'
 import { liveFields } from '../../lib/campaign'
 import OfferStrip, { offerClass } from '../Promo/OfferStrip'
 import { GiftPickTag } from '../Season/SeasonProduct'
+import GiftOfferBadge from '../Gifts/GiftOfferBadge'
 import './ProductCard.css'
 
 const NEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
@@ -169,6 +170,7 @@ const ProductCard = ({ product, showBrand = true, showRating = true, eager = fal
         <OfferStrip offer={offer} lang={offerLang} />
         {/* the season's "Gift pick" tag on a product the team flagged; nothing with no season */}
         <GiftPickTag productId={product.id} />
+        <GiftOfferBadge product={product} price={hasSale ? salePrice : price} lang={offerLang} />
         {sources ? (
           <picture className="wz-pc__picture">
             {sources.avif ? <source type="image/avif" srcSet={sources.avif} sizes={SIZES.card} /> : null}

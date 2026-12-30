@@ -203,6 +203,13 @@ export function arrangeDeals(cards, { category = null, minDiscount = 0, sort = '
  * slider's twelve, the team's order, and re-sorting). Core sends their ids and the rows the slider lacks; the rest
  * are the slider's own rows. A core without them: the slider's twelve, as before.
  */
+// THE PLACES OF THE CARDS STILL ON THEIR WAY (29 Dec 2026). The page draws its first twelve and the rest of the campaign
+// arrives later; without their places the footer stood right under the twelve and was pushed away (CLS 0.93 on a desktop,
+// both shops). How many grey cards to draw after `have`: none once the list is here, and none while a filter is on.
+export function placesLeft({ total = 0, have = 0, loading = false, filtered = false }) {
+  return loading && !filtered && have > 0 ? Math.max(0, Math.floor(Number(total) || 0) - have) : 0
+}
+
 export function firstPageCards(campaign) {
   const slider = campaign?.cards || []
   if (!Array.isArray(campaign?.page_ids)) return slider
@@ -227,6 +234,8 @@ const slimCard = (c) => ({
   // the campaign page shows these twelve until its whole list arrives, and sorts and groups them: it reads these two
   stock: c.stock,
   primary_category: c.primary_category,
+  // which badge a card may carry (the gift offer is for watches, 29 Dec 2026)
+  family: c.family,
   rating: c.rating,
   campaign: c.campaign,
 })
@@ -255,6 +264,8 @@ export const slimCampaigns = (body) => ({
   next_start_at: body?.next_start_at ?? null,
   // the live campaign prices (core, 2026-11-10): every price on a page follows them (livePrice below)
   prices: slimPrices(body?.prices),
+  // the gift offer's badge (29 Dec 2026): the price a watch must be above and its words, or null
+  gift_offer: giftOfferOf(body),
 })
 
 // ── CAMPAIGN PRICES (2026-11-10) ───────────────────────────────────────────────────────────────────────────
@@ -438,3 +449,25 @@ export const HOT_MODE_KEY = 'wz-hot-deals'
 
 export const hotModeOn = (storedId, liveHotDeals) =>
   !!liveHotDeals && storedId != null && String(storedId) === String(liveHotDeals.id)
+
+// ── THE GIFT OFFER'S BADGE (29 Dec 2026) ── the offer rides in the campaigns answer; the cart's side is lib/giftOffer.js
+
+/** v2's `stock: { in_stock }`, or the listing card's two numbers; a product that does not say is taken as buyable. */
+const cannotBuy = (p) =>
+  p.stock && typeof p.stock === 'object' ? p.stock.in_stock === false : p.stock !== undefined && !(Number(p.stock) > 0) && !(Number(p.market_stock) > 0)
+
+/** The badge's words for a product, or null: a watch that can be bought, whose price now is above the offer's. */
+export function giftBadgeOf(offer, product, price, lang) {
+  if (!offer || product?.family !== 'watch' || cannotBuy(product)) return null
+  const now = Number(price)
+  if (!(now > offer.threshold)) return null
+  return (lang === 'ar' ? offer.badge.ar || offer.badge.en : offer.badge.en || offer.badge.ar) || null
+}
+
+/** The campaigns answer's `gift_offer`, read defensively (an older core sends none). */
+export function giftOfferOf(body) {
+  const o = body?.gift_offer
+  const threshold = Number(o?.threshold)
+  if (!o || typeof o !== 'object' || !Number.isFinite(threshold)) return null
+  return { threshold, badge: { en: String(o.badge?.en ?? ''), ar: String(o.badge?.ar ?? '') } }
+}

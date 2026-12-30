@@ -1,5 +1,5 @@
 'use client'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState, memo } from 'react'
 import Link from '../../LocaleLink'
 import { useUIStore } from '../../../Store/uiStore'
 import { useLivePrices, useMenu } from '../../../Hooks/queries/usePromo'
@@ -29,7 +29,7 @@ const GLYPH = {
   sale: 'M19 5 5 19M7.5 7.5h.01M16.5 16.5h.01',
 }
 
-export default function MegaDrawer({ active = false, hrefs = {}, omit = [], onNavigate }) {
+function MegaDrawer({ active = false, hrefs = {}, omit = [], onNavigate }) {
   const livePriceMap = useLivePrices()
   const language = useUIStore((s) => s.language)
   const lang = language === 'ar' ? 'ar' : 'en'
@@ -230,3 +230,6 @@ export default function MegaDrawer({ active = false, hrefs = {}, omit = [], onNa
     </div>
   )
 }
+
+// memo (W3, 29 Dec 2026): the header draws again when its menu or search opens, on scroll and with the cart; this part does not
+export default memo(MegaDrawer)

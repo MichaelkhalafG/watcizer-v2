@@ -26,7 +26,7 @@ const MAP = {
   '/product/old-slug-copy': '/product/old-slug',
   '/brand-category/hugo-boss': '/brand/hugo-boss',
   '/product-category/women': '/listing?gender=Women',
-  '/wp-content/uploads/2024/02/x.jpg': 'https://api.brandfashionegy.com/Uploads_Images/Product/1.webp',
+  '/wp-content/uploads/2025/05/NF5053-RG-BE-1.jpg': 'https://api.brandfashionegy.com/Uploads_Images/Product/1.webp',
 }
 
 function stubCore() {
@@ -56,7 +56,7 @@ describe('the old shop URLs', () => {
 
   it('sends an old image URL to the master on the API host', async () => {
     stubCore()
-    const r = await run('https://www.brandfashionegy.com/wp-content/uploads/2024/02/x.jpg')
+    const r = await run('https://www.brandfashionegy.com/wp-content/uploads/2025/05/NF5053-RG-BE-1.jpg')
     expect(r.headers.get('location')).toBe('https://api.brandfashionegy.com/Uploads_Images/Product/1.webp')
   })
 
@@ -64,14 +64,14 @@ describe('the old shop URLs', () => {
     stubCore()
     const r = await run('https://www.brandfashionegy.com/wp-content/uploads/2023/11/unknown.jpg')
     expect(r.status).toBe(410)
-    expect(asked.length).toBe(1)
+    expect(asked.length).toBe(0) // since 29 Dec 2026 the shop knows this itself (src/lib/oldPictures.js)
   })
 
   it('does not call an old picture gone while core cannot say (2026-12-04)', async () => {
     vi.stubGlobal('fetch', async () => new Response('busy', { status: 503 }))
-    expect((await run('https://www.brandfashionegy.com/wp-content/uploads/2024/02/x.jpg')).status).not.toBe(410)
+    expect((await run('https://www.brandfashionegy.com/wp-content/uploads/2025/05/NF5053-RG-BE-1.jpg')).status).not.toBe(410)
     vi.stubGlobal('fetch', async () => { throw new Error('timeout') })
-    expect((await run('https://www.brandfashionegy.com/wp-content/uploads/2024/02/x.jpg')).status).not.toBe(410)
+    expect((await run('https://www.brandfashionegy.com/wp-content/uploads/2025/05/NF5053-RG-BE-1.jpg')).status).not.toBe(410)
   })
 
   it('drops a trailing slash with one 301 when the map has no row', async () => {

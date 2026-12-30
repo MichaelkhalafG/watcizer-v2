@@ -5,6 +5,7 @@ import {
   categoryChips,
   dealLineOf,
   firstPageCards,
+  placesLeft,
   LOW_STOCK,
   lowStockText,
   clockOffset,
@@ -226,5 +227,23 @@ describe('the line under a deal card (2026-11-10: no empty bar, honest urgency)'
     expect(lowStockText(2, 'ar')).toBe('باقي قطعتين بس')
     expect(lowStockText(3, 'ar')).toBe('باقي 3 قطع بس')
     expect(lowStockText(5, 'ar')).toBe('باقي 5 قطع بس')
+  })
+})
+
+describe('the places of the Hot Deals cards still on their way (29 Dec 2026)', () => {
+  it('draws one grey card for every product the campaign announces and the page has not got yet', () => {
+    expect(placesLeft({ total: 97, have: 12, loading: true })).toBe(85)
+    expect(placesLeft({ total: 12, have: 12, loading: true })).toBe(0)
+  })
+  it('draws none once the list is here, when it failed, or while a filter is on', () => {
+    expect(placesLeft({ total: 97, have: 97, loading: false })).toBe(0)
+    expect(placesLeft({ total: 97, have: 12, loading: false })).toBe(0)
+    expect(placesLeft({ total: 97, have: 12, loading: true, filtered: true })).toBe(0)
+  })
+  it('never breaks on a missing or odd count', () => {
+    expect(placesLeft({ have: 12, loading: true })).toBe(0)
+    expect(placesLeft({ total: undefined, have: 12, loading: true })).toBe(0)
+    expect(placesLeft({ total: 5, have: 12, loading: true })).toBe(0)
+    expect(placesLeft({ total: 97, have: 0, loading: true })).toBe(0)
   })
 })

@@ -1,6 +1,7 @@
 import http from '../Context/api'
 import { STOREFRONT_CODE } from './env'
 import { couponParams } from './coupon'
+import { giftOffer } from './giftOffer'
 
 // CART ADD-ONS (the Christmas release, 2026-11-29). A TWIN.
 //
@@ -59,6 +60,7 @@ let inflight = null
 const listeners = new Set()
 
 function take(payload) {
+  giftOffer.take(payload) // the same answer carries the gift offer (29 Dec 2026)
   state = { ...addonsOf(payload), loaded: true }
   listeners.forEach((l) => l())
   return state

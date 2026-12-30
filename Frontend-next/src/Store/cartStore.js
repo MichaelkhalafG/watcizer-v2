@@ -1,12 +1,14 @@
 import http from '../Context/api'
 import { v2CartRead, v2CartSet, v2CartRemove } from '../lib/v2Cart'
+import { CART_LOADING, CART_READ, readFailed, readStarted } from '../lib/cartRead'
 import { trackAddToCart, trackRemoveFromCart } from '../scripts/pixels'
 
 let listeners = new Set()
 let currentCart = null
 // Extra reactive state (kept separate from the cart snapshot so existing
 // consumers that read `cart` are unaffected). Exposed via getExtraSnapshot.
-let extra = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0 }
+// `read`: how the last read of the server's cart went (lib/cartRead.js) - what a page may SAY about an empty copy, nothing else
+let extra = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0, read: CART_LOADING }
 let undoTimer = null
 // the one read of the server's cart at the first subscribe in a browser tab (see `subscribe`)
 let hydrated = false
@@ -141,8 +143,9 @@ export const refusedAddMessage = (result, isRTL) => {
  * An OFFER line cannot be synced here at all — v2 has no offer in its cart — and compat's own cart is where
  * offers still live; production holds none, and the cart screen reports any it finds as `blocked`.
  */
-const syncLine = (item, quantity) =>
+const syncLine = (item, quantity, resend = false) =>
   v2CartSet({
+    resend,
     productId: item.product_id ?? null,
     variantId: item.variant_id ?? null,
     bucket: item.type_stock ?? 'Express',
@@ -273,7 +276,7 @@ const syncRemove = (item) => {
 // Stable references for the SSR render (useSyncExternalStore requires a
 // getServerSnapshot; returning a fresh object each call would loop forever).
 const SERVER_EMPTY_CART = createEmptyCart()
-const SERVER_EMPTY_EXTRA = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0 }
+const SERVER_EMPTY_EXTRA = { totals: null, warnings: [], lastRemoved: null, newLineAt: 0, read: CART_LOADING }
 
 export const cartStore = {
   getSnapshot: () => currentCart ?? (currentCart = readCart()),
@@ -460,7 +463,7 @@ export const cartStore = {
 
   clearCart: () => {
     writeCart(createEmptyCart(currentCart?.user_id))
-    setExtra({ totals: null, warnings: [] })
+    setExtra({ totals: null, warnings: [], read: CART_READ }) // empty because the order took it, not because a read failed
   },
 
   // The prices the shopper has now seen (the cart page, on the way to checkout): "Price updated" clears.
@@ -512,7 +515,7 @@ export const cartStore = {
           }
         }),
       }))
-      setExtra({ totals: cart.totals, warnings: cart.warnings })
+      setExtra({ totals: cart.totals, warnings: cart.warnings, read: CART_READ })
       return { valid: cart.warnings.length === 0, warnings: cart.warnings, totals: cart.totals }
     } catch (err) {
       // The check itself could not run (network, server error). `failed` lets the checkout step
@@ -539,7 +542,7 @@ export const cartStore = {
     for (const line of lines) {
       const price = priceOf ? priceOf(line) : null
       const item = price ? { ...line, piece_price: price } : line
-      const r = await syncLine(item, line.quantity)
+      const r = await syncLine(item, line.quantity, true)
       if (!r.ok) refused.push({ key: getItemKey(line), message: r.message, status: r.status })
     }
     let server
@@ -584,6 +587,7 @@ export const cartStore = {
 
   // Hydrate the local cart from the server (used after login/merge). On v2 since 2026-10-21.
   fetchCart: async () => {
+    if (readStarted(extra.read) !== extra.read) setExtra({ read: readStarted(extra.read) })
     try {
       const cart = await v2CartRead()
       writeCart({
@@ -593,9 +597,10 @@ export const cartStore = {
         updated_at: generateTimestamp(),
         cart_item: withSeenPrices(cart.cart_item),
       })
-      setExtra({ totals: cart.totals, warnings: cart.warnings })
+      setExtra({ totals: cart.totals, warnings: cart.warnings, read: CART_READ })
       return cart
     } catch {
+      setExtra({ read: readFailed(extra.read) })
       return null
     }
   },
@@ -627,7 +632,7 @@ export const cartStore = {
         updated_at: generateTimestamp(),
         cart_item: withSeenPrices(cart.cart_item),
       })
-      setExtra({ totals: cart.totals, warnings: cart.warnings })
+      setExtra({ totals: cart.totals, warnings: cart.warnings, read: CART_READ })
       return cart
     } catch {
       return null
