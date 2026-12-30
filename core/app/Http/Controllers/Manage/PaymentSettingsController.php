@@ -8,10 +8,12 @@ use App\Domain\Payment\MethodList;
 use App\Domain\Payment\MyFatoorahProvider;
 use App\Domain\Payment\PaymentBadges;
 use App\Domain\Payment\ProviderRegistry;
+use App\Domain\Payment\TestPass;
 use App\Models\Storefront\Storefront;
 use App\Models\Storefront\StorefrontPaymentMethod;
 use App\Models\Storefront\StorefrontPaymentProvider;
 use App\Models\User;
+use App\Storefront\StorefrontUrls;
 use App\Support\CairoTime;
 use App\Support\Coerce;
 use App\Support\ManageText;
@@ -24,6 +26,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Payments — providers, methods and the merged ordering, per storefront (study §3.9.7).
@@ -91,6 +94,8 @@ final class PaymentSettingsController
                 $this->registry->keys(),
             ),
             'method_keys' => self::METHOD_KEYS,
+            // TEST MODE (30 Dec 2026): whether this shop's checkout can open a contract in test mode at all
+            'test_checkout' => in_array((string) $storefront->code, TestPass::SHOPS, true),
             // The badges the storefront shows (Part 7, 2026-11-05): exactly the methods a shopper is
             // offered — the list is derived, only the picture is the team's.
             'badges' => array_map(
@@ -110,6 +115,7 @@ final class PaymentSettingsController
         $data = Coerce::arr($request->validate([
             'provider' => ['required', 'string', 'max:32', Rule::in($this->registry->keys())],
             'is_enabled' => ['required', 'boolean'],
+            'is_test' => ['nullable', 'boolean'],
             'credentials' => ['nullable', 'array'],
         ]));
 
@@ -123,11 +129,16 @@ final class PaymentSettingsController
             ]);
         }
 
+        $isTest = (bool) ($data['is_test'] ?? false);
+        $credentials = self::mergeCredentials(null, $request, $provider, $this->registry);
+        self::refuseTestSwitch($storefront, $provider, null, $isTest, $credentials, (bool) $data['is_enabled']);
+
         $row = StorefrontPaymentProvider::query()->create([
             'storefront_id' => (int) $storefront->id,
             'provider' => $provider,
             'is_enabled' => (bool) $data['is_enabled'],
-            'credentials' => self::mergeCredentials(null, $request, $provider, $this->registry),
+            'is_test' => $isTest,
+            'credentials' => $credentials,
             'settings' => null,
         ]);
 
@@ -142,13 +153,15 @@ final class PaymentSettingsController
             ActivityLog::CREATED,
             after: [
                 'is_enabled' => (bool) $data['is_enabled'],
+                'is_test' => $isTest,
                 'credentials' => self::credentialPrint($row->getAttribute('credentials')),
             ],
             label: $provider,
             storefrontId: Coerce::nint($storefront->getKey()),
         );
 
-        return back()->with('status', ManageText::t('payments.contract_added', 'تمت إضافة العقد.'));
+        return self::warnIfKeysAreLive(
+            back()->with('status', ManageText::t('payments.contract_added', 'تمت إضافة العقد.')), $isTest, $credentials);
     }
 
     /**
@@ -164,16 +177,23 @@ final class PaymentSettingsController
 
         $request->validate([
             'is_enabled' => ['required', 'boolean'],
+            'is_test' => ['nullable', 'boolean'],
             'credentials' => ['nullable', 'array'],
         ]);
 
         $key = Coerce::str($row->getAttribute('provider'));
         $wasEnabled = (bool) $row->getAttribute('is_enabled');
         $oldCredentials = $row->getAttribute('credentials');
+        $wasTest = (bool) $row->getAttribute('is_test');
+        // a form that does not send the switch leaves it as it is
+        $isTest = $request->has('is_test') ? $request->boolean('is_test') : $wasTest;
+        $credentials = self::mergeCredentials($row, $request, $key, $this->registry);
+        self::refuseTestSwitch($storefront, $key, $row, $isTest, $credentials, $request->boolean('is_enabled'));
 
         $row->update([
             'is_enabled' => (bool) $request->input('is_enabled'),
-            'credentials' => self::mergeCredentials($row, $request, $key, $this->registry),
+            'is_test' => $isTest,
+            'credentials' => $credentials,
         ]);
 
         /*
@@ -189,16 +209,105 @@ final class PaymentSettingsController
             'storefront_payment_providers',
             $provider,
             ActivityLog::UPDATED,
-            ['is_enabled' => $wasEnabled, 'credentials' => self::credentialPrint($oldCredentials)],
+            ['is_enabled' => $wasEnabled, 'is_test' => $wasTest, 'credentials' => self::credentialPrint($oldCredentials)],
             [
                 'is_enabled' => (bool) $request->input('is_enabled'),
+                'is_test' => $isTest,
                 'credentials' => self::credentialPrint($row->getAttribute('credentials')),
             ],
             label: $key,
             storefrontId: Coerce::nint($storefront->getKey()),
         );
 
-        return back()->with('status', ManageText::t('payments.contract_saved', 'تم حفظ العقد.'));
+        return self::warnIfKeysAreLive(
+            back()->with('status', ManageText::t('payments.contract_saved', 'تم حفظ العقد.')), $isTest, $credentials);
+    }
+
+    /**
+     * Open the shop's checkout as the tester (30 Dec 2026, {@see TestPass}): this person, this browser, one hour.
+     *
+     * The pass goes in the part of the address after `#`, which the browser never sends to a server; the page takes it
+     * out of the address bar at once.
+     */
+    public function testCheckout(Request $request, Storefront $storefront): SymfonyResponse
+    {
+        $storefrontId = (int) $storefront->id;
+        $open = StorefrontPaymentProvider::query()->where('storefront_id', $storefrontId)
+            ->where('is_test', true)->where('is_enabled', true)->exists();
+        if (! $open || ! in_array((string) $storefront->code, TestPass::SHOPS, true)) {
+            throw ValidationException::withMessages([
+                'provider' => ManageText::t('payments.test_none_open', 'لا يوجد لهذا المتجر عقد مفعّل في وضع الاختبار.'),
+            ]);
+        }
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $token = TestPass::issue(Coerce::int($user->getAuthIdentifier()), $storefrontId);
+
+        // THAT a test checkout was opened, by whom and for which shop; never the pass
+        ActivityLog::record('storefronts', $storefrontId, ActivityLog::UPDATED, ['test_checkout' => null], ['test_checkout' => 'opened'],
+            (string) $storefront->name, $storefrontId);
+
+        return Inertia::location(StorefrontUrls::frontend($storefrontId).'/checkout#paytest='.$token);
+    }
+
+    /**
+     * What the test switch may not do (30 Dec 2026).
+     *
+     *  • ON while the contract is serving customers: its methods would leave the checkout of a working shop at that second.
+     *    The methods are switched off first, on purpose, and then the contract goes to test.
+     *  • OFF (or a new contract without it) while a key still says it is a TEST key: customers would be offered a payment
+     *    that takes no money. The same when an ordinary contract is switched ON with such a key, or is given one: after an
+     *    undo of this release a test contract is an ordinary one, switched off. Nothing else of a live contract is asked.
+     *
+     * @param  array<string, string>|null  $credentials  the keys as they will be stored
+     */
+    private static function refuseTestSwitch(Storefront $storefront, string $provider, ?StorefrontPaymentProvider $row, bool $isTest, ?array $credentials, bool $enabled): void
+    {
+        $wasTest = $row !== null && (bool) $row->getAttribute('is_test');
+        if ($isTest && $row !== null && ! $wasTest && (bool) $row->getAttribute('is_enabled') && $row->methods()->where('is_enabled', true)->exists()) {
+            throw ValidationException::withMessages(['is_test' => ManageText::t('payments.test_serving',
+                'عملاء :store يدفعون بهذا العقد الآن. أوقف طرقه أولًا، ثم انقله إلى وضع الاختبار.', ['store' => (string) $storefront->name])]);
+        }
+        $wasSo = $row !== null && ! $wasTest && ((bool) $row->getAttribute('is_enabled') || ! $enabled)
+            && self::hasTestKey(self::keysOf($row));
+        if (! $isTest && ! $wasSo && self::hasTestKey($credentials)) {
+            throw ValidationException::withMessages(['is_test' => ManageText::t('payments.test_keys_left',
+                'أحد المفاتيح ما زال مفتاح اختبار. أدخل المفاتيح الحقيقية من :provider، ثم أوقف وضع الاختبار.', ['provider' => $provider])]);
+        }
+    }
+
+    /**
+     * The other direction is only a warning: live keys under a test contract take REAL money from the tester's card.
+     *
+     * @param  array<string, string>|null  $credentials
+     */
+    private static function warnIfKeysAreLive(RedirectResponse $response, bool $isTest, ?array $credentials): RedirectResponse
+    {
+        return $isTest && $credentials !== null && ! self::hasTestKey($credentials)
+            ? $response->with('warning', ManageText::t('payments.test_keys_look_live',
+                'تم الحفظ — لكن المفاتيح لا تبدو مفاتيح اختبار. إن كانت حقيقية فسيُخصم مبلغ حقيقي في كل تجربة.'))
+            : $response;
+    }
+
+    /** @return array<string, string> the two keys that name themselves, as stored */
+    private static function keysOf(StorefrontPaymentProvider $row): array
+    {
+        $stored = Coerce::arr($row->getAttribute('credentials'));
+
+        return ['secret_key' => Coerce::str($stored['secret_key'] ?? ''), 'public_key' => Coerce::str($stored['public_key'] ?? '')];
+    }
+
+    /** @param  array<string, string>|null  $credentials */
+    private static function hasTestKey(?array $credentials): bool
+    {
+        // Paymob names them itself: `egy_sk_test_…`, `egy_pk_test_…` (live: `egy_sk_live_…`)
+        foreach (['secret_key', 'public_key'] as $field) {
+            if (str_contains(mb_strtolower($credentials[$field] ?? ''), '_test_')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -643,6 +752,7 @@ final class PaymentSettingsController
                 'id' => Coerce::int($row->getAttribute('id')),
                 'provider' => $key,
                 'is_enabled' => (bool) $row->getAttribute('is_enabled'),
+                'is_test' => (bool) $row->getAttribute('is_test'),
                 'implemented' => $this->registry->has($key),
                 // Booleans and NAMES only — the three things a rotation needs to be checkable.
                 'credentials_set' => $row->credentialsSet(),

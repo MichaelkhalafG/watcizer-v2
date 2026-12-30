@@ -8,6 +8,7 @@ use App\Domain\Activity\ActivityLog;
 use App\Domain\Inventory\Actor;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Orders\OrderFulfilment;
+use App\Domain\Orders\TestOrders;
 use App\Domain\Wheel\WheelReferrals;
 use App\Support\CairoTime;
 use App\Support\ManageText;
@@ -97,6 +98,7 @@ final class PickupLifecycle
     public function ready(int $orderId, Actor $actor): string
     {
         [$order, $pickup] = self::require($orderId);
+        TestOrders::refuseFulfilment($orderId);
         $status = Row::str($pickup, 'status');
         if ($status !== self::RESERVED) {
             throw new RuntimeException(self::refusal($status));
@@ -182,6 +184,7 @@ final class PickupLifecycle
     public function collect(int $orderId, string $code, Actor $actor): void
     {
         [$order, $pickup] = self::require($orderId);
+        TestOrders::refuseFulfilment($orderId);
         $status = Row::str($pickup, 'status');
         if ($status !== self::READY) {
             throw new RuntimeException($status === self::RESERVED

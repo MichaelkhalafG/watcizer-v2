@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Wheel;
 
 use App\Domain\Notifications\StorefrontMailer;
+use App\Domain\Orders\TestOrders;
 use App\Domain\Promotions\CartSnapshot;
 use App\Domain\Promotions\CouponStatus;
 use App\Mail\WheelReferralReward;
@@ -88,6 +89,7 @@ final class WheelReferrals
             ->leftJoin('users as u', 'u.id', '=', 'o.user_id')
             ->where('o.storefront_id', $storefrontId)
             ->where('o.status', '!=', 'cancelled')
+            ->whereNull('o.'.TestOrders::COLUMN)
             ->where(function (Builder $q) use ($like): void {
                 $q->where('o.guest_phone', 'like', $like)
                     ->orWhere('a.phone_number_one', 'like', $like)

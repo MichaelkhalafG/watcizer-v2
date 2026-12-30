@@ -35,6 +35,13 @@ Schedule::command('orders:expire-unpaid')->everyMinute()->withoutOverlapping();
 */
 Schedule::command('orders:expire-pickups')->cron('3-59/5 * * * *')->withoutOverlapping();     // every 5 min at :03, :08 ... (B3 spread)
 
+/*
+| Test orders (30 Dec 2026, TestOrders): placed by a dashboard user through a payment contract in TEST mode. Cancelled by
+| themselves two hours after they were placed (four when still unpaid), and their stock returned. No test order: one
+| indexed read and nothing else.
+*/
+Schedule::command('orders:cancel-tests')->cron('2-59/10 * * * *')->withoutOverlapping();     // every 10 min at :02, :12 ... (B3 spread)
+
 // The Morabaa connector does not exist yet, so the outbox is drained by a no-op consumer to keep
 // the table bounded (study §4.2). The `mail` channel is deliberately never drained.
 Schedule::command('integration:drain --channel=morabaa')->hourly()->withoutOverlapping();

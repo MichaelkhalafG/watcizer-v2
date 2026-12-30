@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Content;
 
 use App\Domain\Catalog\SearchExposure;
+use App\Domain\Orders\TestOrders;
 use App\Domain\Seo\LandingPages;
 use App\Storefront\BoundStorefront;
 use App\Storefront\ProductCards;
@@ -390,7 +391,7 @@ final class DataBlocks
             'position' => $q->orderBy('sp.sort_order')->orderBy('sp.product_id'),
             default => $q->leftJoinSub(
                 DB::table('order_items as oi')->join('orders as o', 'o.id', '=', 'oi.order_id')
-                    ->where('o.storefront_id', $sf)->where('o.status', '<>', 'cancelled')->where('oi.is_reward', 0)
+                    ->where('o.storefront_id', $sf)->where('o.status', '<>', 'cancelled')->whereNull('o.'.TestOrders::COLUMN)->where('oi.is_reward', 0)
                     ->where('o.created_at', '>=', now()->subDays(365))
                     ->groupBy('oi.product_id')->selectRaw('oi.product_id, SUM(oi.quantity) AS units'),
                 'sold', 'sold.product_id', '=', 'sp.product_id',

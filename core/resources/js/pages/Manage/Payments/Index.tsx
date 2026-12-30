@@ -58,6 +58,8 @@ interface ProviderRow {
     id: number;
     provider: string;
     is_enabled: boolean;
+    /** TEST mode (30 Dec 2026): its methods are offered only to a signed-in tester, never to a customer. */
+    is_test: boolean;
     /** Whether the registry has code for this key — a row can outlive its implementation. */
     implemented: boolean;
     credentials_set: boolean;
@@ -79,6 +81,7 @@ interface MergedRow {
     provider_id: number;
     is_enabled: boolean;
     provider_enabled: boolean;
+    is_test: boolean;
     serves: boolean;
     served_by: string | null;
     label_mismatch: boolean;
@@ -108,6 +111,8 @@ interface Props {
         credential_fields: string[];
     }>;
     method_keys: string[];
+    /** Whether this shop's checkout can open a contract in test mode. */
+    test_checkout: boolean;
     /** The badges the storefront shows: one per method a shopper is offered (derived, never typed). */
     badges: Array<{ method: string; label: string; image_url: string | null }>;
 }
@@ -158,6 +163,7 @@ export default function PaymentsIndex({
     customer_preview,
     registry,
     method_keys,
+    test_checkout,
     badges,
 }: Props) {
     const t = useT();
@@ -295,6 +301,9 @@ export default function PaymentsIndex({
                                             ? t("common.active", "مفعّل")
                                             : t("common.suspended", "موقوف")}
                                     </Badge>
+                                    {provider.is_test ? (
+                                        <Badge variant="destructive">{t("payments.test_mode", "وضع الاختبار")}</Badge>
+                                    ) : null}
                                     {!provider.implemented ? (
                                         <Badge
                                             variant="destructive"
@@ -407,6 +416,32 @@ export default function PaymentsIndex({
                                 </div>
                             </CardHeader>
                             <CardContent className="space-y-4">
+                                {provider.is_test ? (
+                                    <Alert tone="warning" title={t("payments.test_mode_title", "هذا العقد في وضع الاختبار — لا يراه أي عميل")}>
+                                        <p>
+                                            {test_checkout
+                                                ? t(
+                                                      "payments.test_mode_body",
+                                                      "تظهر طرقه في صفحة الدفع لك وحدك، من الزر أدناه، في هذا المتصفح ولمدة ساعة. ينتهي ذلك أيضًا عند تسجيل خروجك. الطلبات التي تضعها بها تُعلَّم TEST وتُلغى تلقائيًا.",
+                                                  )
+                                                : t(
+                                                      "payments.test_mode_no_shop",
+                                                      "صفحة الدفع في هذا المتجر لا تدعم وضع الاختبار، فلا يمكن تجربة طرقه منها.",
+                                                  )}
+                                        </p>
+                                        {test_checkout ? (
+                                            <Button
+                                                className="mt-3"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={!provider.is_enabled}
+                                                onClick={() => router.post(`${base}/test-checkout`)}
+                                            >
+                                                {t("payments.test_open", "افتح صفحة الدفع التجريبية")}
+                                            </Button>
+                                        ) : null}
+                                    </Alert>
+                                ) : null}
                                 {provider.needs_credentials ? (
                                     <div className="flex flex-wrap gap-2 text-xs">
                                         {provider.credential_fields.map(
@@ -619,7 +654,9 @@ export default function PaymentsIndex({
 
                                             {/* Who takes the money for this key. Never inferred from
                                                 position by the reader — the server says it. */}
-                                            {row.serves ? (
+                                            {row.is_test ? (
+                                                <Badge variant="destructive">{t("payments.test_mode", "وضع الاختبار")}</Badge>
+                                            ) : row.serves ? (
                                                 <Badge variant="success">
                                                     {t(
                                                         "payments.takes_the_money",
@@ -997,6 +1034,7 @@ function ProviderDialog({
         provider?.provider ?? registry[0]?.value ?? "",
     );
     const [enabled, setEnabled] = useState(provider?.is_enabled ?? true);
+    const [test, setTest] = useState(provider?.is_test ?? false);
     const [credentials, setCredentials] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
 
@@ -1008,7 +1046,7 @@ function ProviderDialog({
 
     const submit = () => {
         setBusy(true);
-        const payload = { provider: key, is_enabled: enabled, credentials };
+        const payload = { provider: key, is_enabled: enabled, is_test: test, credentials };
         const options = {
             preserveScroll: true,
             onSuccess: onClose,
@@ -1059,6 +1097,19 @@ function ProviderDialog({
                     checked={enabled}
                     onChange={setEnabled}
                 />
+
+                {fields.length > 0 ? (
+                    <SwitchField
+                        label={t("payments.test_mode", "وضع الاختبار")}
+                        checked={test}
+                        onChange={setTest}
+                        error={errors.is_test ?? null}
+                        hint={t(
+                            "payments.test_mode_hint",
+                            "لا يرى أي عميل طرق هذا العقد. تظهر لك وحدك من زر «افتح صفحة الدفع التجريبية»، بمفاتيح الاختبار.",
+                        )}
+                    />
+                ) : null}
 
                 {fields.length === 0 ? (
                     <p className="text-sm text-muted-foreground">

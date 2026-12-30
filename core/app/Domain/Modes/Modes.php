@@ -69,7 +69,7 @@ final class Modes
      */
     public const PAUSED = [
         self::TESTING => [
-            'inventory:reconcile-cancellations', 'orders:expire-unpaid', 'orders:expire-pickups', 'integration:drain',
+            'inventory:reconcile-cancellations', 'orders:expire-unpaid', 'orders:expire-pickups', 'orders:cancel-tests', 'integration:drain',
             'mail:drain', 'bulk-mail:drain', 'cart-reminders', 'campaigns:dispatch', 'reengagement plan', 'reengagement send',
             'meta:drain', 'tiktok:drain', 'reviews:request', 'blog:safety', 'blog:week', 'seo:weekly-report', 'blog:publish-due',
         ],

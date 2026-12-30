@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\V2;
 
 use App\Domain\Payment\CheckoutMethods;
+use App\Domain\Payment\TestPass;
 use App\Http\Controllers\Controller;
 use App\Storefront\StorefrontContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * `GET /api/v2/{storefront}/payment-methods` — what the checkout may offer (batch 1, 2026-09-26).
@@ -28,12 +30,15 @@ use Illuminate\Http\JsonResponse;
  */
 class PaymentMethodController extends Controller
 {
-    public function index(StorefrontContext $ctx, CheckoutMethods $methods): JsonResponse
+    public function index(Request $request, StorefrontContext $ctx, CheckoutMethods $methods): JsonResponse
     {
+        // null for every customer; the dashboard user behind a valid pass also sees the contract in test mode (TestPass)
+        $tester = TestPass::tester($request, $ctx->id());
+
         return response()->json(
-            ['data' => $methods->offered($ctx->id())],
+            ['data' => $methods->offered($ctx->id(), $tester)],
             200,
-            ['Cache-Control' => 'private, max-age=0'],
+            ['Cache-Control' => $tester === null ? 'private, max-age=0' : 'private, no-store'],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
     }

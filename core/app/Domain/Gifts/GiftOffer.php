@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * THE GIFT OFFER of a shop (release 29 Dec 2026, part C): "a watch above X EGP, choose one free perfume".
+ * THE GIFT OFFER of a shop (release 29 Dec 2026, part C): "each watch above X EGP, choose a free perfume".
  *
  * Its settings are one row per shop, written on the team's Gift offer page ({@see GiftOfferWriter}). What a cart may
  * choose and what an order gets is {@see CartGift}'s. No row, switched off, outside its dates, or no perfume in stock:
@@ -126,7 +126,7 @@ final class GiftOffer
      *
      * @param  list<int>  $ids
      * @param  array<int, array<string, int>>  $inCart  product id => bucket => units
-     * @return list<array{id: int, title: array{en: string|null, ar: string|null}, image: string|null, bucket: string}>
+     * @return list<array{id: int, title: array{en: string|null, ar: string|null}, image: string|null, left: array{Express: int, Market: int}}>
      */
     public static function perfumes(int $storefrontId, array $ids, string $mode, array $inCart = []): array
     {
@@ -153,13 +153,11 @@ final class GiftOffer
         ) {
             $row = Row::cast($raw);
             $id = Row::int($row, 'id');
-            $bucket = null;
-            if (Row::int($row, 'stock_express') - ($inCart[$id]['Express'] ?? 0) >= 1) {
-                $bucket = 'Express';
-            } elseif ($mode !== self::EXPRESS && Row::int($row, 'stock_market') - ($inCart[$id]['Market'] ?? 0) >= 1) {
-                $bucket = 'Market';
-            }
-            if ($bucket === null) {
+            $left = [
+                'Express' => max(0, Row::int($row, 'stock_express') - ($inCart[$id]['Express'] ?? 0)),
+                'Market' => $mode === self::EXPRESS ? 0 : max(0, Row::int($row, 'stock_market') - ($inCart[$id]['Market'] ?? 0)),
+            ];
+            if (array_sum($left) < 1) {
                 continue;
             }
             $cover = Row::nstr($row, 'cover');
@@ -167,7 +165,7 @@ final class GiftOffer
                 'id' => $id,
                 'title' => ['en' => Row::nstr($row, 'title_en'), 'ar' => Row::nstr($row, 'title_ar')],
                 'image' => $cover === null || $cover === '' ? null : ImageUrl::srcFor($storefrontId, $cover),
-                'bucket' => $bucket,
+                'left' => $left,
             ];
         }
 

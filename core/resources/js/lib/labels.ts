@@ -155,14 +155,44 @@ export function methodLabel(t: Translator, method: string | null): string {
              * database carry `paymob`, so the raw fallback was the branch almost every order took
              * and the queue printed `paymob` in a column of Arabic words (D-10).
              *
-             * A provider name appearing in a METHOD column is a legacy shape rather than a mistake
-             * to correct in the data — the same brand name `providerLabel` returns, through the
-             * same key, so the two columns cannot disagree about how to spell it.
+             * Since 30 Dec 2026 it reads "Online payment": the checkout writes `paymob` for EVERY
+             * online payment, so a Brand Fashion order that MyFatoorah was asked to take said
+             * "Paymob". The value in the data is not rewritten; who takes it is `paymentText()`'s.
              */
-            return t('payments.provider_paymob', 'Paymob');
+            return t('payments.method_online', 'دفع إلكتروني');
         default:
             return method ?? '—';
     }
+}
+
+/**
+ * How an order is paid, in one line (30 Dec 2026).
+ *
+ * Paid: the real provider and method, from the attempt that succeeded. Not paid yet: "Online payment",
+ * the provider whose page was opened when that is on record, and "not paid". An older order whose
+ * provider was never recorded says only "Online payment": it is not guessed.
+ */
+export function paymentText(
+    t: Translator,
+    order: {
+        payment_method: string | null;
+        paid_via_provider?: string | null;
+        paid_via_method?: string | null;
+        started_provider?: string | null;
+        started_method?: string | null;
+    },
+): string {
+    if (order.paid_via_provider) {
+        return providerLabel(t, order.paid_via_provider) + (order.paid_via_method ? ` · ${methodLabel(t, order.paid_via_method)}` : '');
+    }
+    if (order.payment_method === 'paymob' && order.started_provider) {
+        return [
+            methodLabel(t, 'paymob'),
+            providerLabel(t, order.started_provider) + (order.started_method ? ` (${methodLabel(t, order.started_method)})` : ''),
+            t('orders.not_paid', 'لم يُدفع'),
+        ].join(' · ');
+    }
+    return methodLabel(t, order.payment_method);
 }
 
 /** Where a stock movement came from — `inventory_movements.reference_type`. */

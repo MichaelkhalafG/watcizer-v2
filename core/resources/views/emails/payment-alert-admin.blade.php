@@ -9,7 +9,9 @@
 {{-- The shop's alert that a customer was CHARGED and the order does not show it (2026-11-05, order
      000092). Same layout and blocks as the unpaid-order copy. One sentence per situation, in both
      languages, and what to do — the reader is the person who has to act today.
-     $finding: callback_on_terminal_order | amount_mismatch | late_payment_with_newer_order
+     $reversal: refunded | voided when the money went BACK (30 Dec 2026), else null; $amountBack: how much, in EGP
+     $finding: callback_on_terminal_order | amount_mismatch | late_payment_with_newer_order | payment_not_applied | second_payment
+     $paidBy: with second_payment, the transaction that had already paid the order
      $refused: why the order could not be brought back (insufficient_stock, cancelled_by_operator, …) or null --}}
 <body style="margin:0;padding:0;background:#f5f5f5;-webkit-text-size-adjust:100%;">
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f5f5f5;padding:28px 14px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
@@ -21,10 +23,16 @@
     <tr><td style="padding:28px 32px 8px;text-align:center;">
         <span style="display:inline-block;background:#B42318;color:#fff;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;padding:5px 14px;border-radius:20px;">Payment needs attention</span>
         <h1 style="margin:14px 0 0;font-size:22px;font-weight:600;color:#111;">
-            @if($finding === 'late_payment_with_newer_order')
+            @if($reversal)
+                {{ $reversal === 'voided' ? 'A payment was voided' : 'Money was refunded to the customer' }}
+            @elseif($finding === 'late_payment_with_newer_order')
                 A late payment brought this order back — and the customer has a newer order
             @elseif($finding === 'amount_mismatch')
                 A payment arrived with a different amount
+            @elseif($finding === 'payment_not_applied')
+                The customer was charged, and the payment was not applied to this order
+            @elseif($finding === 'second_payment')
+                The customer paid this order twice
             @else
                 The customer was charged, and this order is {{ strtolower($statusEn) }}
             @endif
@@ -32,11 +40,17 @@
         <p style="margin:6px 0 0;font-size:13px;color:rgba(0,0,0,0.5);">#{{ $orderNumber }} &middot; placed {{ $createdAt }}@if($transaction) &middot; transaction {{ $transaction }}@endif</p>
 
         <p style="margin:12px 0 0;font-size:13px;color:#333;line-height:1.7;">
-            @if($finding === 'late_payment_with_newer_order')
+            @if($reversal)
+                The payment provider reports that {{ $amountBack === null ? 'an amount' : number_format($amountBack, 2) . ' EGP' }} went back to the customer. The order and its stock were not changed (the order is {{ strtolower($statusEn) }}). Decide what happens to the goods, then cancel or keep the order.
+            @elseif($finding === 'late_payment_with_newer_order')
                 The payment succeeded after the order had been cancelled. Its stock was reserved again and the order is now paid.
                 The same customer has since placed {{ implode(', ', array_map(fn ($n) => '#'.$n, $newerOrders)) }}: check that they are not about to receive, or pay for, the same items twice.
             @elseif($finding === 'amount_mismatch')
                 The provider reports a successful payment whose amount does not equal this order's total. The order was left untouched. Compare the transaction in the provider's portal with the order, then confirm or refund.
+            @elseif($finding === 'payment_not_applied')
+                A payment that was pending has succeeded, but this order is already paid by another transaction, or its money was already given back. Nothing was changed. Compare the two transactions in the provider's portal, and refund the customer if they paid twice.
+            @elseif($finding === 'second_payment')
+                Two separate payments for this order succeeded. The order is paid once{{ $paidBy ? ', by transaction ' . $paidBy : '' }}. The extra payment is transaction {{ $transaction ?: '—' }}{{ $amountBack === null ? '' : ' (' . number_format($amountBack, 2) . ' EGP)' }}: refund it by hand in the provider's portal. The order, its stock and its status were not changed.
             @elseif($refused === 'insufficient_stock')
                 The payment succeeded after the order had been cancelled, and the stock is no longer available, so the order could NOT be brought back. Source the item or refund the customer — and call them today.
             @elseif($refused === 'no_longer_sellable')
@@ -48,11 +62,17 @@
             @endif
         </p>
         <p dir="rtl" style="margin:10px 0 0;font-size:13px;color:#333;line-height:1.8;">
-            @if($finding === 'late_payment_with_newer_order')
+            @if($reversal)
+                أبلغ مزود الدفع أن {{ $amountBack === null ? 'مبلغًا' : 'مبلغ ' . number_format($amountBack, 2) . ' ج.م' }} رجع إلى العميل{{ $reversal === 'voided' ? ' (أُلغيت العملية)' : '' }}. لم يتغير الطلب ولا مخزونه. قرّر ماذا يحدث للبضاعة، ثم ألغِ الطلب أو أبقه.
+            @elseif($finding === 'late_payment_with_newer_order')
                 نجح الدفع بعد إلغاء الطلب. أُعيد حجز المخزون وأصبح الطلب مدفوعًا.
                 لدى العميل نفسه طلب أحدث ({{ implode('، ', array_map(fn ($n) => '#'.$n, $newerOrders)) }}): تأكد أنه لن يستلم أو يدفع ثمن المنتجات نفسها مرتين.
             @elseif($finding === 'amount_mismatch')
                 أبلغ مزود الدفع عن دفعة ناجحة بمبلغ لا يساوي إجمالي هذا الطلب. لم يتغير الطلب. قارن العملية في لوحة مزود الدفع بالطلب، ثم أكّد أو استرجع المبلغ.
+            @elseif($finding === 'payment_not_applied')
+                وصلت دفعة ناجحة كانت معلّقة، لكن الطلب مدفوع بعملية أخرى أو سبق أن رجع مبلغه للعميل. لم يتغير شيء. راجع العمليتين في لوحة مزود الدفع، واسترجع المبلغ للعميل إن دفع مرتين.
+            @elseif($finding === 'second_payment')
+                نجحت دفعتان منفصلتان لهذا الطلب، أي أن العميل دفع مرتين. الطلب مدفوع مرة واحدة{!! $paidBy ? ' بالعملية <bdi>' . e($paidBy) . '</bdi>' : '' !!}. الدفعة الزائدة هي العملية <bdi>{{ $transaction ?: '—' }}</bdi>{{ $amountBack === null ? '' : ' بمبلغ ' . number_format($amountBack, 2) . ' ج.م' }}: أرجعها يدويًا من لوحة مزود الدفع. لم يتغير الطلب ولا مخزونه ولا حالته.
             @elseif($refused === 'insufficient_stock')
                 نجح الدفع بعد إلغاء الطلب، والمخزون لم يعد متاحًا، لذلك لم يُعَد الطلب. وفّر المنتج أو استرجع المبلغ للعميل — واتصل به اليوم.
             @elseif($refused === 'no_longer_sellable')

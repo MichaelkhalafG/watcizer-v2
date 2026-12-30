@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Notifications;
 
 use App\Domain\Orders\OrderCustomer;
+use App\Domain\Orders\TestOrders;
 use App\Mail\AdminOrderNotification;
 use App\Mail\OrderConfirmation;
 use App\Mail\OrderStatusUpdate;
@@ -227,6 +228,7 @@ final class OrderMailer
     /**
      * A payment finding was raised with the outcome `success`: the customer was CHARGED and the
      * order is cancelled, finished, of another amount, or was brought back beside a newer order.
+     * Since 30 Dec 2026 also with `refunded` or `voided`: the money went back to the customer.
      * One e-mail per finding to each of the storefront's order recipients, so it cannot wait on
      * somebody opening the right screen. Enqueued in the callback's transaction (a finding that
      * rolls back owes no e-mail), sent after it. A storefront with no recipients gets the same
@@ -242,7 +244,12 @@ final class OrderMailer
             'finding' => $finding,
             'refused' => is_string($detail['refused'] ?? null) ? $detail['refused'] : null,
             'transaction' => is_scalar($detail['transaction'] ?? null) ? (string) $detail['transaction'] : null,
+            // the payment that had already paid the order, beside a second one (30 Dec 2026)
+            'paid_by' => is_scalar($detail['paid_by'] ?? null) ? (string) $detail['paid_by'] : null,
             'newer_orders' => is_array($detail['newer_orders'] ?? null) ? array_values($detail['newer_orders']) : [],
+            // a refund or a void (30 Dec 2026): the e-mail says money went BACK, and how much
+            'outcome' => is_string($detail['outcome'] ?? null) ? $detail['outcome'] : null,
+            'amount_minor' => is_int($detail['amount_minor'] ?? null) ? $detail['amount_minor'] : null,
         ];
 
         $ids = [];
@@ -667,6 +674,12 @@ final class OrderMailer
      */
     private function adminRecipients(int $orderId): array
     {
+        // a TEST order (30 Dec 2026) tells the person who is testing and nobody else in the shop
+        $tester = TestOrders::mailTo($orderId);
+        if ($tester !== null) {
+            return $tester === '' ? [] : [$tester];
+        }
+
         $storefrontId = Coerce::int(DB::table('orders')->where('id', $orderId)->value('storefront_id'));
         try {
             $configured = StorefrontMailer::mailbox($storefrontId)->orderRecipients();
@@ -810,6 +823,12 @@ final class OrderMailer
 
     private static function customerEmail(int $orderId): ?string
     {
+        // A TEST order (30 Dec 2026) writes to the person who is testing, never to the address typed on it.
+        $tester = TestOrders::mailTo($orderId);
+        if ($tester !== null) {
+            return $tester === '' ? null : $tester;
+        }
+
         // The account's address for a registered order, the order's own for a guest — from
         // OrderCustomer, the one definition (legacy: `$order->user?->email ?? $order->guest_email`).
         return OrderCustomer::of($orderId)?->email;

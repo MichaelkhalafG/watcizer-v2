@@ -230,6 +230,7 @@ final class MyFatoorahProvider implements PaymentProvider
             signedOrderReference: $invoiceId === '' ? null : $invoiceId,
             raw: ['status' => $status, 'webhook' => $isWebhook],
             outcome: self::outcome($invoiceStatus, $mine === null ? null : Coerce::str($mine['TransactionStatus'] ?? null)),
+            charged: $mine !== null && ! in_array(Coerce::str($mine['TransactionStatus'] ?? null), ['Failed', 'Canceled', 'InProgress'], true),
         );
     }
 

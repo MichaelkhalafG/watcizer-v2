@@ -275,7 +275,7 @@ final class CoreChecksumCommand extends Command
         // The gift guide (2026-11-29): its tiles and the team's gift picks.
         'storefront_gift_tiles', 'storefront_gift_picks',
         // The gift offer (29 Dec 2026): each shop's offer, the carts' chosen perfume, and each order's gift-to-watch link.
-        'storefront_gift_offers', 'storefront_gift_choices', 'order_gifts',
+        'storefront_gift_offers', 'storefront_gift_choices', 'storefront_gift_unit_choices', 'order_gifts',
         // Pickups awaiting confirmation (29 Dec 2026): each new pay-at-store pickup's confirmation state.
         'pickup_checks',
     ];

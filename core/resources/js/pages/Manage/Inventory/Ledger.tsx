@@ -67,6 +67,7 @@ const reasonLabels = (t: Translate): Record<string, string> => ({
     order: t('common.reason_order', 'حجز لطلب'),
     order_cancel: t('common.reason_order_cancel', 'إرجاع بعد إلغاء'),
     payment_failed: t('common.reason_payment_failed', 'إرجاع بعد فشل دفع'),
+    gift_return: t('common.reason_gift_return', 'هدية رجعت مع ساعتها'),
     restock: t('common.reason_restock', 'توريد'),
     manual: t('common.reason_manual', 'تعديل يدوي'),
     import: t('common.reason_import', 'استيراد'),
@@ -83,7 +84,7 @@ const reasonLabels = (t: Translate): Record<string, string> => ({
 });
 
 /** A release is the movement that proves a cancellation gave the stock back. */
-const RELEASE_REASONS = ['order_cancel', 'payment_failed', 'reinstate_cancel'];
+const RELEASE_REASONS = ['order_cancel', 'payment_failed', 'reinstate_cancel', 'gift_return'];
 
 const bucketLabels = (t: Translate): Record<string, string> => ({
     express: t('common.stock_express', 'إكسبريس'),

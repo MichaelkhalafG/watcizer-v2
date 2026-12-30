@@ -7,6 +7,7 @@ use App\Domain\Gifts\CartGift;
 use App\Domain\Analytics\TikTokEvents;
 use App\Http\Controllers\Controller;
 use App\Storefront\StorefrontCart;
+use App\Support\Coerce;
 use App\Support\LegacyJwt;
 use App\Support\Val;
 use App\Transform\Row;
@@ -131,18 +132,33 @@ class CartController extends Controller
     }
 
     /**
-     * PUT cart/gift - the free perfume this cart wants ({"product_id": 123}), or none ({"product_id": null}); the gift
-     * offer (29 Dec 2026). Whether the cart is owed one is decided on every read and again by the order.
+     * PUT cart/gift - the free perfumes this cart wants, one per watch unit: {"choices": [{"item_id": 5, "unit": 1,
+     * "product_id": 123}]}, replacing what was chosen; an empty list is none. A page of the release before sends one for the
+     * cart ({"product_id": 123}, or null). What the cart is owed is decided on every read and again by the order.
      */
     public function gift(Request $request, StorefrontCart $carts): JsonResponse
     {
-        $data = Validator::make($request->all(), ['product_id' => 'present|nullable|integer|min:1'])->validate();
+        $each = $request->has('choices');
+        $data = Validator::make($request->all(), $each ? [
+            'choices' => 'present|array|max:200',
+            'choices.*.item_id' => 'required|integer|min:1',
+            'choices.*.unit' => 'required|integer|min:1|max:'.StorefrontCart::MAX_QUANTITY,
+            'choices.*.product_id' => 'required|integer|min:1',
+        ] : ['product_id' => 'present|nullable|integer|min:1'])->validate();
+        $choices = [];
+        foreach ($each ? Coerce::arr($data['choices'] ?? null) : [] as $choice) {
+            $choice = Coerce::arr($choice);
+            $choices[] = ['item_id' => Val::int($choice, 'item_id'), 'unit' => Val::int($choice, 'unit'), 'product_id' => Val::int($choice, 'product_id')];
+        }
         [$userId, $token] = $this->identity($request);
         $cart = $carts->find($userId, $token);
         if ($cart === null || $carts->lines($cart) === []) {
             return $this->refuse('cart_empty', $userId === null ? $token : null);
         }
-        if (! CartGift::choose(Row::int($cart, 'storefront_id'), Row::int($cart, 'id'), Val::nint($data, 'product_id'))) {
+        $done = $each
+            ? CartGift::chooseEach(Row::int($cart, 'storefront_id'), Row::int($cart, 'id'), $choices)
+            : CartGift::choose(Row::int($cart, 'storefront_id'), Row::int($cart, 'id'), Val::nint($data, 'product_id'));
+        if (! $done) {
             return $this->refuse('gift_unavailable', $userId === null ? $token : null);
         }
 

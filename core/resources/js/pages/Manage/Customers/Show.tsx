@@ -11,7 +11,7 @@ import { ConfirmAction } from '@/components/manage/ConfirmAction';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ManageLayout from '@/layouts/ManageLayout';
 import { useT } from '@/lib/i18n';
-import { methodLabel, providerLabel } from '@/lib/labels';
+import { paymentText } from '@/lib/labels';
 
 /**
  * One customer (wave 4D) — what somebody needs while the person is on the telephone.
@@ -28,6 +28,8 @@ interface Order {
     total: string;
     payment_method: string | null;
     provider: string | null;
+    started_provider: string | null;
+    is_test: boolean;
     storefront: string | null;
     created_at: string | null;
     url: string;
@@ -197,6 +199,7 @@ export default function CustomerShow({ customer, orders, addresses, can_attach, 
                                         <TableRow key={order.id}>
                                             <TableCell>
                                                 <Num className="font-medium">{order.order_number}</Num>
+                                                {order.is_test ? <Badge variant="destructive" className="mx-1">{t('orders.test_badge', 'TEST')}</Badge> : null}
                                             </TableCell>
                                             <TableCell>
                                                 <Num className="text-xs text-muted-foreground">{order.created_at?.slice(0, 16) ?? '—'}</Num>
@@ -208,9 +211,7 @@ export default function CustomerShow({ customer, orders, addresses, can_attach, 
                                                 <Num>{money.format(Number(order.total))}</Num>
                                             </TableCell>
                                             <TableCell className="text-xs text-muted-foreground">
-                                                {order.provider !== null
-                                                    ? providerLabel(t, order.provider)
-                                                    : methodLabel(t, order.payment_method)}
+                                                {paymentText(t, { payment_method: order.payment_method, paid_via_provider: order.provider, started_provider: order.started_provider })}
                                             </TableCell>
                                             <TableCell className="text-xs">{order.storefront ?? '—'}</TableCell>
                                             <TableCell align="end">

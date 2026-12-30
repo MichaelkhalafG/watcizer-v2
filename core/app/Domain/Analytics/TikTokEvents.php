@@ -6,6 +6,7 @@ namespace App\Domain\Analytics;
 
 use App\Domain\Campaigns\CampaignPrices;
 use App\Domain\Orders\OrderCustomer;
+use App\Domain\Orders\TestOrders;
 use App\Storefront\ContentIds;
 use App\Storefront\ProductCards;
 use App\Support\Coerce;
@@ -200,8 +201,8 @@ final class TikTokEvents
     public function paid(int $orderId): void
     {
         try {
-            if (! self::enabled()) {
-                return;
+            if (! self::enabled() || TestOrders::is($orderId)) {
+                return;   // a TEST order is nobody's sale (30 Dec 2026)
             }
             $key = 'tiktok:purchase:'.$orderId;
             $row = DB::table('integration_outbox')->where('dedupe_key', $key)->first(['id', 'status', 'payload']);

@@ -85,6 +85,8 @@ final class PaymentFindingsCommand extends Command
         $this->line('  '.CallbackPolicy::KIND_REVERSAL.'                  a refund or a void — the goods and the ledger need a decision');
         $this->line('  '.CallbackPolicy::KIND_FAILED_AFTER_PAID.'       a decline after the order was already paid');
         $this->line('  '.CallbackPolicy::KIND_AMOUNT.'            the provider named an amount the order does not agree with');
+        $this->line('  '.CallbackPolicy::KIND_NOT_APPLIED.'         a second payment for a paid order, or a payment for a refunded one');
+        $this->line('  '.CallbackPolicy::KIND_SECOND_PAYMENT.'              two separate payments of one order: refund the second one by hand');
         $this->newLine();
         // The panel is named in the OPERATOR'S language so the sentence points at the words they
         // will actually see on the order screen.

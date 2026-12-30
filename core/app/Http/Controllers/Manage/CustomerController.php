@@ -8,6 +8,7 @@ use App\Domain\Access\Role;
 use App\Domain\Access\Roles;
 use App\Domain\Customers\Customers;
 use App\Domain\Customers\GuestOrderLink;
+use App\Domain\Orders\TestOrders;
 use App\Models\Storefront\Storefront;
 use App\Models\User;
 use App\Support\CairoTime;
@@ -307,6 +308,8 @@ final class CustomerController
                     'total' => Row::str($row, 'total_price_for_order'),
                     'payment_method' => Row::nstr($row, 'payment_method'),
                     'provider' => Row::nstr($row, 'paid_via_provider'),
+                    'started_provider' => Row::nstr($row, 'payment_started_provider'),
+                    'is_test' => Row::nint($row, TestOrders::COLUMN) !== null,
                     'storefront' => Row::nstr($row, 'storefront_name'),
                     'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
                     'url' => route('manage.orders.show', ['order' => Row::int($row, 'id')]),

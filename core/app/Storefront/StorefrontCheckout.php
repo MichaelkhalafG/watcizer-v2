@@ -5,6 +5,7 @@ namespace App\Storefront;
 use App\Compat\CompatCart;
 use App\Domain\Addons\CartAddons;
 use App\Domain\Gifts\CartGift;
+use App\Domain\Gifts\GiftLine;
 use App\Compat\CompatCheckout;
 use App\Domain\Analytics\MetaConversions;
 use App\Domain\Analytics\TikTokEvents;
@@ -15,11 +16,13 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Orders\OrderCustomer;
 use App\Domain\Orders\OrderNumberClash;
+use App\Domain\Orders\TestOrders;
 use App\Domain\Orders\UnpaidOrders;
 use App\Domain\Payment\CheckoutMethods;
 use App\Domain\Payment\OfflineProvider;
 use App\Domain\Payment\PaymentInitiator;
 use App\Domain\Payment\StartFailure;
+use App\Domain\Payment\TestPass;
 use App\Domain\Pickup\PickupCheckout;
 use App\Domain\Pickup\PickupChecks;
 use App\Domain\Pickup\PickupFormStamp;
@@ -123,10 +126,13 @@ final class StorefrontCheckout
         $clientTotal = round(is_numeric($data['total'] ?? null) ? (float) $data['total'] : -1.0, 2);
 
         // Before anything is written: may this order be paid the way it asks, on THIS storefront?
-        $refusal = $this->methods->refusal($storefrontId, $postedMethodId, $legacyMethod, $clientTotal);
+        // (a contract in TEST mode exists only for a request carrying its tester's pass: TestPass, 30 Dec 2026)
+        $tester = TestPass::tester($request, $storefrontId);
+        $refusal = $this->methods->refusal($storefrontId, $postedMethodId, $legacyMethod, $clientTotal, $tester);
         if ($refusal !== null) {
             return ['status' => 422, 'body' => ['error' => $refusal['code'], 'messages' => $refusal['messages']]];
         }
+        $testBy = $this->methods->isTest($storefrontId, $postedMethodId, $tester) ? $tester : null;
         $paymentMethod = $legacyMethod === 'card' ? 'paymob' : $legacyMethod;
 
         /*
@@ -195,6 +201,7 @@ final class StorefrontCheckout
                 'type_stock' => $check['bucket'],
                 'color_band' => null,
                 'color_dial' => null,
+                'cart_item_id' => $line['id'],
                 'piece_price' => number_format($check['price'], 2, '.', ''),
                 'total_price' => number_format($lineTotal, 2, '.', ''),
             ];
@@ -210,6 +217,7 @@ final class StorefrontCheckout
         $addons = CartAddons::chosen($storefrontId, Row::int($cart, 'id'));
         $addonTotal = CartAddons::total($addons);
 
+        $gifts = [];
         $outer = DB::transactionLevel();
         DB::beginTransaction();
         try {
@@ -252,15 +260,16 @@ final class StorefrontCheckout
                 $serverTotal = round(max(0.0, $goodsTotal - $promotion->discount) + $addonTotal, 2);
             }
 
-            // THE GIFT OFFER (29 Dec 2026): decided here from the order's own lines and the discounts just computed, never from
-            // the body. Not owed: no gift line. Owed but sold out: said once, the choice forgotten, and the next press goes through.
-            $gift = CartGift::forOrder($storefrontId, Row::int($cart, 'id'), self::giftLines($priced, $promotion), $promotion->rewards !== []);
-            if ($gift['sold_out']) {
+            // THE GIFT OFFER (one per eligible watch, 30 Dec 2026): decided here from the order's own lines, never from the body.
+            // A discount code on the order: the code stays, no gift. Not owed: no gift line. Owed but sold out: said once for
+            // that watch, its choice forgotten, and the next press goes through with the others.
+            $gift = CartGift::forOrder($storefrontId, Row::int($cart, 'id'), self::giftLines($priced), $promotion->rewards !== [], $coupon !== null);
+            if ($gift['sold_out'] !== []) {
                 self::unwindTo($outer);
 
-                return self::giftSoldOut(Row::int($cart, 'id'));
+                return self::giftSoldOut(Row::int($cart, 'id'), $gift['sold_out'], $gift['gifts'] !== []);
             }
-            $giftLine = $gift['gift'];
+            $gifts = $gift['gifts'];
 
             // THE order writer, unchanged, with the path's storefront.
             $writer = new CompatCheckout(new CompatCart($storefrontId), $this->inventory, $storefrontId);
@@ -277,11 +286,12 @@ final class StorefrontCheckout
                 $priced,
                 $promotion,
                 $pickupPlan !== null ? 'pickup' : 'delivery',
-                $giftLine,
+                $gifts,
             );
-            if ($giftLine !== null) {
-                CartGift::record($orderId, $giftLine);
+            if ($testBy !== null) {
+                TestOrders::mark($orderId, $testBy);
             }
+            CartGift::record($orderId, $gifts);
             if ($pickupPlan !== null) {
                 $this->pickups->record($orderId, $storefrontId, $pickupPlan['store'], $pickupPlan['settings'], $priced,
                     $pickupPlan['phone'], $pickupPlan['pay_at_store']);
@@ -301,17 +311,29 @@ final class StorefrontCheckout
                 // the order says WHY its delivery was free, so OrderTotals shows "free", not an unexplained gap
                 DB::table('orders')->where('id', $orderId)->update(['free_shipping_over' => $freeOver]);
             }
-            MetaConversions::recordSignals($orderId, $request);
-            // TikTok's CompletePayment (2026-11-28): a cash order's now, a card order's waiting for its payment
-            app(TikTokEvents::class)->orderPlaced($orderId, $request, $paymentMethod);
+            if ($testBy === null) {
+                MetaConversions::recordSignals($orderId, $request);
+                // TikTok's CompletePayment (2026-11-28): a cash order's now, a card order's waiting for its payment
+                app(TikTokEvents::class)->orderPlaced($orderId, $request, $paymentMethod);
+            }
             $this->carts->clear($cart);
 
             DB::commit();
         } catch (InsufficientStock|InsufficientOfferStock $e) {
             self::unwindTo($outer);
-            if (($giftLine ?? null) !== null && $e instanceof InsufficientStock && $e->productId === $giftLine->productId) {
-                // another order took the last one between the check and the reservation
-                return self::giftSoldOut(Row::int($cart, 'id'));
+            if ($e instanceof InsufficientStock && in_array($e->productId, array_column($gifts, 'productId'), true)) {
+                // another order took the last one between the check and the reservation: the shelf is read once more, and
+                // only the watches it no longer reaches lose their perfume
+                $short = CartGift::forOrder($storefrontId, Row::int($cart, 'id'), self::giftLines($priced), false, false)['sold_out'];
+                if ($short === []) {
+                    // back on the shelf in the meantime, or taken by an order that is not finished: the last of them goes,
+                    // so the next press never meets the same answer
+                    $last = array_values(array_filter($gifts, static fn (GiftLine $g): bool => $g->productId === $e->productId));
+                    $last = $last[count($last) - 1];
+                    $short = [['item_id' => Val::int($priced[$last->line], 'cart_item_id'), 'unit' => $last->unit, 'product_id' => $last->productId]];
+                }
+
+                return self::giftSoldOut(Row::int($cart, 'id'), $short, count($gifts) > count($short));
             }
 
             return ['status' => 422, 'body' => ['error' => 'insufficient_stock', 'product_id' => $e instanceof InsufficientStock ? $e->productId : null]];
@@ -347,8 +369,10 @@ final class StorefrontCheckout
             'fulfilment' => $pickupPlan !== null ? 'pickup' : 'delivery',
             // each add-on the order was charged for, for the confirmation page (already inside `total`)
             'addons' => array_map(fn (array $a): array => ['name' => $a['name'], 'price' => $a['price']], $addons),
-            // the free perfume the order carries, for the confirmation page (already an order line, at price 0)
-            'gift' => $giftLine === null ? null : ['product_id' => $giftLine->productId],
+            // the free perfumes the order carries, for the confirmation page (already order lines, at price 0); `gift` alone
+            // is what a page of the release before reads
+            'gift' => $gifts === [] ? null : ['product_id' => $gifts[0]->productId],
+            'gifts' => self::giftsNamed($gifts),
         ];
         if ($pickupPlan !== null) {
             // what the confirmation shows: the store, the code, the ready window, how it is paid
@@ -410,24 +434,31 @@ final class StorefrontCheckout
     }
 
     /**
-     * The order's lines as the gift offer reads them: the price charged, and what the promotions took off each line.
+     * The order's lines as the gift offer reads them, at the price charged for one unit.
      *
      * @param  list<array<string, mixed>>  $priced
-     * @return list<array{product_id: int, variant_id: int|null, bucket: string, quantity: int, unit: float, discount: float}>
+     * @return list<array{item_id: int, product_id: int, variant_id: int|null, bucket: string, quantity: int, unit: float}>
      */
-    private static function giftLines(array $priced, PromotionOutcome $promotion): array
+    private static function giftLines(array $priced): array
     {
-        $off = [];
-        foreach ($promotion->lines as $line) {
-            $off[$line['index']] = ($off[$line['index']] ?? 0.0) + $line['amount'];
-        }
         $out = [];
-        foreach ($priced as $i => $line) {
-            $out[] = ['product_id' => Val::int($line, 'product_id'), 'variant_id' => Val::nint($line, 'variant_id'), 'bucket' => Val::str($line, 'type_stock'),
-                'quantity' => Val::int($line, 'quantity'), 'unit' => (float) Val::str($line, 'piece_price'), 'discount' => $off[$i] ?? 0.0];
+        foreach ($priced as $line) {
+            $out[] = ['item_id' => Val::int($line, 'cart_item_id'), 'product_id' => Val::int($line, 'product_id'), 'variant_id' => Val::nint($line, 'variant_id'), 'bucket' => Val::str($line, 'type_stock'),
+                'quantity' => Val::int($line, 'quantity'), 'unit' => (float) Val::str($line, 'piece_price')];
         }
 
         return $out;
+    }
+
+    /**
+     * @param  list<GiftLine>  $gifts
+     * @return list<array{product_id: int, title: array{en: string|null, ar: string|null}}>
+     */
+    private static function giftsNamed(array $gifts): array
+    {
+        $titles = $gifts === [] ? [] : CartGift::titles(array_values(array_unique(array_column($gifts, 'productId'))));
+
+        return array_map(static fn (GiftLine $gift): array => ['product_id' => $gift->productId, 'title' => $titles[$gift->productId] ?? ['en' => null, 'ar' => null]], $gifts);
     }
 
     private static function nameOf(?int $userId): ?string
@@ -441,10 +472,24 @@ final class StorefrontCheckout
         return trim((Row::nstr($user, 'first_name') ?? '').' '.(Row::nstr($user, 'last_name') ?? ''));
     }
 
-    /** @return array{status: int, body: array<string, mixed>} */
-    private static function giftSoldOut(int $cartId): array
+    /**
+     * @param  list<array{item_id: int, unit: int, product_id: int}>  $units  the watches whose perfume ran out
+     * @param  bool  $others  the order has other gifts, and they stay
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private static function giftSoldOut(int $cartId, array $units, bool $others): array
     {
-        CartGift::forgetCart($cartId);
+        CartGift::forgetUnits($cartId, $units);
+        if ($others) {
+            $titles = CartGift::titles(array_values(array_unique(array_column($units, 'product_id'))));
+            $names = static fn (string $first, string $second): string => implode($first === 'ar' ? '، ' : ', ', array_filter(array_map(static fn (array $t): ?string => $t[$first] ?? $t[$second], $titles)));
+
+            return ['status' => 422, 'body' => ['error' => 'gift_sold_out', 'messages' => [
+                // i18n-exempt: customer text, both languages carried together
+                'en' => 'One of your free perfumes has just run out ('.$names('en', 'ar').'). Choose another one in your cart, or place the order again: your other gifts stay.',
+                'ar' => 'نفد للتو أحد عطورك الهدية ('.$names('ar', 'en').'). اختر عطرًا آخر من السلة، أو أكّد الطلب مرة أخرى: باقي هداياك كما هي.', // i18n-exempt: customer text
+            ]]];
+        }
 
         return ['status' => 422, 'body' => ['error' => 'gift_sold_out', 'messages' => [
             // i18n-exempt: customer text, both languages carried together

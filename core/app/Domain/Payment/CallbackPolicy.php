@@ -6,7 +6,9 @@ namespace App\Domain\Payment;
 
 use App\Compat\CompatCheckout;
 use App\Domain\Orders\LatePayment;
+use App\Support\Coerce;
 use App\Support\DeadlockRetry;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -117,6 +119,18 @@ final class CallbackPolicy
     public const KIND_PAID_TWICE = 'late_payment_with_newer_order';
 
     /**
+     * A payment first reported as pending succeeded later, and the order must not take it (30 Dec 2026): another attempt
+     * has already paid it, or its money was already given back. Recorded, the shop is e-mailed, nothing moves.
+     */
+    public const KIND_NOT_APPLIED = 'payment_not_applied';
+
+    /**
+     * A second, separate payment succeeded on an order that another payment had already paid (30 Dec 2026): the customer
+     * was charged twice. Recorded as it always was, the shop is e-mailed, and nothing else moves: the refund is by hand.
+     */
+    public const KIND_SECOND_PAYMENT = 'second_payment';
+
+    /**
      * Read Paymob's payload as ONE outcome.
      *
      * Order matters: a refund arrives as `success=true` **with** `is_refunded=true`, and a void the
@@ -150,6 +164,19 @@ final class CallbackPolicy
 
         if ($flag('pending')) {
             return self::OUTCOME_PENDING;
+        }
+        /*
+         * A refund or a void with a transaction of ITS OWN (30 Dec 2026). Paymob sends it as `success=true` with a new
+         * id, and `is_refunded` / `is_voided` stay FALSE on it: those two describe the ORIGINAL payment. What names it is
+         * its parent transaction, or `is_refund` / `is_void`. Read as a plain success it marked the money going OUT as a
+         * sale. A capture also has a parent and is a sale.
+         */
+        if ($flag('is_refund') || $flag('is_void') || ($flag('has_parent_transaction') && ! $flag('is_capture'))) {
+            if (! $flag('success')) {
+                return self::OUTCOME_FAILED;    // the refund was refused: no money moved
+            }
+
+            return $flag('is_void') || $flag('is_voided') ? self::OUTCOME_VOIDED : self::OUTCOME_REFUNDED;
         }
         if ($flag('is_refunded')) {
             return self::OUTCOME_REFUNDED;
@@ -203,9 +230,13 @@ final class CallbackPolicy
      */
     public static function decide(string $outcome, string $orderStatus, bool $amountMatches): array
     {
+        // A reversal is never a payment, so its amount is not compared with the order's (30 Dec 2026): a partial refund
+        // is less than the total by design, and "the amount does not match" hid it behind the wrong sentence.
+        $reversal = in_array($outcome, [self::OUTCOME_REFUNDED, self::OUTCOME_VOIDED], true);
+
         // The amount check comes first and fails closed, as it did before: an amount that
         // disagrees with the order is never a payment, whatever the provider called it.
-        if (! $amountMatches) {
+        if (! $amountMatches && ! $reversal) {
             return ['action' => self::ACT_RECORD_ONLY, 'finding' => self::KIND_AMOUNT, 'paid' => false];
         }
 
@@ -231,7 +262,7 @@ final class CallbackPolicy
             return ['action' => self::ACT_RECORD_ONLY, 'finding' => self::KIND_TERMINAL, 'paid' => false];
         }
 
-        if ($outcome === self::OUTCOME_REFUNDED || $outcome === self::OUTCOME_VOIDED) {
+        if ($reversal) {
             /*
              * Money came back on an order that is still live. Reversing a sale is not a status
              * change: it decides whether the goods are coming back too, whether the customer keeps
@@ -252,6 +283,63 @@ final class CallbackPolicy
         }
 
         return ['action' => self::ACT_RECORD_ONLY, 'finding' => self::KIND_FAILED_AFTER_PAID, 'paid' => false];
+    }
+
+    /**
+     * Does this callback FINISH an attempt that is already on record? (30 Dec 2026)
+     *
+     * A wallet or a kiosk payment is told twice under ONE transaction id: "pending", then what became of it. The second
+     * message used to be taken for a repeat of the first, so the money arrived and the order stayed unpaid. Only an attempt
+     * recorded as pending is still open; a success, a decline, a refund or a void on record is final, and a second
+     * "pending" says nothing new.
+     */
+    public static function finishes(?string $recordedOutcome, ?string $recordedSuccess, string $outcome): bool
+    {
+        return $recordedOutcome === self::OUTCOME_PENDING && $recordedSuccess !== 'true' && $outcome !== self::OUTCOME_PENDING;
+    }
+
+    /**
+     * The decision for an attempt that was pending, once more against the order's OTHER attempts: a payment that waited may
+     * come in after the shopper paid another way, or after its money was given back. Called with the order's row locked.
+     *
+     * @param  array{action: string, finding: string|null, paid: bool}  $decision
+     * @return array{action: string, finding: string|null, paid: bool}
+     */
+    public static function onceOnly(array $decision, int $orderId, int $attemptId): array
+    {
+        if ($decision['action'] !== self::ACT_PAY && $decision['action'] !== self::ACT_REINSTATE) {
+            return $decision;
+        }
+        $settled = DB::table('payment_statuses')->where('order_id', $orderId)->where('id', '!=', $attemptId)
+            ->where(fn (Builder $q) => $q->where('success', 'true')->orWhereIn('outcome', [self::OUTCOME_REFUNDED, self::OUTCOME_VOIDED]))
+            ->exists();
+
+        return $settled ? ['action' => self::ACT_RECORD_ONLY, 'finding' => self::KIND_NOT_APPLIED, 'paid' => false] : $decision;
+    }
+
+    /**
+     * Two separate payments of one order both succeeded (30 Dec 2026): the order was paid by the first, so the second only
+     * raises the alert. Until now it paid the order again on paper and nobody was told. Called with the order's row locked,
+     * before the new attempt is written; a cancelled order keeps its own rule ({@see LatePayment}).
+     *
+     * `$charged` false: the provider says this attempt itself took no money (a declined try on an invoice another try paid).
+     *
+     * @param  array{action: string, finding: string|null, paid: bool}  $decision
+     * @return array{decision: array{action: string, finding: string|null, paid: bool}, first: string|null}
+     */
+    public static function secondPayment(array $decision, string $outcome, string $orderStatus, int $orderId, bool $charged = true): array
+    {
+        $same = ['decision' => $decision, 'first' => null];
+        if ($outcome !== self::OUTCOME_SUCCESS || $orderStatus === 'cancelled' || $decision['finding'] === self::KIND_AMOUNT) {
+            return $same;
+        }
+        $first = DB::table('payment_statuses')->where('order_id', $orderId)->where('success', 'true')->orderBy('id')->first(['pay_transaction_id']);
+        if ($first === null) {
+            return $same;
+        }
+
+        return ['decision' => ['action' => self::ACT_RECORD_ONLY, 'finding' => $charged ? self::KIND_SECOND_PAYMENT : null, 'paid' => $decision['paid']],
+            'first' => is_scalar($first->pay_transaction_id) ? (string) $first->pay_transaction_id : null];
     }
 
     /**
@@ -349,10 +437,20 @@ final class CallbackPolicy
         try {
             // The attempt FIRST: the money is the thing that must not be lost. If even this fails
             // the catch below still writes the finding, so the event is never silent.
-            $attemptId = (int) DB::table('payment_statuses')->insertGetId($attempt + [
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $pending = DB::table('payment_statuses')->where('provider', $provider)->where('order_id', $orderId)
+                ->where('pay_transaction_id', $attempt['pay_transaction_id'] ?? null)
+                ->where('outcome', self::OUTCOME_PENDING)->value('id');
+            if (is_numeric($pending) && $outcome !== self::OUTCOME_PENDING) {
+                // this transaction is on record as pending: the same row says what became of it
+                $attemptId = (int) $pending;
+                DB::table('payment_statuses')->where('id', $attemptId)->where('outcome', self::OUTCOME_PENDING)
+                    ->update($attempt + ['created_at' => now(), 'updated_at' => now()]);
+            } else {
+                $attemptId = (int) DB::table('payment_statuses')->insertGetId($attempt + [
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         } catch (\Throwable $inner) {
             Log::error('payment callback: could not record the lost attempt either.', [
                 'provider' => $provider,
@@ -378,6 +476,44 @@ final class CallbackPolicy
                 'message' => $e->getMessage(),
             ],
         );
+    }
+
+    /**
+     * How much of a refund the team has NOT been told about yet, in minor units; 0 = nothing new (30 Dec 2026).
+     *
+     * Paymob may tell one refund twice, in either order: as a transaction of its own (its amount is the refund's), and as
+     * the original payment again, now `is_refunded` with the total refunded so far. So what is KNOWN is the larger of the
+     * two, what was TOLD is the sum of this order's findings, and only the difference is news. Two partial refunds are two
+     * alerts; one refund in both forms is one. Called with the order's row locked, after the attempt was written.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public static function untoldReversalMinor(int $orderId, string $provider, array $payload, ?int $reportedMinor): int
+    {
+        $number = static function (string $key) use ($payload): int {
+            $value = CompatCheckout::paymobField($payload, $key);
+
+            return is_numeric($value) ? (int) $value : 0;
+        };
+        $flag = static fn (string $key): bool => in_array(strtolower(CompatCheckout::paymobField($payload, $key)), ['true', '1'], true);
+        $own = $flag('is_refund') || $flag('is_void') || $flag('has_parent_transaction');
+
+        // the original's own row (first seen already refunded) is not a refund transaction: its amount is the sale's
+        $refunds = (int) Coerce::float(DB::table('payment_statuses')->where('order_id', $orderId)->where('provider', $provider)
+            ->whereIn('outcome', [self::OUTCOME_REFUNDED, self::OUTCOME_VOIDED])
+            ->when(! $own, fn (Builder $q) => $q->where('pay_transaction_id', '!=', CompatCheckout::paymobField($payload, 'id')))
+            ->sum('amount_cents'));
+        $soFar = $own ? 0 : min($number('refunded_amount_cents') ?: (int) $reportedMinor, max((int) $reportedMinor, 0));
+        $told = (int) Coerce::float(DB::table('payment_reconciliation_findings')->where('order_id', $orderId)->where('provider', $provider)
+            ->whereIn('outcome', [self::OUTCOME_REFUNDED, self::OUTCOME_VOIDED])->sum('amount_cents'));
+
+        return max(0, max($refunds, $soFar) - $told);
+    }
+
+    /** Whether an outcome says that money went back to the customer. */
+    public static function isReversal(?string $outcome): bool
+    {
+        return $outcome === self::OUTCOME_REFUNDED || $outcome === self::OUTCOME_VOIDED;
     }
 
     /** Whether an outcome should count as REVENUE in a settlement report. */

@@ -70,7 +70,7 @@ final class NewOrders
          * arrives in the same second as somebody opens the queue costs one refresh; the other
          * failure costs the feature.
          */
-        $query = DB::table('orders')->where('created_at', '>', $seenAt);
+        $query = TestOrders::exclude(DB::table('orders')->where('created_at', '>', $seenAt), 'orders');
 
         /*
          * A scoped grant counts only its own storefronts' orders (§2.18) — the same narrowing the

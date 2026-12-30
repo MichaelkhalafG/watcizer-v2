@@ -118,6 +118,7 @@ final class ProductHistory
         return match ($reason) {
             'order' => ManageText::t('activity.reason_order', 'طلب'),
             'order_cancel' => ManageText::t('activity.reason_order_cancel', 'إلغاء طلب'),
+            'gift_return' => ManageText::t('common.reason_gift_return', 'هدية رجعت مع ساعتها'),
             'payment_failed' => ManageText::t('activity.reason_payment_failed', 'فشل الدفع'),
             'order_reinstate' => ManageText::t('activity.reason_order_reinstate', 'إعادة حجز بعد دفع متأخر'),
             'reinstate_cancel' => ManageText::t('activity.reason_reinstate_cancel', 'إرجاع طلب أُعيد بعد دفع متأخر'),

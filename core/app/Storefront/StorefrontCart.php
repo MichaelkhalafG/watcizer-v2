@@ -8,6 +8,7 @@ use App\Domain\Gifts\CartGift;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Promotions\CartLine;
 use App\Domain\Promotions\CartSnapshot;
+use App\Domain\Promotions\CouponStatus;
 use App\Domain\Promotions\PromotionDiscounts;
 use App\Domain\Promotions\PromotionEngine;
 use App\Domain\Promotions\RewardLine;
@@ -149,8 +150,10 @@ final class StorefrontCart
             'total_price' => number_format($price * $quantity, 2, '.', ''),
             'updated_at' => now(),
         ];
-        if ((clone $line)->exists()) {
+        $itemId = (clone $line)->value('id');
+        if (is_numeric($itemId)) {
             $line->update($values);
+            CartGift::fit((int) $itemId, $quantity);   // fewer watches, fewer gifts (30 Dec 2026)
         } else {
             DB::table('cart_items')->insert($values + [
                 'cart_id' => $cartId,
@@ -208,7 +211,7 @@ final class StorefrontCart
         $id = Row::int($cart, 'id');
         DB::table('cart_items')->where('cart_id', $id)->delete();
         CartAddons::forgetCart($id);            // the cart's ticked add-ons go with it (2026-11-29)
-        CartGift::forgetCart($id);              // and the perfume it chose (29 Dec 2026)
+        CartGift::forgetCart($id);              // and the perfumes it chose (29 Dec 2026)
         DB::table('carts')->where('id', $id)->where('storefront_id', $this->ctx->id())->delete();
     }
 
@@ -219,6 +222,7 @@ final class StorefrontCart
         if ($removed) {
             // the last line gone: an empty cart keeps no add-on ticked (2026-11-29)
             CartAddons::forgetIfEmpty(Row::int($cart, 'id'));
+            CartGift::fit($itemId, 0);              // the gifts of the watches that left
             if (DB::table('cart_items')->where('cart_id', Row::int($cart, 'id'))->doesntExist()) {
                 CartGift::forgetCart(Row::int($cart, 'id'));
             }
@@ -431,7 +435,7 @@ final class StorefrontCart
             'id' => Row::int($cart, 'id'),
             'items' => $items,
             'addons' => $addons,
-            // the free perfume this cart may choose (29 Dec 2026, CartGift), or null; it moves none of the totals below
+            // the free perfumes this cart may choose, one per eligible watch (CartGift), or null; they move none of the totals below
             'gift' => $this->gift(Row::int($cart, 'id'), $promoLines, $promoItemIds, $promotion),
             // Offer rows are not items here (v2 cannot price one), but their COUNT is reported so the cart can
             // say so. Silence would mean a shopper sees a total that does not include something they added.
@@ -446,7 +450,7 @@ final class StorefrontCart
     }
 
     /**
-     * The gift offer on these lines: each watch at its final unit price, its share of the promotion taken off.
+     * The gift offer on these lines: each watch at its unit price, after its sale or campaign price and nothing else.
      *
      * @param  list<CartLine>  $lines
      * @param  list<int>  $itemIds
@@ -455,19 +459,16 @@ final class StorefrontCart
      */
     private function gift(int $cartId, array $lines, array $itemIds, array $promotion): ?array
     {
-        $off = [];
-        foreach ($promotion['lines'] as $line) {
-            $off[$line['item_id']] = $line['amount'];
-        }
         $mine = [];
         foreach ($lines as $i => $line) {
             if ($line->productId !== null) {
-                $mine[] = ['product_id' => $line->productId, 'variant_id' => $line->variantId, 'bucket' => $line->typeStock ?? 'Express',
-                    'quantity' => $line->quantity, 'unit' => $line->unitPrice, 'discount' => $off[$itemIds[$i]] ?? 0.0];
+                $mine[] = ['item_id' => $itemIds[$i], 'product_id' => $line->productId, 'variant_id' => $line->variantId, 'bucket' => $line->typeStock ?? 'Express',
+                    'quantity' => $line->quantity, 'unit' => $line->unitPrice];
             }
         }
 
-        return CartGift::forCart($this->ctx->id(), $cartId, $mine, $promotion['rewards'] !== [], $this->cache);
+        return CartGift::forCart($this->ctx->id(), $cartId, $mine, $promotion['rewards'] !== [],
+            ($promotion['coupon']['status'] ?? null) === CouponStatus::APPLIED, $this->cache);
     }
 
     /**

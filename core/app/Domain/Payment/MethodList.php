@@ -48,6 +48,9 @@ final class MethodList
         $out = [];
         $seen = [];
         foreach (self::candidates($storefrontId, $locale) as $row) {
+            if ($row['is_test']) {
+                continue;                       // TEST MODE (30 Dec 2026): never a customer's, and never takes a key from a live row
+            }
             $method = $row['method'];
             if (isset($seen[$method])) {
                 continue;                       // a later row for the same key: the first one won
@@ -86,7 +89,7 @@ final class MethodList
      * shopper picked; it is how bank_installment ended up on 5943060, a digit away from its own
      * number. Warned about, not refused: the screen and the save say so, the operator decides.
      *
-     * @return list<array{id: int, method: string, label: string, icon: string|null, sort: int, provider: string, provider_id: int, is_enabled: bool, provider_enabled: bool, integration_id: string|null, serves: bool, served_by: string|null, label_mismatch: bool, unusable: string|null, shares_integration_id_with: list<string>}>
+     * @return list<array{id: int, method: string, label: string, icon: string|null, sort: int, provider: string, provider_id: int, is_enabled: bool, provider_enabled: bool, is_test: bool, integration_id: string|null, serves: bool, served_by: string|null, label_mismatch: bool, unusable: string|null, shares_integration_id_with: list<string>}>
      */
     public static function forAdmin(int $storefrontId, string $locale): array
     {
@@ -106,7 +109,7 @@ final class MethodList
         // customer list uses — a disabled row never takes the money.
         $winner = [];
         foreach ($candidates as $row) {
-            if (! $row['is_enabled'] || ! $row['provider_enabled']) {
+            if (! $row['is_enabled'] || ! $row['provider_enabled'] || $row['is_test']) {
                 continue;
             }
             $winner[$row['method']] ??= $row;
@@ -115,7 +118,7 @@ final class MethodList
         // A label mismatch is a property of the KEY, across its enabled rows.
         $labels = [];
         foreach ($candidates as $row) {
-            if ($row['is_enabled'] && $row['provider_enabled']) {
+            if ($row['is_enabled'] && $row['provider_enabled'] && ! $row['is_test']) {
                 $labels[$row['method']][$row['label']] = true;
             }
         }
@@ -197,7 +200,7 @@ final class MethodList
      * ORDER BY `m.sort, p.provider, m.method, m.id` — the sort the admin drags, then a total
      * tie-break so two requests cannot disagree about who wins a duplicated key.
      *
-     * @return list<array{id: int, method: string, label: string, icon: string|null, sort: int, provider: string, provider_id: int, is_enabled: bool, provider_enabled: bool, integration_id: string|null}>
+     * @return list<array{id: int, method: string, label: string, icon: string|null, sort: int, provider: string, provider_id: int, is_enabled: bool, provider_enabled: bool, is_test: bool, integration_id: string|null}>
      */
     private static function candidates(int $storefrontId, string $locale, bool $onlyEnabled = true): array
     {
@@ -217,7 +220,7 @@ final class MethodList
         foreach (
             $query->get([
                 'm.id', 'm.method', 'm.icon', 'm.sort', 'm.is_enabled', 'm.integration_id',
-                'p.provider', 'p.id as provider_id', 'p.is_enabled as provider_enabled', 't.label',
+                'p.provider', 'p.id as provider_id', 'p.is_enabled as provider_enabled', 'p.is_test', 't.label',
             ]) as $raw
         ) {
             $row = Row::cast($raw);
@@ -234,6 +237,7 @@ final class MethodList
                 'provider_id' => Row::int($row, 'provider_id'),
                 'is_enabled' => Row::bool($row, 'is_enabled'),
                 'provider_enabled' => Row::bool($row, 'provider_enabled'),
+                'is_test' => Row::bool($row, 'is_test'),
                 'integration_id' => Row::nstr($row, 'integration_id'),
             ];
         }
@@ -249,15 +253,18 @@ final class MethodList
      * merchant accounts is the failure this method exists to prevent. `cash → cod`,
      * `whatsapp → whatsapp`, `card`/`paymob` → the winning `card` row.
      *
+     * A row of a contract in TEST mode answers only to its own id, and only when the caller holds a test order
+     * (`$test`); a test order in turn finds nothing but a test row.
+     *
      * @return array{id: int, method: string, provider: string, provider_id: int}|null
      */
-    public static function resolve(int $storefrontId, string $locale, int|string|null $posted): ?array
+    public static function resolve(int $storefrontId, string $locale, int|string|null $posted, bool $test = false): ?array
     {
         // `ctype_digit('')` is false, so the empty string is already excluded here.
         if (is_int($posted) || (is_string($posted) && ctype_digit($posted))) {
             $id = (int) $posted;
             foreach (self::candidates($storefrontId, $locale) as $row) {
-                if ($row['id'] === $id) {
+                if ($row['id'] === $id && $row['is_test'] === $test) {
                     return ['id' => $row['id'], 'method' => $row['method'], 'provider' => $row['provider'], 'provider_id' => $row['provider_id']];
                 }
             }
@@ -265,6 +272,9 @@ final class MethodList
             return null;                        // unknown, disabled or another storefront's row
         }
 
+        if ($test) {
+            return null;                        // a test order always names its method by id
+        }
         $legacy = is_string($posted) ? mb_strtolower(trim($posted)) : '';
         $wanted = match ($legacy) {
             'cash', 'cod' => 'cod',

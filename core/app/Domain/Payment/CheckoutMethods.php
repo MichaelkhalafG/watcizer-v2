@@ -55,9 +55,12 @@ final class CheckoutMethods
      * The methods a shopper may pick, in the storefront's order — what v2 serves. No provider is
      * named: the shopper picks a method, and which contract is behind it is the shop's business.
      *
-     * @return list<array{id: int, method: string, label: array{ar: string, en: string}, icon: string|null, min_total: float|null, max_total: float|null}>
+     * `$tester` (30 Dec 2026): the dashboard user behind the request, from {@see TestPass}. Only for them the methods of a
+     * contract in TEST mode follow the shop's own, each carrying `test: true`; nobody else's answer has the key at all.
+     *
+     * @return list<array{id: int, method: string, label: array{ar: string, en: string}, icon: string|null, min_total: float|null, max_total: float|null, test?: true}>
      */
-    public function offered(int $storefrontId): array
+    public function offered(int $storefrontId, ?int $tester = null): array
     {
         return array_map(fn (array $row): array => [
             'id' => $row['id'],
@@ -66,7 +69,7 @@ final class CheckoutMethods
             'icon' => $row['icon'],
             'min_total' => $row['min_total'],
             'max_total' => $row['max_total'],
-        ], $this->rows($storefrontId));
+        ] + ($row['test'] ? ['test' => true] : []), $this->rows($storefrontId, $tester));
     }
 
     /**
@@ -74,10 +77,10 @@ final class CheckoutMethods
      *
      * @return array{code: string, messages: array{ar: string, en: string}}|null
      */
-    public function refusal(int $storefrontId, ?string $postedId, string $legacyMethod, float $total): ?array
+    public function refusal(int $storefrontId, ?string $postedId, string $legacyMethod, float $total, ?int $tester = null): ?array
     {
         $legacy = mb_strtolower(trim($legacyMethod));
-        $rows = $this->rows($storefrontId);
+        $rows = $this->rows($storefrontId, $tester);
 
         if ($postedId === null || trim($postedId) === '') {
             if (! in_array($legacy, ['card', 'paymob'], true)) {
@@ -90,7 +93,7 @@ final class CheckoutMethods
                 return self::unavailable();
             }
             foreach ($rows as $row) {
-                if ($row['method'] === 'card' && ! $row['offline']) {
+                if ($row['method'] === 'card' && ! $row['offline'] && ! $row['test']) {
                     return self::limitRefusal($row, $total);
                 }
             }
@@ -138,6 +141,22 @@ final class CheckoutMethods
         return null;
     }
 
+    /** Whether this posted row belongs to a contract in TEST mode that this tester may use: its order is a test order. */
+    public function isTest(int $storefrontId, ?string $postedId, ?int $tester): bool
+    {
+        $id = $postedId !== null && ctype_digit(trim($postedId)) ? (int) trim($postedId) : null;
+        if ($tester === null || $id === null) {
+            return false;
+        }
+        foreach ($this->rows($storefrontId, $tester) as $row) {
+            if ($row['id'] === $id) {
+                return $row['test'];
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Whether this storefront has ANY live ONLINE contract — enabled, implemented, credentials
      * complete — whatever the provider (A2, 2026-10-12; this asked for Paymob by name). Without one
@@ -148,7 +167,8 @@ final class CheckoutMethods
         if (Modes::on(Modes::EMERGENCY)) {
             return false;                       // EMERGENCY MODE: no online payment can be started (see rows())
         }
-        $ids = DB::table('storefront_payment_providers')->where('storefront_id', $storefrontId)
+        // a contract in TEST mode is not a live one (30 Dec 2026)
+        $ids = DB::table('storefront_payment_providers')->where('storefront_id', $storefrontId)->where('is_test', false)
             ->whereNotIn('provider', OfflineProvider::KEYS)->pluck('id')->all();
         foreach ($ids as $id) {
             if (is_numeric($id) && $this->contractLive((int) $id)) {
@@ -160,9 +180,9 @@ final class CheckoutMethods
     }
 
     /**
-     * @return list<array{id: int, method: string, label: array{ar: string, en: string}, icon: string|null, min_total: float|null, max_total: float|null, offline: bool}>
+     * @return list<array{id: int, method: string, label: array{ar: string, en: string}, icon: string|null, min_total: float|null, max_total: float|null, offline: bool, test: bool}>
      */
-    private function rows(int $storefrontId): array
+    private function rows(int $storefrontId, ?int $tester = null): array
     {
         $english = [];
         foreach (MethodList::forCustomer($storefrontId, 'en') as $row) {
@@ -174,6 +194,17 @@ final class CheckoutMethods
         }
 
         $winners = MethodList::forCustomer($storefrontId, 'ar');
+        if ($tester !== null) {
+            // TEST MODE (30 Dec 2026): after the shop's own list, every row beside the live one of the same name
+            foreach (MethodList::forAdmin($storefrontId, 'en') as $row) {
+                $english[$row['id']] ??= $row['label'];
+            }
+            foreach ($admin as $row) {
+                if ($row['is_test'] && $row['is_enabled'] && $row['provider_enabled']) {
+                    $winners[] = ['id' => $row['id'], 'method' => $row['method'], 'label' => $row['label'], 'icon' => $row['icon'], 'sort' => $row['sort']];
+                }
+            }
+        }
         $settings = self::settings(array_map(fn (array $row): int => $row['id'], $winners));
 
         // EMERGENCY MODE (2026-12-04, App\Domain\Modes\Modes): the online methods are not offered and an order that
@@ -203,6 +234,7 @@ final class CheckoutMethods
                 'min_total' => self::amount($settings[$row['id']]['min_total'] ?? null),
                 'max_total' => self::amount($settings[$row['id']]['max_total'] ?? null),
                 'offline' => in_array($full['provider'], OfflineProvider::KEYS, true),
+                'test' => $full['is_test'],
             ];
         }
 

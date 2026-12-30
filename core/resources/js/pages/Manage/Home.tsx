@@ -285,6 +285,8 @@ export default function Home({
     const METHOD_LABELS: Record<string, string> = {
         cash: t('home.method_cash', 'الدفع عند الاستلام'),
         card: t('home.method_card', 'بطاقة'),
+        // every online payment, whoever takes it (30 Dec 2026); it read "paymob"
+        paymob: t('payments.method_online', 'دفع إلكتروني'),
         whatsapp: t('home.method_whatsapp', 'واتساب'),
         unknown: t('home.method_unknown', 'غير محدد'),
     };

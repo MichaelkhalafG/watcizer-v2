@@ -507,6 +507,11 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
             ->where('order', '[0-9]+')
             ->middleware('can:'.Role::CANCEL_ORDERS)->name('orders.cancel');
 
+        // One watch came back: its own free perfume goes back on the shelf (30 Dec 2026). Stock, so the cancel ability.
+        Route::post('orders/{order}/gifts/{item}/return', [OrderController::class, 'returnGift'])
+            ->where('order', '[0-9]+')->where('item', '[0-9]+')
+            ->middleware('can:'.Role::CANCEL_ORDERS)->name('orders.gifts.return');
+
         // Clearing a payment finding is MONEY work, so it sits behind manage-payments rather
         // than the fulfilment ability (review 🔴-1, 2026-09-13).
         Route::post('orders/{order}/findings/{finding}/resolve', [OrderController::class, 'resolveFinding'])
@@ -593,6 +598,9 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
                 ->where('provider', '[0-9]+')->name('payments.providers.update');
             Route::delete('storefronts/{storefront}/payments/providers/{provider}', [PaymentSettingsController::class, 'destroyProvider'])
                 ->where('provider', '[0-9]+')->name('payments.providers.destroy');
+
+            // a short-lived pass to the shop's checkout for THIS person: a contract in TEST mode is listed there (30 Dec 2026)
+            Route::post('storefronts/{storefront}/payments/test-checkout', [PaymentSettingsController::class, 'testCheckout'])->name('payments.test-checkout');
 
             Route::post('storefronts/{storefront}/payments/methods', [PaymentSettingsController::class, 'storeMethod'])->name('payments.methods.store');
             Route::put('storefronts/{storefront}/payments/methods/{method}', [PaymentSettingsController::class, 'updateMethod'])

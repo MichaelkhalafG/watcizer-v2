@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Gifts;
 
-/** The one free perfume an order gets, decided by {@see CartGift} and written by the order writer at price 0. */
+/** One free perfume of an order, decided by {@see CartGift} and written by the order writer at price 0. */
 final readonly class GiftLine
 {
     public function __construct(
         public int $productId,
         public string $typeStock,
-        /** The watch that earned it, as the order's own line has it, and its final unit price. */
-        public int $watchProductId,
-        public ?int $watchVariantId,
+        /** The watch unit that earned it: its line among the order's own (0 = the first), which unit of it, and its price. */
+        public int $line,
+        public int $unit,
         public float $watchPrice,
         public string $threshold,
     ) {}

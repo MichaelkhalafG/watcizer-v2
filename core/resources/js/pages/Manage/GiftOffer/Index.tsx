@@ -10,8 +10,8 @@ import ManageLayout from '@/layouts/ManageLayout';
 import { useT } from '@/lib/i18n';
 
 /**
- * Gift offer (release 29 Dec 2026) - one offer per shop: a watch whose final price is above the threshold lets the
- * customer choose one free perfume. The perfumes are picked from the shop's own, with their photo and stock.
+ * Gift offer (release 29 Dec 2026) - one offer per shop: each watch whose price is above the threshold lets the
+ * customer choose a free perfume, and never together with a discount code. The perfumes are picked from the shop's own, with their photo and stock.
  */
 
 interface Offer {
@@ -70,10 +70,27 @@ export default function GiftOfferIndex({ storefront, storefronts, offer, now, ma
                 <p className="max-w-3xl text-sm text-muted-foreground">
                     {t(
                         'gift_offer.intro',
-                        'من يشتري ساعة سعرها النهائي بعد كل الخصومات أعلى من الحد يختار عطرًا واحدًا هدية. هدية واحدة لكل طلب، ولا تُعرض مع هدية العجلة.',
+                        'من يشتري ساعة سعرها أعلى من الحد يختار عطرًا هدية.',
                     )}
                 </p>
             </div>
+            <ul className="mt-3 max-w-3xl list-disc space-y-1 ps-5 text-sm text-muted-foreground">
+                <li>
+                    {t(
+                        'gift_offer.rule_each',
+                        'عطر لكل ساعة: كل ساعة سعرها أعلى من الحد لها عطر واحد. ثلاث ساعات، أو ساعة واحدة بكمية 3، تعني ثلاثة عطور، ويختار العميل عطر كل ساعة على حدة. إن رجعت ساعة يرجع عطرها وحده.',
+                    )}
+                </li>
+                <li>
+                    {t(
+                        'gift_offer.rule_code',
+                        'لا هدية مع كود خصم: أي كود يكتبه العميل (كوبون أو كود العجلة أو دعوة أو شحن مجاني) يُطبَّق وتُزال الهدايا، وإن أزال الكود عاد العرض. لا تُعرض أيضًا مع هدية عرض آخر.',
+                    )}
+                </li>
+                <li>
+                    {t('gift_offer.rule_price', 'السعر المحسوب هو سعر الساعة الواحدة بعد التخفيض أو سعر الحملة.')}
+                </li>
+            </ul>
 
             <form
                 className="mt-6 space-y-8"

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Payment;
 
+use App\Domain\Orders\TestOrders;
 use App\Models\Storefront\Storefront;
 use App\Models\Storefront\StorefrontPaymentProvider;
 use App\Support\Coerce;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Starting a payment against the STOREFRONT'S OWN provider contract (wave 4D, task C2).
@@ -67,7 +70,10 @@ final class PaymentInitiator
         float $amount,
         array $billing,
     ): ?InitiationResult {
-        $method = MethodList::resolve($storefrontId, $locale, $postedMethod);
+        // TEST MODE (30 Dec 2026): a contract in test mode takes only an order marked as a test order, and a test order goes
+        // to no other. The mark was written in the order's own transaction, from the pass this same request carried.
+        $test = TestOrders::is($orderId);
+        $method = MethodList::resolve($storefrontId, $locale, $postedMethod, $test);
         if ($method === null) {
             return null;
         }
@@ -76,6 +82,7 @@ final class PaymentInitiator
             ->where('id', $method['provider_id'])
             ->where('storefront_id', $storefrontId)
             ->where('is_enabled', true)
+            ->where('is_test', $test)
             ->first();
 
         // COMPLETE, not merely set — the same gate `aliasIsLive()` asks, so initiation and
@@ -147,8 +154,29 @@ final class PaymentInitiator
         );
 
         // …named, so a refused start can be written down against its contract and method (StartFailure)
-        return $implementation->initiate($intent, ProviderCredentials::fromArray(
+        $result = $implementation->initiate($intent, ProviderCredentials::fromArray(
             Coerce::arr($contract->getAttribute('credentials'))
         ))->on($providerName, $method['method'], $method['id']);
+        if ($result->ok) {
+            self::recordStarted($orderId, $providerName, $method['method']);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Which provider's page was opened for this order (30 Dec 2026): what the screens say while it is not paid.
+     * `orders.payment_method` says only "paymob" for every online payment, whoever takes it. Never stops a payment.
+     */
+    private static function recordStarted(int $orderId, string $provider, string $method): void
+    {
+        try {
+            DB::table('orders')->where('id', $orderId)->update([
+                'payment_started_provider' => mb_substr($provider, 0, 32),
+                'payment_started_method' => mb_substr($method, 0, 32),
+            ]);
+        } catch (Throwable $e) {
+            Log::warning('payment: the started provider was not written on the order.', ['order_id' => $orderId, 'exception' => $e::class]);
+        }
     }
 }

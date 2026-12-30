@@ -10,7 +10,7 @@ import { DateRangeFilter } from "@/components/table/DateRangeFilter";
 import ManageLayout from "@/layouts/ManageLayout";
 import type { SharedProps, TablePayload } from "@/types";
 import { useT } from "@/lib/i18n";
-import { methodLabel, providerLabel } from "@/lib/labels";
+import { methodLabel, paymentText, providerLabel } from "@/lib/labels";
 
 /**
  * The order queue (wave 4C).
@@ -39,6 +39,11 @@ interface OrderRow {
      */
     paid_via_provider: string | null;
     paid_via_method: string | null;
+    /** Whose payment page was opened (30 Dec 2026): what an unpaid order says. NULL on older orders. */
+    started_provider: string | null;
+    started_method: string | null;
+    /** Placed by a dashboard user through a payment contract in TEST mode. */
+    is_test: boolean;
     customer: string;
     phone: string | null;
     storefront: string | null;
@@ -89,20 +94,25 @@ interface Props {
      * Customers who were charged while their order does not show it — open payment findings whose
      * outcome is "success". The queue opens with them (2026-11-05, order 000092).
      */
-    money_alerts: {
-        count: number;
-        rows: {
-            finding_id: number;
-            order_id: number;
-            order_number: string;
-            kind: string;
-            refused: string | null;
-            amount: string | null;
-            status: string;
-            created_at: string | null;
-            url: string;
-        }[];
-    };
+    money_alerts: MoneyAlerts;
+    /** Money that went BACK to a customer while the order stands as it was (30 Dec 2026). */
+    refund_alerts: MoneyAlerts;
+}
+
+interface MoneyAlerts {
+    count: number;
+    rows: {
+        finding_id: number;
+        order_id: number;
+        order_number: string;
+        kind: string;
+        is_test: boolean;
+        refused: string | null;
+        amount: string | null;
+        status: string;
+        created_at: string | null;
+        url: string;
+    }[];
 }
 
 /** One short clause per situation — the full sentence and the action are on the order's page. */
@@ -115,6 +125,18 @@ function moneyAlertReason(
         return t(
             "orders.money_alert_newer",
             "أُعيد الطلب بعد دفع متأخر، وللعميل طلب أحدث",
+        );
+    }
+    if (kind === "payment_not_applied") {
+        return t(
+            "orders.money_alert_not_applied",
+            "دفعة ثانية على طلب مدفوع أو مُسترجع",
+        );
+    }
+    if (kind === "second_payment") {
+        return t(
+            "orders.money_alert_second_payment",
+            "العميل دفع مرتين: أرجع الدفعة الزائدة يدويًا",
         );
     }
     if (kind === "amount_mismatch") {
@@ -154,6 +176,7 @@ export default function OrdersIndex({
     filters,
     abilities,
     money_alerts,
+    refund_alerts,
 }: Props) {
     const t = useT();
     const { locale } = usePage<SharedProps>().props;
@@ -230,6 +253,7 @@ export default function OrdersIndex({
                                 : ""}
                         </Badge>
                     ) : null}
+                    {row.is_test ? <Badge variant="destructive">{t("orders.test_badge", "TEST")}</Badge> : null}
                     {/* The order's cart add-ons (2026-11-29): one small badge each, so the packer sees "gift
                         wrapping" from the queue without opening the order. */}
                     {row.addons.map((name, index) => (
@@ -267,22 +291,9 @@ export default function OrdersIndex({
                 <div className="space-y-0.5 text-sm">
                     {/* Item 10: words, not tokens. This column is read down a queue of
                         orders, so `paymob · card` repeated forty times taught nobody anything. */}
-                    {row.paid_via_provider ? (
-                        <div>
-                            {providerLabel(t, row.paid_via_provider)}
-                            {row.paid_via_method
-                                ? ` · ${methodLabel(t, row.paid_via_method)}`
-                                : ""}
-                        </div>
-                    ) : (
-                        <span className="text-muted-foreground">
-                            {/* The legacy chosen-method column, which holds its own vocabulary
-                                (`cod`, `cash`, `online`) — the same map covers it. */}
-                            {row.payment_method === null
-                                ? "—"
-                                : methodLabel(t, row.payment_method)}
-                        </span>
-                    )}
+                    <span className={row.paid_via_provider ? undefined : "text-muted-foreground"}>
+                        {paymentText(t, row)}
+                    </span>
                 </div>
             ),
         },
@@ -333,6 +344,31 @@ export default function OrdersIndex({
                 { label: t("common.orders", "الطلبات") },
             ]}
         >
+            {/* Money given back while the order stands: the goods are still to be decided (30 Dec 2026). */}
+            {refund_alerts.count > 0 ? (
+                <Alert
+                    tone="error"
+                    className="mb-4"
+                    title={t("orders.refund_alert_title", ":count مبلغ رجع إلى عميل وطلبه لم يتغير — قرّر ماذا يحدث للبضاعة", {
+                        count: refund_alerts.count,
+                    })}
+                >
+                    <ul className="space-y-1">
+                        {refund_alerts.rows.map((row) => (
+                            <li key={row.finding_id}>
+                                <Link href={row.url} className="font-medium underline underline-offset-2">
+                                    <Num>#{row.order_number}</Num>
+                                </Link>
+                                {row.is_test ? <Badge variant="destructive" className="mx-1">{t("orders.test_badge", "TEST")}</Badge> : null}
+                                {row.amount !== null ? <span dir="ltr"> · {row.amount} EGP</span> : null}
+                                <span> · {row.status}</span>
+                                {row.created_at !== null ? <span dir="ltr" className="opacity-80">{" "}· {row.created_at}</span> : null}
+                            </li>
+                        ))}
+                    </ul>
+                </Alert>
+            ) : null}
+
             {/* Money in, order not showing it: above the queue, in the alarm colour, each one a link.
                 It stays until someone clears the finding on the order's own page, with a reason. */}
             {money_alerts.count > 0 ? (
@@ -360,6 +396,7 @@ export default function OrdersIndex({
                                 >
                                     <Num>#{row.order_number}</Num>
                                 </Link>
+                                {row.is_test ? <Badge variant="destructive" className="mx-1">{t("orders.test_badge", "TEST")}</Badge> : null}
                                 {row.amount !== null ? (
                                     <span dir="ltr"> · {row.amount} EGP</span>
                                 ) : null}

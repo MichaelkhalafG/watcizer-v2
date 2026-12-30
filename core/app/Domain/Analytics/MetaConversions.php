@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Analytics;
 
 use App\Domain\Orders\OrderCustomer;
+use App\Domain\Orders\TestOrders;
 use App\Storefront\ContentIds;
 use App\Support\Coerce;
 use App\Transform\Row;
@@ -137,7 +138,8 @@ final class MetaConversions
     public function purchase(int $orderId): array
     {
         // each shop's orders go to ITS OWN pair only; a shop without one sends nothing (D-25, 2026-11-12)
-        if (self::pairForOrder($orderId) === null) {
+        // and a TEST order's is nobody's sale (30 Dec 2026)
+        if (TestOrders::is($orderId) || self::pairForOrder($orderId) === null) {
             return [];
         }
         $event = $this->purchaseEvent($orderId);

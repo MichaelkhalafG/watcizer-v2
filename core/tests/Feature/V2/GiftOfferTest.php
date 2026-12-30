@@ -6,8 +6,11 @@ use App\Domain\Gifts\CartGift;
 use App\Domain\Gifts\GiftOffer;
 use App\Domain\Gifts\GiftOfferWriter;
 use App\Domain\Inventory\Actor;
+use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockWriteGuard;
 use App\Domain\Orders\OrderFulfilment;
+use App\Domain\Promotions\PersonalCodes;
+use App\Domain\Wheel\Wheel;
 use App\Storefront\StorefrontCache;
 use App\Support\CairoTime;
 use App\Transform\Row;
@@ -35,8 +38,9 @@ use function Pest\Laravel\withoutMiddleware;
 
 /*
  * THE GIFT OFFER (release 29 Dec 2026, part C; App\Domain\Gifts), through v2's cart and checkout end to end, rolled back
- * with each test. A watch whose final unit price is ABOVE the threshold: one free perfume, one unit, at price 0 - decided
- * by core on every read and again by the order, whatever the browser says; and not one figure of the order moves for it.
+ * with each test. EVERY watch whose unit price is ABOVE the threshold: one free perfume at price 0, never with a discount
+ * code (30 Dec) - decided by core on every read and again by the order, whatever the browser says; and not one figure of
+ * the order moves for it.
  */
 
 const GO_CITY_COST = 85.0;
@@ -48,6 +52,7 @@ beforeEach(function () {
     DB::table('promotion_rules')->update(['is_active' => 0]);
     DB::table('storefront_gift_offers')->delete();
     DB::table('storefront_gift_choices')->delete();
+    DB::table('storefront_gift_unit_choices')->delete();
     DB::table('storefront_campaign_products')->delete();   // a live campaign's price is not what is under test
     foreach ([1, 2] as $sf) {
         $raw = DB::table('storefronts')->where('id', $sf)->value('settings');
@@ -176,7 +181,7 @@ it('offers the perfumes for a watch above the threshold, not at it and not below
         ->and(goGift(goCart([goProduct('watch', 2000) => 2])))->toBeNull();
 });
 
-it('reads the watch\'s price after its sale and its share of a promotion', function () {
+it('reads the price of one watch after its sale, and takes no share of a promotion off it', function () {
     goOffer([goProduct('perfume', 900)]);
     $watch = goProduct('watch', 5000);
     DB::table('storefront_product')->where('product_id', $watch)->where('storefront_id', 1)->update(['effective_sale_price' => 3000]);
@@ -185,12 +190,9 @@ it('reads the watch\'s price after its sale and its share of a promotion', funct
     $token = goCart([$watch => 1]);
     expect(goGift($token))->not->toBeNull();
 
-    // 10% off: 2,970 - no longer above; and 5%: 3,135 - still above
+    // an automatic 10% off the order leaves the watch's own price, 3,300, where it is
     PromotionFixture::moneyRewards(true, 1);
-    $rule = PromotionFixture::rule([PromotionFixture::subtotalAtLeast(1)], [PromotionFixture::percentDiscount(10)], priority: 1000);
-    expect(goGift($token))->toBeNull();
-    DB::table('promotion_rules')->where('id', $rule)->update(['is_active' => 0]);
-    PromotionFixture::rule([PromotionFixture::subtotalAtLeast(1)], [PromotionFixture::percentDiscount(5)], priority: 1000);
+    PromotionFixture::rule([PromotionFixture::subtotalAtLeast(1)], [PromotionFixture::percentDiscount(10)], priority: 1000);
     expect(goGift($token))->not->toBeNull();
 });
 
@@ -415,4 +417,293 @@ it('gives the team a page of its own: the entry team saves it, only the shop\'s 
     // the picker answers perfumes only, with both shelves
     $found = T::arr(getJson("/manage/storefronts/1/gift-offer/products?ids={$perfume},".goProduct('watch', 4000))->assertOk()->json('data'));
     expect(array_column($found, 'id'))->toBe([$perfume])->and(data_get($found, '0.stock_express'))->toBe(5);
+});
+
+// ── one gift per eligible watch (30 Dec 2026) ─────────────────────────────────────────────────────────────
+
+/** @return list<array<mixed>> the watch units of the cart that earn a gift */
+function goUnits(string $token, string $query = '', string $code = 'watchizer'): array
+{
+    return array_values(array_map(fn (mixed $u): array => T::arr($u), T::arr(T::arr(goGift($token, $query, $code))['units'])));
+}
+
+/** @param  list<int|null>  $perfumes  one for each eligible unit, in the cart's order */
+function goChooseEach(string $token, array $perfumes, string $code = 'watchizer', int $status = 200): void
+{
+    $choices = [];
+    foreach (goUnits($token, '', $code) as $i => $unit) {
+        if (($perfumes[$i] ?? null) !== null) {
+            $choices[] = ['item_id' => $unit['item_id'], 'unit' => $unit['unit'], 'product_id' => $perfumes[$i]];
+        }
+    }
+    putJson("/api/v2/{$code}/cart/gift", ['choices' => $choices], ['X-Guest-Token' => $token])->assertStatus($status);
+}
+
+/** @return list<array{0: int, 1: int, 2: int}> [the watch, its unit, the perfume] of each gift of an order */
+function goLinks(int $orderId): array
+{
+    $out = [];
+    foreach (DB::table('order_gifts as g')->join('order_items as w', 'w.id', '=', 'g.watch_item_id')->join('order_items as p', 'p.id', '=', 'g.gift_item_id')
+        ->where('g.order_id', $orderId)->orderBy('w.id')->orderBy('g.watch_unit')->get(['w.product_id as watch', 'g.watch_unit', 'p.product_id as perfume']) as $raw) {
+        $row = Row::cast($raw);
+        $out[] = [Row::int($row, 'watch'), Row::int($row, 'watch_unit'), Row::int($row, 'perfume')];
+    }
+
+    return $out;
+}
+
+/** The cart line of a product. */
+function goLine(string $token, int $product, string $code = 'watchizer'): int
+{
+    foreach (T::arr(getJson("/api/v2/{$code}/cart", ['X-Guest-Token' => $token])->json('data.items')) as $item) {
+        if (T::int(data_get($item, 'product_id') ?? data_get($item, 'product.id')) === $product) {
+            return T::int(data_get($item, 'id'));
+        }
+    }
+
+    throw new RuntimeException('not in the cart');
+}
+
+dataset('gift shops', ['Watchizer' => ['watchizer', 1], 'Brand Fashion' => ['brandfashion', 2]]);
+
+it('gives one perfume for each eligible watch: 1, 2 and 3 of them, as lines or as a quantity, beside a cheap watch and a perfume', function (string $code, int $sf) {
+    [$a, $b] = [goProduct('perfume', 900, express: 9, nth: 0, sf: $sf), goProduct('perfume', 800, express: 9, nth: 1, sf: $sf)];
+    goOffer([$a, $b], sf: $sf);
+    $w = [goProduct('watch', 4000, express: 40, nth: 0, sf: $sf), goProduct('watch', 5000, express: 40, nth: 1, sf: $sf), goProduct('watch', 6000, express: 40, nth: 2, sf: $sf)];
+    $cheap = goProduct('watch', 2000, express: 40, nth: 3, sf: $sf);
+    $cases = [
+        [[$w[0] => 1], [$a], [[$w[0], 1, $a]]],
+        [[$w[0] => 1, $w[1] => 1], [$b, $a], [[$w[0], 1, $b], [$w[1], 1, $a]]],
+        [[$w[0] => 1, $w[1] => 1, $w[2] => 1], [$a, $a, $b], [[$w[0], 1, $a], [$w[1], 1, $a], [$w[2], 1, $b]]],
+        [[$w[0] => 3], [$a, $b, $a], [[$w[0], 1, $a], [$w[0], 2, $b], [$w[0], 3, $a]]],
+        // mixed: the cheap watch and the bought perfume earn nothing, and one watch is left without a gift by choice
+        [[$cheap => 2, $w[1] => 2, $a => 1, $w[2] => 1], [$b, null, $a], [[$w[1], 1, $b], [$w[2], 1, $a]]],
+    ];
+    foreach ($cases as $n => [$lines, $picks, $links]) {
+        goSetStock($a, 9);
+        goSetStock($b, 9);
+        $token = goCart($lines, $code);
+        expect(goUnits($token, '', $code))->toHaveCount(count($picks), "case {$n}");
+        $before = getJson("/api/v2/{$code}/cart", ['X-Guest-Token' => $token])->json('data.totals');
+        goChooseEach($token, $picks, $code);
+        expect(array_column(goUnits($token, '', $code), 'chosen'))->toBe($picks);
+        $totals = getJson("/api/v2/{$code}/cart", ['X-Guest-Token' => $token])->json('data.totals');
+        expect($totals)->toBe($before);
+        $res = postJson("/api/v2/{$code}/orders", goBody(round(T::float(data_get($totals, 'subtotal')) + GO_CITY_COST, 2)), ['X-Guest-Token' => $token])->assertCreated();
+        $order = T::int(DB::table('orders')->where('order_number', T::str($res->json('data.order_number')))->value('id'));
+        $given = array_values(array_filter($picks));
+        expect(goLinks($order))->toBe($links, "case {$n}")
+            ->and(T::arr($res->json('data.gifts')))->toHaveCount(count($given))
+            ->and(goStock($a))->toBe(9 - ($lines[$a] ?? 0) - count(array_keys($given, $a, true)))
+            ->and(goStock($b))->toBe(9 - count(array_keys($given, $b, true)))
+            ->and(T::float(DB::table('order_items')->where('order_id', $order)->where('is_reward', 1)->sum('total_price')))->toBe(0.0);
+    }
+})->with('gift shops');
+
+it('offers a perfume only as often as the shelf allows, counts both shelves, and refuses a forged list whole', function () {
+    $perfume = goProduct('perfume', 900, express: 1, market: 1, nth: 0);
+    $other = goProduct('perfume', 800, express: 5, nth: 1);
+    $stranger = goProduct('perfume', 700, nth: 2);
+    goOffer([$perfume, $other]);
+    $watch = goProduct('watch', 4500, nth: 0);
+    $cheap = goProduct('watch', 2000, nth: 1);
+    $token = goCart([$watch => 3, $cheap => 1]);
+    expect(array_column(T::arr(T::arr(goGift($token))['options']), 'left', 'id'))->toBe([$perfume => 2, $other => 3]);
+    goChooseEach($token, [$perfume, $perfume, $perfume], status: 422);
+    [$line, $low] = [goLine($token, $watch), goLine($token, $cheap)];
+    $mine = goCart([$watch => 1]);
+    foreach ([[$line, 4, $other], [$line, 1, $stranger], [$line, 1, 99999999], [goLine($mine, $watch), 1, $other], [99999999, 1, $other]] as [$item, $unit, $id]) {
+        putJson('/api/v2/watchizer/cart/gift', ['choices' => [['item_id' => $line, 'unit' => 2, 'product_id' => $other], ['item_id' => $item, 'unit' => $unit, 'product_id' => $id]]], ['X-Guest-Token' => $token])
+            ->assertStatus(422);
+    }
+    expect(DB::table('storefront_gift_unit_choices')->count())->toBe(0);
+    // a perfume asked for the cheap watch is stored for nobody: the order gives it to no one
+    putJson('/api/v2/watchizer/cart/gift', ['choices' => [['item_id' => $low, 'unit' => 1, 'product_id' => $other]]], ['X-Guest-Token' => $token])->assertOk();
+    expect(array_filter(array_column(goUnits($token), 'chosen')))->toBe([]);
+    goChooseEach($token, [$perfume, $other, $perfume]);
+    $order = goOrder($token, 3 * 4500 + 2000 + GO_CITY_COST);
+    expect(goLinks($order))->toBe([[$watch, 1, $perfume], [$watch, 2, $other], [$watch, 3, $perfume]])
+        ->and(goStock($perfume))->toBe(0)->and(goStock($perfume, 'stock_market'))->toBe(0)->and(goStock($other))->toBe(4);
+});
+
+it('takes the extra gifts away when a quantity falls or a watch leaves, and keeps the others', function () {
+    [$a, $b] = [goProduct('perfume', 900, express: 9, nth: 0), goProduct('perfume', 800, express: 9, nth: 1)];
+    goOffer([$a, $b]);
+    [$w, $v] = [goProduct('watch', 4500, nth: 0), goProduct('watch', 5500, nth: 1)];
+    $token = goCart([$w => 3, $v => 1]);
+    goChooseEach($token, [$a, $b, $a, $b]);
+    $set = fn (int $q) => postJson('/api/v2/watchizer/cart/items', ['product_id' => $w, 'bucket' => 'Express', 'quantity' => $q], ['X-Guest-Token' => $token])->assertOk();
+    $set(2);
+    expect(array_column(goUnits($token), 'chosen'))->toBe([$a, $b, $b]);
+    // more again: the new unit has no gift until one is chosen
+    $set(3);
+    expect(array_column(goUnits($token), 'chosen'))->toBe([$a, $b, null, $b]);
+    // only the third has one: it stays when two are left
+    goChooseEach($token, [null, null, $a, $b]);
+    $set(2);
+    expect(array_column(goUnits($token), 'chosen'))->toBe([$a, null, $b]);
+    deleteJson('/api/v2/watchizer/cart/items/'.goLine($token, $w), [], ['X-Guest-Token' => $token])->assertOk();
+    expect(array_column(goUnits($token), 'chosen'))->toBe([$b])->and(DB::table('storefront_gift_unit_choices')->count())->toBe(1);
+    expect(goLinks(goOrder($token, 5500 + GO_CITY_COST)))->toBe([[$v, 1, $b]])->and(DB::table('storefront_gift_unit_choices')->count())->toBe(0);
+});
+
+it('takes back only the perfume of the watch that came back, once, and a later cancel does not count it twice', function () {
+    [$a, $b] = [goProduct('perfume', 900, express: 5, nth: 0), goProduct('perfume', 800, express: 5, nth: 1)];
+    goOffer([$a, $b]);
+    [$w, $v] = [goProduct('watch', 4500, express: 9, nth: 0), goProduct('watch', 5500, express: 9, nth: 1)];
+    $token = goCart([$w => 2, $v => 1]);
+    goChooseEach($token, [$a, $b, $a]);
+    $order = goOrder($token, 2 * 4500 + 5500 + GO_CITY_COST);
+    expect([goStock($a), goStock($b), goStock($w), goStock($v)])->toBe([3, 4, 7, 8]);
+    $figures = fn (): array => (array) DB::table('orders')->where('id', $order)->first(['status', 'total_price_for_order']);
+    $was = $figures();
+    $gift = T::int(DB::table('order_gifts')->where('order_id', $order)->where('watch_unit', 2)->value('gift_item_id'));
+
+    // the entry team may not; the admin may, once
+    actingAs(Staff::dataEntry())->post("/manage/orders/{$order}/gifts/{$gift}/return")->assertForbidden();
+    actingAs(Staff::admin())->post("/manage/orders/{$order}/gifts/{$gift}/return")->assertSessionHasNoErrors();
+    expect([goStock($a), goStock($b), goStock($w), goStock($v)])->toBe([3, 5, 7, 8])->and($figures())->toBe($was);
+    actingAs(Staff::admin())->post("/manage/orders/{$order}/gifts/{$gift}/return")->assertSessionHasErrors('gift');
+    // not a gift line of this order
+    $paid = T::int(DB::table('order_items')->where('order_id', $order)->where('is_reward', 0)->value('id'));
+    actingAs(Staff::admin())->post("/manage/orders/{$order}/gifts/{$paid}/return")->assertSessionHasErrors('gift');
+    expect([goStock($a), goStock($b), goStock($w), goStock($v)])->toBe([3, 5, 7, 8]);
+    // each gift under its own watch, the returned one marked
+    actingAs(Staff::admin())->get("/manage/orders/{$order}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('items', function (mixed $items) use ($w, $v, $a, $b): bool {
+            $rows = array_map(fn (mixed $i): array => [data_get($i, 'product_id'), data_get($i, 'gift_unit'), data_get($i, 'gift_returned_at') !== null], T::arr(json_decode((string) json_encode($items), true)));
+
+            return $rows === [[$w, null, false], [$a, '1 / 2', false], [$b, '2 / 2', true], [$v, null, false], [$a, null, false]];
+        })->etc());
+
+    // the whole order cancelled later: everything else comes back, that perfume not again
+    app(OrderFulfilment::class)->cancel($order, Actor::admin(null), 'test');
+    expect([goStock($a), goStock($b), goStock($w), goStock($v)])->toBe([5, 5, 9, 9]);
+    actingAs(Staff::admin())->post("/manage/orders/{$order}/gifts/".(string) T::int(DB::table('order_gifts')->where('order_id', $order)->where('watch_unit', 1)->value('gift_item_id')).'/return')->assertSessionHasErrors('gift');
+    expect(goStock($a))->toBe(5);
+});
+
+it('tells once about the one gift that ran out, and places the order with the others on the next press', function () {
+    [$a, $b] = [goProduct('perfume', 900, express: 1, nth: 0), goProduct('perfume', 800, express: 5, nth: 1)];
+    goOffer([$a, $b]);
+    $watch = goProduct('watch', 4500);
+    $total = 2 * 4500 + GO_CITY_COST;
+    foreach (['before the check', 'between the check and the reservation'] as $when) {
+        goSetStock($a, 1);
+        goSetStock($watch, 9);
+        $token = goCart([$watch => 2]);
+        goChooseEach($token, [$a, $b]);
+        $armed = $when !== 'before the check';
+        DB::listen(function (QueryExecuted $q) use (&$armed, $a): void {
+            if ($armed && str_starts_with($q->sql, 'insert into `order_items`')) {
+                $armed = false;
+                goSetStock($a, 0);
+            }
+        });
+        if (! $armed) {
+            goSetStock($a, 0);
+            expect(array_column(goUnits($token), 'gone'))->toBe([true, false]);
+        }
+        $name = T::str(DB::table('catalog_product_translations')->where('product_id', $a)->where('locale', 'en')->value('title'));
+        $res = postJson('/api/v2/watchizer/orders', goBody($total), ['X-Guest-Token' => $token])->assertStatus(422)->assertJsonPath('error', 'gift_sold_out');
+        expect($res->json('messages.en'))->toContain($name, 'your other gifts stay');
+        expect(goLinks(goOrder($token, $total)))->toBe([[$watch, 2, $b]], $when);
+    }
+});
+
+it('still serves a page of the release before: one perfume, with the dearest watch', function () {
+    $perfume = goProduct('perfume', 900);
+    goOffer([$perfume]);
+    [$w, $v] = [goProduct('watch', 4500, nth: 0), goProduct('watch', 5500, nth: 1)];
+    $token = goCart([$w => 2, $v => 1]);
+    goChoose($token, $perfume);
+    expect(T::arr(goGift($token))['chosen'])->toBe($perfume)->and(array_column(goUnits($token), 'chosen'))->toBe([null, null, $perfume]);
+    expect(goLinks(goOrder($token, 2 * 4500 + 5500 + GO_CITY_COST)))->toBe([[$v, 1, $perfume]]);
+});
+
+// ── never with a discount code (30 Dec 2026) ──────────────────────────────────────────────────────────────
+
+/** A code of this kind that applies to a cart of one 4,500 watch, and the phone it is for. */
+function goCode(string $kind, int $sf): string
+{
+    PromotionFixture::moneyRewards(true, $sf);
+    if ($kind === 'personal') {
+        return PersonalCodes::issue($sf, 'gift.buyer@example.invalid', 'campaign', null, 10.0, null, 5)['code'];
+    }
+    $reward = match ($kind) {
+        'fixed' => PromotionFixture::fixedDiscount(100), 'free shipping' => PromotionFixture::freeShipping(),
+        'free product' => PromotionFixture::freeProduct(goProduct('perfume', 500, nth: 2, sf: $sf)), default => PromotionFixture::percentDiscount(10),
+    };
+    $rule = PromotionFixture::rule([PromotionFixture::subtotalAtLeast(1)], [$reward], [$sf], priority: 1000);
+    if (! in_array($kind, ['wheel', 'invite'], true)) {
+        DB::table('promotion_rules')->where('id', $rule)->update(['code' => 'GIFTTEST']);
+
+        return 'gifttest';
+    }
+    // a wheel code and an invite reach their rule through the spin's row
+    DB::table('promotion_rules')->where('id', $rule)->update(['issuer' => 'wheel', 'code' => 'WHEEL-GIFTTEST']);
+    $invite = $kind === 'invite';
+    $phone = $invite ? '01077778888' : '01033334444';          // an invite is for a friend, not for the winner's own number
+    $typed = ($invite ? Wheel::INVITE_PREFIX : Wheel::CODE_PREFIX).'-GIFTTEST';
+    DB::table(Wheel::TABLE)->insert(['storefront_id' => $sf, 'campaign' => 'gift-test', 'phone' => $phone, 'phone_key' => substr($phone, 1), 'prize_label_en' => 'Test', 'prize_label_ar' => 'Test',
+        'prize_type' => $invite ? 'invite' : 'percent', 'color' => '#000000', 'promotion_rule_id' => $rule, 'code' => $invite ? null : $typed, 'expires_at' => now()->addDays(3),
+        'invite_code' => $invite ? $typed : null, 'invite_expires_at' => $invite ? now()->addDays(3) : null, 'invite_activated_at' => $invite ? now() : null,
+        'user_id' => $invite ? DB::table('users')->where('type', '!=', 'SuperAdmin')->value('id') : null, 'created_at' => now()]);
+
+    return $typed;
+}
+
+it('never puts a gift and a discount code in one order: the code stays, the gifts go, and they are offered again without it', function (string $kind, string $code, int $sf) {
+    $perfume = goProduct('perfume', 900, express: 9, sf: $sf);
+    goOffer([$perfume], sf: $sf);
+    $watch = goProduct('watch', 4500, express: 9, sf: $sf);
+    $typed = goCode($kind, $sf);
+    $query = '?coupon='.$typed.'&phone=01033334444';
+    $token = goCart([$watch => 2], $code);
+    goChooseEach($token, [$perfume, $perfume], $code);
+
+    $cart = getJson("/api/v2/{$code}/cart{$query}", ['X-Guest-Token' => $token])->assertOk();
+    expect($cart->json('data.totals.promotion.coupon.status'))->toBe('applied')
+        ->and($cart->json('data.gift.with_code'))->toBeTrue()->and($cart->json('data.gift.dropped'))->toBe(2)->and($cart->json('data.gift.options'))->toBe([])
+        ->and($cart->json('data.gift.units'))->toBe([])->and($cart->json('data.gift.chosen'))->toBeNull()->and($cart->json('data.gift.blocked'))->toBeNull();
+    // without the code the offer is back, nothing chosen
+    expect(array_column(goUnits($token, '', $code), 'chosen'))->toBe([null, null])->and(T::arr(goGift($token, '', $code))['with_code'])->toBeFalse();
+
+    // chosen again behind the page's back, and the order sent with both, and with a gift in its body
+    goChooseEach($token, [$perfume, $perfume], $code);
+    $res = postJson("/api/v2/{$code}/orders", goBody(2 * 4500 + GO_CITY_COST, ['coupon' => $typed, 'gift' => ['product_id' => $perfume], 'gifts' => [['product_id' => $perfume]]]), ['X-Guest-Token' => $token])->assertCreated();
+    $order = T::int(DB::table('orders')->where('order_number', T::str($res->json('data.order_number')))->value('id'));
+    expect(DB::table('order_gifts')->where('order_id', $order)->count())->toBe(0)->and(goStock($perfume))->toBe(9)
+        ->and(DB::table('order_items')->where('order_id', $order)->where('product_id', $perfume)->count())->toBe(0)
+        ->and($res->json('data.gift'))->toBeNull()->and($res->json('data.gifts'))->toBe([])
+        ->and(DB::table('promotion_redemptions')->where('order_id', $order)->count())->toBeGreaterThan(0);
+})->with(['percent', 'fixed', 'free shipping', 'free product', 'wheel', 'invite', 'personal'])->with('gift shops');
+
+it('keeps the gifts beside a code that does not apply, and takes them off a cart nobody re-reads', function () {
+    $perfume = goProduct('perfume', 900);
+    goOffer([$perfume]);
+    $token = goCart([goProduct('watch', 4500) => 1]);
+    goChooseEach($token, [$perfume]);
+    expect(array_column(goUnits($token, '?coupon=NOSUCHCODE'), 'chosen'))->toBe([$perfume]);
+    // such a code stops the order, as it always did
+    postJson('/api/v2/watchizer/orders', goBody(4500 + GO_CITY_COST, ['coupon' => 'NOSUCHCODE']), ['X-Guest-Token' => $token])->assertStatus(422)->assertJsonPath('error', 'coupon');
+    expect(goLinks(goOrder($token, 4500 + GO_CITY_COST)))->toHaveCount(1);
+});
+
+it('leaves a perfume that came back alone when the order is released, reserved again and released again', function () {
+    $perfume = goProduct('perfume', 900, express: 5);
+    goOffer([$perfume]);
+    $watch = goProduct('watch', 4500, express: 9);
+    $token = goCart([$watch => 2]);
+    goChooseEach($token, [$perfume, $perfume]);
+    $order = goOrder($token, 2 * 4500 + GO_CITY_COST);
+    $stock = app(InventoryService::class);
+    $gift = T::int(DB::table('order_gifts')->where('order_id', $order)->where('watch_unit', 1)->value('gift_item_id'));
+    expect(app(OrderFulfilment::class)->returnGift($order, $gift, Actor::admin(null)))->toBeTrue()->and([goStock($perfume), goStock($watch)])->toBe([4, 7]);
+    $stock->releaseOrder($order, 'order_cancel');
+    expect([goStock($perfume), goStock($watch)])->toBe([5, 9]);
+    $stock->reinstateOrder($order);
+    expect([goStock($perfume), goStock($watch)])->toBe([4, 7]);
+    $stock->releaseOrder($order, 'order_cancel');
+    expect([goStock($perfume), goStock($watch)])->toBe([5, 9]);
 });

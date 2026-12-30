@@ -7,6 +7,7 @@ use App\Domain\Access\Roles;
 use App\Domain\Activity\ActivityLog;
 use App\Domain\Modes\DashboardGate;
 use App\Domain\Modes\Modes;
+use App\Domain\Payment\TestPass;
 use App\Models\User;
 use App\Support\Coerce;
 use App\Support\ManageText;
@@ -129,6 +130,11 @@ final class LoginController
 
     public function destroy(Request $request): RedirectResponse
     {
+        // a test checkout opened from this dashboard ends with its sign-in (TestPass, 30 Dec 2026)
+        $leaving = Coerce::nint(Auth::id());
+        if ($leaving !== null) {
+            TestPass::revoke($leaving);
+        }
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

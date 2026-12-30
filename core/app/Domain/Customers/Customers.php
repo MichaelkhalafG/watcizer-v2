@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Customers;
 
+use App\Domain\Orders\TestOrders;
 use App\Support\Coerce;
 use App\Support\Sql;
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
@@ -123,6 +124,7 @@ final class Customers
         $query = DB::connection('legacy')
             ->table('orders as o')
             ->whereNotNull('o.user_id')
+            ->whereNull('o.'.TestOrders::COLUMN)
             ->groupBy('o.user_id')
             ->select([
                 'o.user_id',
@@ -155,6 +157,7 @@ final class Customers
         $orders = DB::connection('legacy')
             ->table('orders as o')
             ->whereNull('o.user_id')
+            ->whereNull('o.'.TestOrders::COLUMN)
             ->whereNotNull(DB::raw(Sql::guestKey('o')))
             ->select([
                 DB::raw(Sql::guestKey('o').' as gkey'),
@@ -254,7 +257,7 @@ final class Customers
             ->select([
                 'o.id', 'o.order_number', 'o.status', 'o.total_price_for_order', 'o.payment_method',
                 'o.paid_via_provider', 'o.created_at', 'o.storefront_id', 'o.address_id',
-                's.name as storefront_name',
+                'o.payment_started_provider', 'o.'.TestOrders::COLUMN, 's.name as storefront_name',
             ]);
 
         self::identify($query, $ckey);

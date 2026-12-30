@@ -10,6 +10,7 @@ use App\Domain\Notifications\MailBudget;
 use App\Domain\Notifications\MarketingLinks;
 use App\Domain\Notifications\OrderMailer;
 use App\Domain\Notifications\ReEngagement;
+use App\Domain\Orders\TestOrders;
 use App\Domain\Promotions\PersonalCodes;
 use App\Domain\Promotions\PromotionRules;
 use App\Storefront\StorefrontUrls;
@@ -105,7 +106,7 @@ final class EmailCampaigns
                 }
             }
             if ($a['guests']) {
-                foreach (DB::table('orders')->whereNull('user_id')->whereNotNull('guest_email')->orderBy('id')->get(['guest_email', 'guest_name']) as $raw) {
+                foreach (DB::table('orders')->whereNull('user_id')->whereNotNull('guest_email')->whereNull(TestOrders::COLUMN)->orderBy('id')->get(['guest_email', 'guest_name']) as $raw) {
                     $r = Row::cast($raw);
                     if (($e = $valid(Row::nstr($r, 'guest_email'))) !== null) {
                         $pool[$e] ??= ['email' => $e, 'user_id' => null, 'name' => Row::nstr($r, 'guest_name')];
@@ -145,7 +146,7 @@ final class EmailCampaigns
             }
         }
         $stats = [];
-        $orders = DB::table('orders')->whereIn('status', self::REAL)
+        $orders = DB::table('orders')->whereIn('status', self::REAL)->whereNull(TestOrders::COLUMN)
             ->when($a['this_shop'] || $a['brand_ids'] !== [] || $a['category_ids'] !== [], fn (Builder $q) => $q->where('storefront_id', $storefrontId))
             ->get(['id', 'user_id', 'guest_email', 'total_price_for_order', 'created_at']);
         $orderEmail = [];

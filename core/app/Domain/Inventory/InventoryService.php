@@ -5,6 +5,7 @@ namespace App\Domain\Inventory;
 use App\Domain\Activity\ActivityLog;
 use App\Events\StockChanged;
 use App\Models\Inventory\InventoryMovement;
+use App\Support\Coerce;
 use App\Support\DeadlockRetry;
 use App\Support\Sql;
 use App\Transform\Row;
@@ -92,7 +93,12 @@ final class InventoryService
         // (order, reason, line), so the second reservation needs its own reason — and if that
         // order is cancelled afterwards the units come back under `reinstate_cancel`.
         'order_reinstate', 'reinstate_cancel',
+        // ONE GIFT OF AN ORDER came back with its watch (30 Dec 2026): that line alone is on the shelf again.
+        'gift_return',
     ];
+
+    /** One gift line taken back while its order lives; a later cancel or reinstatement leaves that line alone. */
+    public const GIFT_RETURN = 'gift_return';
 
     /** Reasons that RETURN stock reserved by an order; used to make a release idempotent. */
     public const RELEASE_REASONS = ['order_cancel', 'payment_failed', 'reinstate_cancel'];
@@ -515,9 +521,10 @@ final class InventoryService
             }
 
             $movements = [];
+            $back = $this->giftsBack($orderId);
             foreach ($this->orderLines($orderId) as $line) {
                 $qty = Row::int($line, 'quantity');
-                if ($qty < 1) {
+                if ($qty < 1 || isset($back[Row::int($line, 'id')])) {
                     continue;
                 }
                 $productId = Row::nint($line, 'product_id');
@@ -617,9 +624,10 @@ final class InventoryService
             }
 
             $movements = [];
+            $back = $this->giftsBack($orderId);
             foreach ($this->orderLines($orderId) as $line) {
                 $qty = Row::int($line, 'quantity');
-                if ($qty < 1) {
+                if ($qty < 1 || isset($back[Row::int($line, 'id')])) {
                     continue;
                 }
                 $productId = Row::nint($line, 'product_id');
@@ -647,6 +655,48 @@ final class InventoryService
 
             return $movements;
         });
+    }
+
+    /**
+     * Put ONE gift line of a live order back on the shelf it came from (30 Dec 2026): its watch was returned or cancelled.
+     * Once per line: the order's row is locked before the check, and the exactly-once index refuses a second movement
+     * underneath. Null when there is nothing to put back: not a gift line of this order, back already, or the whole
+     * order's stock is back.
+     */
+    public function returnGift(int $orderId, int $lineId, ?Actor $actor = null, ?int $storefrontId = null, ?string $note = null): ?InventoryMovement
+    {
+        return $this->transactionWithLockRetry(function () use ($orderId, $lineId, $actor, $storefrontId, $note): ?InventoryMovement {
+            $this->lockOrder($orderId);
+            if ($this->isReleased($orderId) || isset($this->giftsBack($orderId)[$lineId])) {
+                return null;
+            }
+            foreach ($this->orderLines($orderId) as $line) {
+                $productId = Row::nint($line, 'product_id');
+                if (Row::int($line, 'id') === $lineId && Row::bool($line, 'is_reward') && $productId !== null) {
+                    return $this->adjust(
+                        StockTarget::fromLine($productId, Row::nint($line, 'variant_id')),
+                        self::bucketForTypeStock(Row::nstr($line, 'type_stock')),
+                        Row::int($line, 'quantity'),
+                        self::GIFT_RETURN,
+                        Reference::orderLine($orderId, $lineId),
+                        $actor,
+                        $storefrontId,
+                        note: $note,
+                    );
+                }
+            }
+
+            return null;
+        });
+    }
+
+    /** @return array<int, true> the gift lines of this order that are already back on the shelf */
+    private function giftsBack(int $orderId): array
+    {
+        $ids = DB::table('inventory_movements')->where('reference_type', 'orders')->where('reference_id', $orderId)
+            ->where('reason', self::GIFT_RETURN)->pluck('reference_line_id')->all();
+
+        return array_fill_keys(array_map(Coerce::int(...), $ids), true);
     }
 
     /** @param  list<string>  $reasons */

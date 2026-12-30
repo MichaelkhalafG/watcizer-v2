@@ -15,6 +15,7 @@ use App\Domain\Orders\OrderCustomer;
 use App\Domain\Orders\OrderFulfilment;
 use App\Domain\Orders\OrderTotals;
 use App\Domain\Orders\ProductPeek;
+use App\Domain\Orders\TestOrders;
 use App\Domain\Payment\CallbackPolicy;
 use App\Domain\Payment\StartFailure;
 use App\Domain\Pickup\Pickup;
@@ -167,6 +168,7 @@ final class OrderController
             ->select([
                 'o.id', 'o.order_number', 'o.status', 'o.total_price_for_order', 'o.payment_method',
                 'o.paid_via_provider', 'o.paid_via_method', 'o.guest_name', 'o.guest_phone',
+                'o.payment_started_provider', 'o.payment_started_method', 'o.'.TestOrders::COLUMN,
                 'o.storefront_id', 'o.created_at', 's.name as storefront_name', 'o.fulfilment',
                 'p.status as pickup_status', 'p.store_name_en as pickup_store_en', 'p.store_name_ar as pickup_store_ar',
                 'p.expires_at as pickup_expires_at', 'p.reserved_at as pickup_reserved_at', 'p.ready_max_days as pickup_max_days',
@@ -203,6 +205,10 @@ final class OrderController
                 // second success from overwriting it.
                 'paid_via_provider' => Row::nstr($row, 'paid_via_provider'),
                 'paid_via_method' => Row::nstr($row, 'paid_via_method'),
+                // whose payment page was opened (30 Dec 2026): what the screens say while the order is not paid
+                'started_provider' => Row::nstr($row, 'payment_started_provider'),
+                'started_method' => Row::nstr($row, 'payment_started_method'),
+                'is_test' => Row::nint($row, TestOrders::COLUMN) !== null,
                 'customer' => $customer instanceof OrderCustomer ? ($customer->name ?? '—') : '—',
                 'phone' => $customer instanceof OrderCustomer ? $customer->phone : null,
                 'storefront' => Row::nstr($row, 'storefront_name'),
@@ -225,7 +231,11 @@ final class OrderController
         };
 
         if ($table->wantsExport()) {
-            return $table->export($query, $map, $prepare);
+            // The file is counted and added up, so it holds real orders only: the queue shows a TEST order with its badge,
+            // the export leaves it out (30 Dec 2026). And its words are the screen's: "paymob" was every online payment.
+            TestOrders::exclude($query);
+
+            return $table->export($query, fn (object $raw): array => self::exportWords($map($raw)), $prepare);
         }
 
         /*
@@ -268,7 +278,9 @@ final class OrderController
             // Customers who were CHARGED while their order does not show it (2026-11-05): the
             // queue opens with them, because a finding that lives only on one order's page is a
             // charged customer waiting for somebody to stumble on it (order 000092).
-            'money_alerts' => self::moneyAlerts(),
+            'money_alerts' => self::moneyAlerts([CallbackPolicy::OUTCOME_SUCCESS]),
+            // …and the money that went BACK to a customer while its order stands as it was (30 Dec 2026)
+            'refund_alerts' => self::moneyAlerts([CallbackPolicy::OUTCOME_REFUNDED, CallbackPolicy::OUTCOME_VOIDED]),
         ]);
     }
 
@@ -286,6 +298,7 @@ final class OrderController
                 'o.paid_via_provider', 'o.paid_via_method', 'o.note', 'o.guest_name', 'o.guest_email',
                 'o.guest_phone', 'o.user_id', 'o.address_id', 'o.storefront_id', 'o.created_at',
                 'o.updated_at', 's.name as storefront_name', 'o.fulfilment',
+                'o.payment_started_provider', 'o.payment_started_method', 'o.'.TestOrders::COLUMN,
             ]);
 
         // 404, never 403: a 403 would confirm the order exists (§3.11.14).
@@ -317,6 +330,9 @@ final class OrderController
                 'payment_method' => Row::nstr($orderRow, 'payment_method'),
                 'paid_via_provider' => Row::nstr($orderRow, 'paid_via_provider'),
                 'paid_via_method' => Row::nstr($orderRow, 'paid_via_method'),
+                'started_provider' => Row::nstr($orderRow, 'payment_started_provider'),
+                'started_method' => Row::nstr($orderRow, 'payment_started_method'),
+                'is_test' => Row::nint($orderRow, TestOrders::COLUMN) !== null,
                 'note' => Row::nstr($orderRow, 'note'),
                 // OrderCustomer, not the guest_* columns: those are empty for a registered buyer,
                 // whose details are on their account and on the order's address.
@@ -364,7 +380,10 @@ final class OrderController
              * the same split as findings: per-order here, a loud list there.
              */
             'notifications' => OrderMailer::forOrder($order),
-            'options' => OrderFulfilment::options($status, Row::str($orderRow, 'fulfilment')),
+            // a TEST order (30 Dec 2026) is only ever cancelled: no step forward is offered, and the server refuses one
+            'options' => Row::nint($orderRow, TestOrders::COLUMN) === null
+                ? OrderFulfilment::options($status, Row::str($orderRow, 'fulfilment'))
+                : ['advance' => []] + OrderFulfilment::options($status, Row::str($orderRow, 'fulfilment')),
             // click & collect (2026-11-14): the store, the code, the clock, the actions, the WhatsApp message — null for a delivery
             'pickup' => self::pickupPanel($order, $status, $customer),
             // The callbacks that need a human (🔴-1). On the ORDER screen because that is where
@@ -528,6 +547,8 @@ final class OrderController
                 'quantity' => Coerce::int($i['quantity'] ?? 0),
                 'total' => Coerce::str($i['total_price'] ?? '0'),
                 'gift' => ($i['is_gift'] ?? false) === true,
+                'giftFor' => Coerce::nstr($i['gift_for'] ?? null),
+                'giftUnit' => Coerce::nstr($i['gift_unit'] ?? null),
             ], $items),
             'totals' => self::totals($orderRow, $items),
             'printed' => PickupLifecycle::cairo(now()->toDateTimeString()),
@@ -573,6 +594,17 @@ final class OrderController
                 'orders.cancelled_already_released',
                 'تم إلغاء الطلب. المخزون كان قد أُرجع سابقًا، فلم تُسجَّل حركة جديدة.',
             ));
+    }
+
+    /** One watch came back: its free perfume goes back on the shelf, nothing else moves. Behind the cancel ability: it is stock. */
+    public function returnGift(Request $request, int $order, int $item): RedirectResponse
+    {
+        self::requireInScope($order);
+        if (! $this->fulfilment->returnGift($order, $item, self::actor($request))) {
+            throw ValidationException::withMessages(['gift' => ManageText::t('orders.gift_return_nothing', 'لا شيء ليُعاد: العطر عاد إلى المخزون من قبل، أو الطلب ملغى.')]);
+        }
+
+        return back()->with('status', ManageText::t('orders.gift_returned', 'عاد العطر إلى المخزون. باقي الطلب كما هو.'));
     }
 
     /**
@@ -642,6 +674,8 @@ final class OrderController
          * `Navigation`'s admin short-circuit fix as well.
          */
         self::applyScope($query);
+        // a TEST order's attempts are not takings (30 Dec 2026); an attempt that names no order still shows
+        TestOrders::exclude($query);
 
         $storefrontId = Coerce::nint($request->input('storefront_id'));
         if ($storefrontId !== null) {
@@ -750,6 +784,29 @@ final class OrderController
          * `-` is a cell Excel EXECUTES, and this is the file finance opens every morning.
          */
         return TableExport::respond('settlement', $query->count(), $columns, $rows);
+    }
+
+    /**
+     * The payment columns of the orders file, in the screen's words (30 Dec 2026). `payment_method` holds "paymob" for every
+     * online payment whoever takes it, so the file says "Online payment"; an unpaid order names the provider whose page
+     * was opened, with "not paid" beside it. A paid order keeps its real provider and method, as before.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private static function exportWords(array $row): array
+    {
+        if (($row['payment_method'] ?? null) !== 'paymob') {
+            return $row;
+        }
+        $row['payment_method'] = ManageText::t('payments.method_online', 'دفع إلكتروني');
+        $started = Coerce::nstr($row['started_provider'] ?? null);
+        if (Coerce::nstr($row['paid_via_provider'] ?? null) === null && $started !== null) {
+            $row['paid_via_provider'] = $started.' ('.ManageText::t('orders.not_paid', 'لم يُدفع').')';
+            $row['paid_via_method'] = Coerce::nstr($row['started_method'] ?? null);
+        }
+
+        return $row;
     }
 
     // ── reads ────────────────────────────────────────────────────────────────────────────────
@@ -872,6 +929,8 @@ final class OrderController
             // looking for, and it never reaches `orders.paid_via_provider`.
             $query->where(function (Builder $outer) use ($provider): void {
                 $outer->where('o.paid_via_provider', $provider)
+                    // …and by whose page was opened, for an order nobody has paid yet (30 Dec 2026)
+                    ->orWhere('o.payment_started_provider', $provider)
                     ->orWhereExists(function (Builder $sub) use ($provider): void {
                         $sub->from('payment_statuses as psf')
                             ->whereColumn('psf.order_id', 'o.id')
@@ -884,7 +943,7 @@ final class OrderController
         $method = Coerce::nstr($filters['method'] ?? null);
         if ($method !== null && $method !== '') {
             $query->where(function (Builder $outer) use ($method): void {
-                $outer->where('o.paid_via_method', $method)->orWhere('o.payment_method', $method);
+                $outer->where('o.paid_via_method', $method)->orWhere('o.payment_method', $method)->orWhere('o.payment_started_method', $method);
             });
         }
 
@@ -986,7 +1045,6 @@ final class OrderController
         $out = [];
         $hexes = [];
         $gifts = CartGift::linkOf($orderId);
-        $titles = [];
         foreach (
             DB::table('order_items as oi')
                 ->leftJoin('catalog_products as p', 'p.id', '=', 'oi.product_id')
@@ -1052,6 +1110,9 @@ final class OrderController
                 // a free item (a promotion's, or the gift offer's perfume), and for the latter the watch it belongs to
                 'is_gift' => Row::bool($row, 'is_reward'),
                 'gift_for' => null,
+                'gift_unit' => null,         // "2 of 3", when the watch line holds several
+                'gift_returned_at' => null,
+                'gift_returnable' => false,
             ];
 
             foreach (['color_band', 'color_dial'] as $slot) {
@@ -1062,12 +1123,32 @@ final class OrderController
         }
 
         if ($gifts !== []) {
+            $watches = array_column($out, null, 'id');
+            $beside = [];
             foreach ($out as $line) {
-                $titles[$line['id']] = $line['title'];
+                $gift = $gifts[$line['id']] ?? null;
+                $watch = $gift === null ? null : ($watches[$gift['watch'] ?? 0] ?? null);
+                if ($gift === null || $watch === null) {
+                    continue;
+                }
+                $beside[$watch['id']][$gift['unit']] = [
+                    'gift_for' => $watch['title'],
+                    'gift_unit' => $watch['quantity'] > 1 ? $gift['unit'].' / '.$watch['quantity'] : null,
+                    'gift_returned_at' => CairoTime::show($gift['returned_at']),
+                    'gift_returnable' => $gift['returned_at'] === null,
+                ] + $line;
             }
-            foreach ($out as $i => $line) {
-                $out[$i]['gift_for'] = $titles[$gifts[$line['id']] ?? 0] ?? null;
+            // each gift stands under its own watch, on the screen and on the slip (30 Dec 2026)
+            $placed = array_column(array_merge(...array_values($beside)), 'id');
+            $ordered = [];
+            foreach ($out as $line) {
+                if (! in_array($line['id'], $placed, true)) {
+                    $own = $beside[$line['id']] ?? [];
+                    ksort($own);
+                    $ordered = [...$ordered, $line, ...array_values($own)];
+                }
             }
+            $out = $ordered;
         }
 
         /*
@@ -1123,29 +1204,32 @@ final class OrderController
     }
 
     /**
-     * Open findings whose outcome is `success`, newest first, inside the acting grant's storefronts.
+     * Open findings with one of these outcomes, newest first, inside the acting grant's storefronts.
      *
      * "Open + success" is the whole definition: the provider says the money arrived, and the order
      * is cancelled, finished, of another amount, or back beside a newer order of the same shopper.
      * Twenty is a ceiling for the notice, not a page: more than a handful open at once is itself
      * the news, and the notice says how many there are.
      *
-     * @return array{count: int, rows: list<array{finding_id: int, order_id: int, order_number: string, kind: string, refused: string|null, amount: string|null, status: string, created_at: string|null, url: string}>}
+     * `refunded` / `voided` (30 Dec 2026) are asked for apart: there the money went the other way.
+     *
+     * @param  list<string>  $outcomes
+     * @return array{count: int, rows: list<array{finding_id: int, order_id: int, order_number: string, kind: string, is_test: bool, refused: string|null, amount: string|null, status: string, created_at: string|null, url: string}>}
      */
-    private static function moneyAlerts(): array
+    private static function moneyAlerts(array $outcomes): array
     {
         $base = fn (): Builder => tap(
             DB::table('payment_reconciliation_findings as f')
                 ->join('orders as o', 'o.id', '=', 'f.order_id')
                 ->whereNull('f.resolved_at')
-                ->where('f.outcome', CallbackPolicy::OUTCOME_SUCCESS),
+                ->whereIn('f.outcome', $outcomes),
             fn (Builder $query) => self::applyScope($query),
         );
 
         $rows = [];
         foreach (
             $base()->orderByDesc('f.id')->limit(20)
-                ->get(['f.id', 'f.order_id', 'f.kind', 'f.amount_cents', 'f.detail', 'f.created_at', 'o.order_number', 'o.status']) as $raw
+                ->get(['f.id', 'f.order_id', 'f.kind', 'f.amount_cents', 'f.detail', 'f.created_at', 'o.order_number', 'o.status', 'o.'.TestOrders::COLUMN]) as $raw
         ) {
             $row = Row::cast($raw);
             $minor = Row::nint($row, 'amount_cents');
@@ -1156,6 +1240,7 @@ final class OrderController
                 'order_id' => $orderId,
                 'order_number' => Row::nstr($row, 'order_number') ?? ('#'.$orderId),
                 'kind' => Row::str($row, 'kind'),
+                'is_test' => Row::nint($row, TestOrders::COLUMN) !== null,
                 'refused' => is_array($detail) && is_string($detail['refused'] ?? null) ? $detail['refused'] : null,
                 'amount' => $minor === null ? null : number_format($minor / 100, 2, '.', ''),
                 'status' => OrderFulfilment::label(Row::str($row, 'status')),
@@ -1340,6 +1425,10 @@ final class OrderController
         // What the order costs, to show what a provider took OVER it (its own fee, 2026-12-03).
         $total = DB::table('orders')->where('id', $orderId)->value('total_price_for_order');
         $totalMinor = is_numeric($total) ? (int) round((float) $total * 100) : null;
+        // the attempts whose money came in BESIDE the payment that pays the order (30 Dec 2026): marked even once resolved
+        $extra = array_flip(array_map(Coerce::int(...), DB::table('payment_reconciliation_findings')->where('order_id', $orderId)
+            ->whereIn('kind', [CallbackPolicy::KIND_SECOND_PAYMENT, CallbackPolicy::KIND_NOT_APPLIED])->where('outcome', CallbackPolicy::OUTCOME_SUCCESS)
+            ->whereNotNull('payment_status_id')->pluck('payment_status_id')->all()));
         foreach (
             DB::table('payment_statuses as ps')
                 ->leftJoin('storefront_payment_methods as m', 'm.id', '=', 'ps.storefront_payment_method_id')
@@ -1367,6 +1456,7 @@ final class OrderController
                 'over_total' => Row::nstr($row, 'success') === 'true' && $minor !== null && $totalMinor !== null && $minor > $totalMinor
                     ? number_format(($minor - $totalMinor) / 100, 2, '.', '')
                     : null,
+                'extra' => isset($extra[Row::int($row, 'id')]),
                 // NOT a credential: Paymob puts the integration id in the signed payload, and it is
                 // what the admin needs to match a row in the portal.
                 'integration_id' => Row::nstr($row, 'integration_id'),

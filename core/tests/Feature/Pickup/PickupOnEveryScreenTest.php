@@ -61,7 +61,7 @@ function peOrder(): int
     return T::int(DB::table('orders')->where('order_number', T::str($order->json('data.order_number')))->value('id'));
 }
 
-/** Put the order at this place of the newest-first list (2 or more), by its date alone. */
+/** Put the order at this place of the newest-first list (1 = first), by its date alone. */
 function pePlace(int $order, int $place): void
 {
     $others = DB::table('orders')->where('id', '!=', $order);
@@ -101,6 +101,7 @@ it('opens the orders list with a pickup on page 1, on page 2 and at every page s
     expect(T::str(DB::table('orders')->where('id', $order)->value('status')))->toBe('processing')
         ->and(PickupChecks::awaiting($order))->toBeTrue();
 
+    pePlace($order, 1);     // the clock is frozen, so the data may hold later orders
     $badge = T::arr(T::arr(peRow("per_page={$size}", $order) ?? [])['pickup'] ?? null);
     expect($badge['status'])->toBe(PickupLifecycle::RESERVED)->and($badge['overdue'])->toBeFalse()->and($badge['late'])->toBeFalse();
 

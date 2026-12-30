@@ -305,7 +305,7 @@ it('pauses exactly the scheduled jobs each mode names, and none with every mode 
         }
         throw new RuntimeException('no scheduled job named '.$needle);
     };
-    $all = ['inventory:reconcile-cancellations', 'orders:expire-unpaid', 'orders:expire-pickups', 'mail:drain', 'bulk-mail:drain',
+    $all = ['inventory:reconcile-cancellations', 'orders:expire-unpaid', 'orders:expire-pickups', 'orders:cancel-tests', 'mail:drain', 'bulk-mail:drain',
         'cart-reminders', 'reengagement send', 'meta:drain', 'tiktok:drain', 'reviews:request', 'catalog:warm', 'feeds:meta',
         'feeds:google', 'indexnow:flush', 'core:backup', 'cache:prune-expired'];
 
@@ -314,7 +314,7 @@ it('pauses exactly the scheduled jobs each mode names, and none with every mode 
     }
 
     Modes::switch(Modes::TESTING, true, 'a deploy');
-    foreach (['inventory:reconcile-cancellations', 'orders:expire-unpaid', 'orders:expire-pickups', 'mail:drain', 'bulk-mail:drain',
+    foreach (['inventory:reconcile-cancellations', 'orders:expire-unpaid', 'orders:expire-pickups', 'orders:cancel-tests', 'mail:drain', 'bulk-mail:drain',
         'cart-reminders', 'reengagement send', 'meta:drain', 'tiktok:drain', 'reviews:request'] as $job) {
         expect($passes($job))->toBeFalse("Testing Mode pauses {$job}");
     }

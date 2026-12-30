@@ -112,6 +112,7 @@ final class OrderFulfilment
     public function advance(int $orderId, string $to, Actor $actor): string
     {
         $order = self::require($orderId);
+        TestOrders::refuseFulfilment($orderId);
         $from = Row::str($order, 'status');
 
         $allowed = self::FULFILMENT_TRANSITIONS[$from] ?? [];
@@ -328,6 +329,35 @@ final class OrderFulfilment
         $this->mailer->flush($mailIds);
 
         return $result;
+    }
+
+    /**
+     * One watch of this order came back, or was taken off it (30 Dec 2026): ITS free perfume goes back on the shelf, and no
+     * other. The order, its total, its other lines and the watch's own stock are not touched: the team handles the watch as
+     * it always has. False when there was nothing to take back (already back, or the order is cancelled).
+     */
+    public function returnGift(int $orderId, int $giftItemId, Actor $actor): bool
+    {
+        $order = self::require($orderId);
+        $storefrontId = Row::nint($order, 'storefront_id');
+
+        return DB::transaction(function () use ($orderId, $giftItemId, $actor, $order, $storefrontId): bool {
+            // the order row first, as every stock path does: a cancel at the same moment waits, or has already finished
+            $status = DB::table('orders')->where('id', $orderId)->lockForUpdate()->value('status');
+            $gift = DB::table('order_gifts')->where('order_id', $orderId)->where('gift_item_id', $giftItemId)->whereNull('returned_at');
+            if ($status === 'cancelled' || (clone $gift)->doesntExist()) {
+                return false;
+            }
+            $movement = $this->inventory->returnGift($orderId, $giftItemId, $actor, $storefrontId);
+            if ($movement === null) {
+                return false;
+            }
+            $gift->update(['returned_at' => now(), 'returned_by' => $actor->id]);
+            ActivityLog::record('orders', $orderId, ActivityLog::UPDATED, ['gift_returned' => null],
+                ['gift_returned' => '#'.$giftItemId, 'stock_movements' => 1], self::orderLabel($order), $storefrontId);
+
+            return true;
+        });
     }
 
     /**

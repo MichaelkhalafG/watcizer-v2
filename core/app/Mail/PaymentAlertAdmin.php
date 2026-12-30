@@ -15,6 +15,8 @@ use Illuminate\Mail\Mailable;
  * e-mail existed such a finding lived on one order's page and in a console command nobody runs —
  * a charged customer waited for someone to stumble on it.
  *
+ * Since 30 Dec 2026 also when a payment is REFUNDED or VOIDED: the same e-mail, saying the money went back.
+ *
  * `alert` in the data is what the enqueuer knew: `finding` (the kind), `refused` (why the order
  * could not be brought back, when it could not), `transaction` and `newer_orders`.
  */
@@ -43,12 +45,20 @@ final class PaymentAlertAdmin extends Mailable
             }
         }
 
+        $reversal = in_array($alert['outcome'] ?? null, ['refunded', 'voided'], true) ? $alert['outcome'] : null;
+        $back = is_numeric($alert['amount_minor'] ?? null) ? (float) $alert['amount_minor'] / 100 : null;
+
         return $this
-            ->subject('🔴 دفعة تحتاج مراجعة #'.$number.' — '.$name.' — '.number_format($total).' EGP')
+            ->subject($reversal !== null
+                ? '🔴 استرجاع مبلغ لطلب #'.$number.' — '.$name.' — '.number_format($back ?? $total, 2).' EGP'
+                : '🔴 دفعة تحتاج مراجعة #'.$number.' — '.$name.' — '.number_format($total).' EGP')
             ->view('emails.payment-alert-admin', $this->data + [
                 'finding' => $finding,
+                'reversal' => $reversal,
+                'amountBack' => $back,
                 'refused' => $refused,
                 'transaction' => $transaction,
+                'paidBy' => is_scalar($alert['paid_by'] ?? null) ? (string) $alert['paid_by'] : null,
                 'newerOrders' => $newer,
                 'telUrl' => $digits === '' ? null : 'tel:+'.$international,
                 'waUrl' => $digits === '' ? null : 'https://wa.me/'.$international,

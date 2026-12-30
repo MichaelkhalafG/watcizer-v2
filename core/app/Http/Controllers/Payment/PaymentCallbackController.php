@@ -63,6 +63,8 @@ use Throwable;
  * Idempotency is the `UNIQUE (provider, pay_transaction_id)` index this wave installs, checked
  * before the insert and relied on underneath it: two simultaneous deliveries of one callback end
  * with one row, and the second gets 200 "already processed" rather than a duplicate release.
+ * One exception (30 Dec 2026): an attempt on record as PENDING is not finished, so the message that says what became of it
+ * runs through the same checks and updates that row ({@see CallbackPolicy::finishes()}).
  *
  * The whole verdict-to-state transition is one `DB::transaction` — record, order status and stock
  * movement roll back together, as the wave-3 review proved they must.
@@ -245,8 +247,22 @@ final class PaymentCallbackController
             $transactionId = $verdict->providerTransactionId;
             $recorded = $transactionId === null ? null : DB::table('payment_statuses')
                 ->where('provider', $provider)->where('pay_transaction_id', $transactionId)
-                ->first(['success', 'outcome']);
-            if ($recorded !== null) {
+                ->first(['id', 'order_id', 'success', 'outcome']);
+            $now = $verdict->outcome ?? CallbackPolicy::outcomeFromPaymob($verdict->raw);
+            $finishes = $recorded !== null && CallbackPolicy::finishes(Row::nstr($recorded, 'outcome'), Row::nstr($recorded, 'success'), $now);
+            if ($finishes && Row::nint($recorded, 'order_id') !== $orderId) {
+                // The reference that names the order is not signed; the transaction is. It stays with the order it began on.
+                return $this->fail($request, 403, 'the transaction is on record for another order', $context + [
+                    'order_id' => $orderId,
+                    'recorded_order_id' => Row::nint($recorded, 'order_id'),
+                    'transaction' => $transactionId,
+                ], landing: $storefrontId);
+            }
+            if ($recorded !== null && ! $finishes) {
+                if (CallbackPolicy::isReversal($now)) {
+                    $this->reversalOnRecorded($provider, $orderId, Row::int(Row::cast($recorded), 'id'), $now, $verdict);
+                }
+
                 return self::land($request, $storefrontId, Landing::ofRecorded(
                     Row::nstr($recorded, 'success'), Row::nstr($recorded, 'outcome'),
                 ), $orderNumber, 'Already processed');
@@ -336,13 +352,18 @@ final class PaymentCallbackController
                         $orderStatus = $locked;
                     }
 
+                    /** @var int|null $pendingId this transaction's own row, when it is on record as pending */
+                    $pendingId = null;
                     // The twin delivery of this very transaction got here first: nothing to do, and
                     // the caller lands on what the record says (the unique index would refuse the
                     // insert below, which used to surface as a failed landing).
                     if ($transactionId !== null) {
                         $seen = DB::table('payment_statuses')->where('provider', $provider)
-                            ->where('pay_transaction_id', $transactionId)->first(['success', 'outcome']);
-                        if ($seen !== null) {
+                            ->where('pay_transaction_id', $transactionId)->first(['id', 'order_id', 'success', 'outcome']);
+                        if ($seen !== null && Row::nint($seen, 'order_id') === $orderId
+                            && CallbackPolicy::finishes(Row::nstr($seen, 'outcome'), Row::nstr($seen, 'success'), $outcome)) {
+                            $pendingId = Row::int($seen, 'id');
+                        } elseif ($seen !== null) {
                             $replay = ['success' => Row::nstr($seen, 'success'), 'outcome' => Row::nstr($seen, 'outcome')];
 
                             return;
@@ -350,19 +371,38 @@ final class PaymentCallbackController
                     }
 
                     $decision = CallbackPolicy::decide($outcome, $orderStatus, $amountMatches);
+                    $firstPayment = null;
+                    if ($pendingId !== null) {
+                        $decision = CallbackPolicy::onceOnly($decision, $orderId, $pendingId);
+                    } else {
+                        ['decision' => $decision, 'first' => $firstPayment] = CallbackPolicy::secondPayment($decision, $outcome, $orderStatus, $orderId, $verdict->charged);
+                    }
 
                     $now = now();
-                    $attemptId = (int) DB::table('payment_statuses')->insertGetId(['success' => $decision['paid'] ? 'true' : 'false'] + $attemptRow + [
+                    // `created_at` moves too: the settlement file is cut by day, and the money came in now.
+                    $attempt = ['success' => $decision['paid'] ? 'true' : 'false'] + $attemptRow + [
                         'created_at' => $now,
                         'updated_at' => $now,
-                    ]);
+                    ];
+                    if ($pendingId !== null) {
+                        DB::table('payment_statuses')->where('id', $pendingId)->update($attempt);
+                        $attemptId = $pendingId;
+                    } else {
+                        $attemptId = (int) DB::table('payment_statuses')->insertGetId($attempt);
+                    }
 
                     $finding = $decision['finding'];
+                    $findingMinor = $verdict->amountMinor;
+                    if ($finding !== null && CallbackPolicy::isReversal($outcome)) {
+                        // told once, whichever of the two notices of one refund came first
+                        $findingMinor = CallbackPolicy::untoldReversalMinor($orderId, $provider, $verdict->raw, $verdict->amountMinor);
+                        $finding = $findingMinor > 0 ? $finding : null;
+                    }
                     $detail = [
                         'transaction' => $verdict->providerTransactionId,
                         'amount_matches' => $amountMatches,
                         'route' => 'scoped',
-                    ];
+                    ] + ($firstPayment === null ? [] : ['paid_by' => $firstPayment]);
 
                     if ($decision['action'] === CallbackPolicy::ACT_REINSTATE) {
                         /*
@@ -403,13 +443,15 @@ final class PaymentCallbackController
                             $attemptId,
                             $outcome,
                             $orderStatus,
-                            $verdict->amountMinor,
+                            $findingMinor,
                             $detail,
                         );
 
-                        // Money in, and the order does not say so: the shop is e-mailed, now.
-                        if ($outcome === CallbackPolicy::OUTCOME_SUCCESS) {
-                            $mailIds = array_merge($mailIds, $this->mailer->paymentAlert($orderId, $findingId, $finding, $detail));
+                        // Money in and the order does not say so, or money given back: the shop is e-mailed, now.
+                        if ($outcome === CallbackPolicy::OUTCOME_SUCCESS || CallbackPolicy::isReversal($outcome)) {
+                            $mailIds = array_merge($mailIds, $this->mailer->paymentAlert($orderId, $findingId, $finding, $detail + [
+                                'outcome' => $outcome, 'amount_minor' => $findingMinor,
+                            ]));
                         }
                     }
 
@@ -530,7 +572,7 @@ final class PaymentCallbackController
                 );
             }
 
-            if (! $amountMatches) {
+            if (! $amountMatches && ! CallbackPolicy::isReversal($outcome)) {
                 Log::error('payment callback: amount does not match the order total; order left untouched.', $context + [
                     'order_id' => $orderId,
                     'expected_minor' => $expectedMinor,
@@ -550,6 +592,30 @@ final class PaymentCallbackController
 
             return self::land($request, $storefrontId, Landing::FAILED, null, 'failed');
         }
+    }
+
+    /**
+     * A payment already on record comes again and says it was refunded or voided since (30 Dec 2026).
+     *
+     * It used to end at "Already processed" and nobody was told. The attempt, the order and the stock stay as they are;
+     * the finding is raised and the shop is e-mailed, once per refund ({@see CallbackPolicy::untoldReversalMinor()}).
+     */
+    private function reversalOnRecorded(string $provider, int $orderId, int $attemptId, string $outcome, CallbackVerdict $verdict): void
+    {
+        /** @var list<int> $mailIds */
+        $mailIds = [];
+        DeadlockRetry::run(function () use ($provider, $orderId, $attemptId, $outcome, $verdict, &$mailIds): void {
+            $status = Coerce::str(DB::table('orders')->where('id', $orderId)->lockForUpdate()->value('status'));
+            $minor = CallbackPolicy::untoldReversalMinor($orderId, $provider, $verdict->raw, $verdict->amountMinor);
+            $finding = CallbackPolicy::decide($outcome, $status, true)['finding'];
+            if ($minor <= 0 || $finding === null) {
+                return;
+            }
+            $detail = ['transaction' => $verdict->providerTransactionId, 'route' => 'scoped', 'same_transaction' => true];
+            $findingId = CallbackPolicy::record($finding, $provider, $orderId, $attemptId, $outcome, $status, $minor, $detail);
+            $mailIds = $this->mailer->paymentAlert($orderId, $findingId, $finding, $detail + ['outcome' => $outcome, 'amount_minor' => $minor]);
+        });
+        $this->mailer->flush($mailIds);
     }
 
     /**

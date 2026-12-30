@@ -135,6 +135,7 @@ final class CompatCheckout
      * Runs inside the caller's transaction; an InsufficientStock rolls the whole thing back.
      *
      * @param  list<array<string, mixed>>  $lines
+     * @param  list<GiftLine>  $gifts
      */
     public function placeOrder(
         ?int $userId,
@@ -158,8 +159,8 @@ final class CompatCheckout
          * (`$addressId` null) and its reservation is written beside it (App\Domain\Pickup\PickupCheckout::record).
          */
         string $fulfilment = 'delivery',
-        /* The gift offer's free perfume (29 Dec 2026), or null: every caller but the v2 checkout. */
-        ?GiftLine $gift = null,
+        /* The gift offer's free perfumes (29 Dec 2026), or none: every caller but the v2 checkout. */
+        array $gifts = [],
     ): int {
         $now = now();
         $orderId = (int) DB::table('orders')->insertGetId([
@@ -248,9 +249,9 @@ final class CompatCheckout
             ]);
         }
 
-        // the gift offer's perfume: the same kind of line as a promotion's reward (a real line at price 0, its stock taken
+        // the gift offer's perfumes, a line each: the same kind of line as a promotion's reward (a real line at price 0, its stock taken
         // by the commit below and given back by a cancel), with no promotion rule behind it (29 Dec 2026, CartGift)
-        if ($gift !== null) {
+        foreach ($gifts as $gift) {
             DB::table('order_items')->insert([
                 'order_id' => $orderId,
                 'product_id' => $gift->productId,

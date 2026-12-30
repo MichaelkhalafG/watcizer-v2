@@ -36,6 +36,11 @@ final class CallbackVerdict
          * {@see CallbackPolicy}'s OUTCOME_* values. Null = read it from `raw` the Paymob way, as before.
          */
         public readonly ?string $outcome = null,
+        /**
+         * False: the order's payment succeeded, but not by THIS transaction (30 Dec 2026) - a declined try on a MyFatoorah
+         * invoice that another try paid, or a capture of money already authorised. It is no second charge.
+         */
+        public readonly bool $charged = true,
     ) {}
 
     public static function invalidSignature(): self

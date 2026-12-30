@@ -66,6 +66,7 @@ it('counts the developer-only routes: the Storefronts page, the Payment methods 
         'manage.payments.methods.destroy', 'manage.payments.methods.store', 'manage.payments.methods.update',
         'manage.payments.order',
         'manage.payments.providers.destroy', 'manage.payments.providers.store', 'manage.payments.providers.update',
+        'manage.payments.test-checkout',
         'manage.seasons.index', 'manage.seasons.update',
         'manage.storefronts.edit', 'manage.storefronts.index', 'manage.storefronts.update',
     ]);

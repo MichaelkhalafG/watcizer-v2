@@ -19,7 +19,7 @@ import ManageLayout from "@/layouts/ManageLayout";
 import type { SharedProps } from "@/types";
 import { Ltr, Name, Num } from "@/components/ui/bidi";
 import { useLocale, useT } from "@/lib/i18n";
-import { methodLabel, providerLabel } from "@/lib/labels";
+import { methodLabel, paymentText, providerLabel } from "@/lib/labels";
 import { ColourChip, type StoredColour } from "@/components/manage/ColourChip";
 import { PickupPanel, type PickupInfo } from "@/components/manage/PickupPanel";
 import {
@@ -107,6 +107,10 @@ interface Item {
     /** A free item; `gift_for` names the watch the gift offer gave it with. */
     is_gift: boolean;
     gift_for: string | null;
+    /** "2 / 3": which of the line's watches it is for, when there are several. */
+    gift_unit: string | null;
+    gift_returned_at: string | null;
+    gift_returnable: boolean;
 }
 
 interface Attempt {
@@ -121,6 +125,8 @@ interface Attempt {
     start_failed: boolean;
     detail: string | null;
     over_total: string | null;
+    /** Money that came in beside the payment that pays this order: to be refunded by hand. */
+    extra: boolean;
     integration_id: string | null;
     created_at: string | null;
 }
@@ -194,6 +200,11 @@ interface Props {
         payment_method: string | null;
         paid_via_provider: string | null;
         paid_via_method: string | null;
+        /** Whose payment page was opened (30 Dec 2026); NULL on older orders. */
+        started_provider: string | null;
+        started_method: string | null;
+        /** Placed by a dashboard user through a payment contract in TEST mode. */
+        is_test: boolean;
         note: string | null;
         customer: {
             name: string | null;
@@ -317,6 +328,7 @@ const reasonLabels = (t: Translate): Record<string, string> => ({
     order: t("common.reason_order", "حجز لطلب"),
     order_cancel: t("common.reason_order_cancel", "إرجاع بعد إلغاء"),
     payment_failed: t("common.reason_payment_failed", "إرجاع بعد فشل دفع"),
+    gift_return: t("common.reason_gift_return", "هدية رجعت مع ساعتها"),
     restock: t("common.reason_restock", "توريد"),
     manual: t("common.reason_manual", "تعديل يدوي"),
     import: t("common.reason_import", "استيراد"),
@@ -380,6 +392,23 @@ const findingLabels = (
         what: t(
             "orders.finding_newer_what",
             "نجح الدفع بعد إلغاء هذا الطلب، فأُعيد حجز مخزونه وأصبح مدفوعًا. العميل نفسه لديه طلب أحدث ما زال قائمًا: تأكد أنه لن يستلم أو يدفع ثمن المنتجات نفسها مرتين، ثم ألغِ أحدهما إن لزم.",
+        ),
+    },
+    payment_not_applied: {
+        title: t(
+            "orders.finding_not_applied_title",
+            "دفعة ناجحة لم تُحسب على الطلب",
+        ),
+        what: t(
+            "orders.finding_not_applied_what",
+            "وصلت دفعة ناجحة كانت معلّقة، لكن الطلب مدفوع بعملية أخرى أو سبق أن رجع مبلغه للعميل. لم يتغير الطلب ولا مخزونه — راجع العمليتين في لوحة المزوّد، وأرجع المبلغ إن دُفع مرتين.",
+        ),
+    },
+    second_payment: {
+        title: t("orders.finding_second_title", "العميل دفع مرتين"),
+        what: t(
+            "orders.finding_second_what",
+            "نجحت دفعتان منفصلتان لهذا الطلب. الطلب مدفوع مرة واحدة ولم يتغير هو ولا مخزونه — أرجع الدفعة الزائدة يدويًا من لوحة المزوّد. رقمها هنا، وهي معلَّمة في «محاولات الدفع».",
         ),
     },
     amount_mismatch: {
@@ -774,6 +803,15 @@ export default function OrderShow({
                     </Alert>
                 ) : null}
 
+                {order.is_test ? (
+                    <Alert tone="warning" title={t("orders.test_title", "TEST — طلب تجريبي")}>
+                        {t(
+                            "orders.test_body",
+                            "وُضع عبر عقد دفع في وضع الاختبار. لا يدخل في الأرقام ولا الملفات، ورسائله تصل إلى من وضعه فقط. لا يُشحن: ألغِه عند الانتهاء ليعود مخزونه، أو يُلغى تلقائيًا بعد ساعتين (أربع إن لم يُدفع).",
+                        )}
+                    </Alert>
+                ) : null}
+
                 {/* Payment findings, ABOVE everything else on the page: each one means money and
                     this order disagree, and the system deliberately did not guess (review item 1). */}
                 {openFindings.length > 0 ? (
@@ -1126,7 +1164,7 @@ export default function OrderShow({
                                     <span className="text-muted-foreground">
                                         {order.payment_method === null
                                             ? t("orders.unpaid", "غير مدفوع")
-                                            : methodLabel(t, order.payment_method)}
+                                            : paymentText(t, order)}
                                     </span>
                                 )}
                             </Line>
@@ -1326,6 +1364,35 @@ export default function OrderShow({
                                                     {item.gift_for !== null
                                                         ? t("orders.gift_for", "مع الساعة: :name", { name: item.gift_for })
                                                         : null}
+                                                    {item.gift_unit !== null ? <Ltr>({item.gift_unit})</Ltr> : null}
+                                                    {item.gift_returned_at !== null ? (
+                                                        <Badge variant="outline">
+                                                            {t("orders.gift_back", "عاد إلى المخزون :date", { date: item.gift_returned_at })}
+                                                        </Badge>
+                                                    ) : null}
+                                                    {item.gift_returnable && abilities.cancel && order.status !== "cancelled" ? (
+                                                        <ConfirmAction
+                                                            title={t("orders.gift_return_title", "رجعت الساعة: أعد عطرها إلى المخزون")}
+                                                            confirmLabel={t("orders.gift_return_confirm", "أعد العطر إلى المخزون")}
+                                                            consequence={
+                                                                <p>
+                                                                    {t(
+                                                                        "orders.gift_return_what",
+                                                                        "يعود «:gift» وحده إلى المخزون. الطلب وإجماليه وهداياه الأخرى لا تتغير، ومخزون الساعة نفسها يُعدَّل من صفحة المخزون كالمعتاد.",
+                                                                        { gift: item.title ?? "—" },
+                                                                    )}
+                                                                </p>
+                                                            }
+                                                            onConfirm={() =>
+                                                                router.post(`/manage/orders/${order.id}/gifts/${item.id}/return`, {}, { preserveScroll: true })
+                                                            }
+                                                            trigger={
+                                                                <Button size="sm" variant="outline">
+                                                                    {t("orders.gift_return", "رجعت الساعة؟ أعد العطر")}
+                                                                </Button>
+                                                            }
+                                                        />
+                                                    ) : null}
                                                 </div>
                                             ) : null}
                                         </TableCell>
@@ -1519,12 +1586,12 @@ export default function OrderShow({
                                             <TableCell>
                                                 <Badge
                                                     variant={
-                                                        attempt.success
+                                                        attempt.success || attempt.extra
                                                             ? "success"
                                                             : "destructive"
                                                     }
                                                 >
-                                                    {attempt.success
+                                                    {attempt.success || attempt.extra
                                                         ? t(
                                                               "orders.outcome_success",
                                                               "نجحت",
@@ -1539,6 +1606,13 @@ export default function OrderShow({
                                                                 "فشلت",
                                                             )}
                                                 </Badge>
+                                                {attempt.extra ? (
+                                                    <div className="mt-1">
+                                                        <Badge variant="destructive">
+                                                            {t("orders.attempt_extra", "دفعة زائدة: تُرجَع يدويًا")}
+                                                        </Badge>
+                                                    </div>
+                                                ) : null}
                                                 {attempt.start_failed && attempt.detail ? (
                                                     <div className="mt-1 max-w-xs text-xs text-muted-foreground">
                                                         <Ltr className="whitespace-normal">{attempt.detail}</Ltr>

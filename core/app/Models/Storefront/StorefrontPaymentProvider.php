@@ -34,7 +34,7 @@ class StorefrontPaymentProvider extends Model
     protected $table = 'storefront_payment_providers';
 
     /** @var list<string> */
-    protected $fillable = ['storefront_id', 'provider', 'is_enabled', 'credentials', 'settings'];
+    protected $fillable = ['storefront_id', 'provider', 'is_enabled', 'is_test', 'credentials', 'settings'];
 
     /**
      * `credentials` is hidden as well as encrypted: `toArray()` / `toJson()` is how a secret
@@ -49,6 +49,7 @@ class StorefrontPaymentProvider extends Model
     {
         return [
             'is_enabled' => 'boolean',
+            'is_test' => 'boolean',
             'credentials' => 'encrypted:array',
             'settings' => 'array',
         ];

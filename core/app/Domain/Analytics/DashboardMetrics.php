@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Analytics;
 
 use App\Domain\Inventory\InventoryService;
+use App\Domain\Orders\TestOrders;
 use App\Support\CairoTime;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
@@ -371,6 +372,8 @@ final class DashboardMetrics
      */
     private function scoped(Builder $query, ?array $scope): Builder
     {
+        // no figure counts a TEST order (30 Dec 2026)
+        TestOrders::exclude($query);
         if ($scope === null) {
             return $query;
         }

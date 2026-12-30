@@ -284,6 +284,8 @@ final class PaymobProvider implements PaymentProvider
              * defect 🟡-4 names.
              */
             raw: $payload,
+            // a capture takes the money its parent transaction had already authorised
+            charged: ! in_array(CompatCheckout::paymobField($payload, 'is_capture'), ['true', '1'], true),
         );
     }
 
