@@ -379,7 +379,7 @@ final class StorefrontCheckout
             $body['pickup'] = PickupCheckout::facts($orderId);
         }
         if ($paymentMethod === 'paymob') {
-            return $this->startPayment($request, $storefrontId, $orderId, $addressId, $postedMethodId ?? $legacyMethod, $body);
+            return $this->startPayment($request, $storefrontId, $orderId, $addressId, $postedMethodId ?? $legacyMethod, $body, self::str($data['language'] ?? null));
         }
 
         return ['status' => 201, 'body' => ['data' => $body]];
@@ -393,7 +393,7 @@ final class StorefrontCheckout
      * @param  array<string, mixed>  $body
      * @return array{status: int, body: array<string, mixed>}
      */
-    private function startPayment(Request $request, int $storefrontId, int $orderId, ?int $addressId, string $postedMethod, array $body): array
+    private function startPayment(Request $request, int $storefrontId, int $orderId, ?int $addressId, string $postedMethod, array $body, ?string $language): array
     {
         try {
             $started = $this->initiator->initiate(
@@ -405,6 +405,7 @@ final class StorefrontCheckout
                 is_string($body['order_number']) ? $body['order_number'] : '',
                 is_numeric($body['total']) ? (float) $body['total'] : 0.0,
                 $this->billing($orderId, $addressId),
+                $language,
             );
             if ($started !== null && $started->ok && $started->checkoutUrl !== null) {
                 return ['status' => 201, 'body' => ['data' => $body + ['redirect_url' => $started->checkoutUrl]]];

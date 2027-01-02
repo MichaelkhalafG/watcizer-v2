@@ -371,6 +371,8 @@ final class OrderController
             // The ledger rows this order caused — the reservation AND any release. This is what
             // makes "cancel returned the stock" visible to a human instead of asserted in a test.
             'movements' => self::movements($order),
+            // units of this order that came back to a RETIRED old option (2 Jan 2027): on no shelf, added by hand
+            'came_back' => self::cameBack($order),
             /*
              * What this order e-mailed, to whom, and whether it got there (prerequisite (a)).
              *
@@ -1462,6 +1464,26 @@ final class OrderController
                 'integration_id' => Row::nstr($row, 'integration_id'),
                 'created_at' => CairoTime::show(Row::nstr($row, 'created_at')),
             ];
+        }
+
+        return $out;
+    }
+
+    /** @return list<array{units: int, name: string, product_id: int, wa_code: string}> */
+    private static function cameBack(int $orderId): array
+    {
+        $out = [];
+        foreach (
+            DB::table('inventory_movements as im')
+                ->join('catalog_product_variants as v', 'v.id', '=', 'im.variant_id')
+                ->join('catalog_products as p', 'p.id', '=', 'im.product_id')
+                ->where('im.reference_type', 'orders')->where('im.reference_id', $orderId)
+                ->whereNotNull('v.retired_at')->whereColumn('im.created_at', '>', 'v.retired_at')
+                ->groupBy('v.id', 'v.label', 'p.id', 'p.wa_code')->havingRaw('SUM(im.quantity_delta) > 0')->orderBy('v.id')
+                ->get(['v.label', 'p.id', 'p.wa_code', DB::raw('SUM(im.quantity_delta) AS units')]) as $raw
+        ) {
+            $row = Row::cast($raw);
+            $out[] = ['units' => (int) (Row::nfloat($row, 'units') ?? 0.0), 'name' => Row::str($row, 'label'), 'product_id' => Row::int($row, 'id'), 'wa_code' => Row::str($row, 'wa_code')];
         }
 
         return $out;

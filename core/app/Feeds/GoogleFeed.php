@@ -33,6 +33,8 @@ final class GoogleFeed
     public const COLUMNS = [
         'id', 'title', 'description', 'link', 'image_link', 'additional_image_link', 'availability',
         'price', 'sale_price', 'brand', 'mpn', 'identifier_exists', 'condition', 'product_type',
+        // 2 Jan 2027, as in the Meta feed; the group only when Google's rules for variants hold (MetaFeed::extras)
+        'sale_price_effective_date', 'item_group_id', 'color', 'size', 'custom_label_0', 'custom_label_1', 'custom_label_2', 'custom_label_3', 'custom_label_4',
     ];
 
     /** Google's documented limits, in characters. */
@@ -107,6 +109,7 @@ final class GoogleFeed
         $count = 0;
         $noMpn = 0;
         $over = [];
+        $done = false;
         try {
             fwrite($h, implode("\t", self::COLUMNS)."\n");
             $buffer = [];
@@ -118,9 +121,14 @@ final class GoogleFeed
                 }
             }
             $this->flush($h, $buffer, $count, $noMpn, $over, $cfg['storefront_id']);
+            $done = true;
         } finally {
             fclose($h);
+            if (! $done) {
+                @unlink($tmp);                                       // it failed: the last good file stays
+            }
         }
+        MetaFeed::refuseEmpty($count, $path, $tmp);
 
         $changed = ! is_file($path) || sha1_file($path) !== sha1_file($tmp);
         if ($changed) {
@@ -171,6 +179,19 @@ final class GoogleFeed
     }
 
     /**
+     * One product as Google would receive it (the Ad catalog page's preview).
+     *
+     * @param  array<string, string>  $line  a Meta line
+     * @return array<string, string>
+     */
+    public function preview(int $storefrontId, int $productId, array $line): array
+    {
+        $sku = trim(Coerce::str(DB::table('catalog_products')->where('id', $productId)->value('sku')));
+
+        return self::row(['id' => ContentIds::google($storefrontId, [$productId])[$productId] ?? ($line['id'] ?? '')] + $line, $sku);
+    }
+
+    /**
      * One Meta line in Google's columns.
      *
      * @param  array<string, string>  $line
@@ -196,6 +217,15 @@ final class GoogleFeed
             'identifier_exists' => $sku === '' ? 'no' : '',
             'condition' => $line['condition'] ?? 'new',
             'product_type' => $line['product_type'] ?? '',
+            'sale_price_effective_date' => $line['sale_price_effective_date'] ?? '',
+            'item_group_id' => $line['google_group_id'] ?? '',
+            'color' => $line['color'] ?? '',
+            'size' => $line['size'] ?? '',
+            'custom_label_0' => $line['custom_label_0'] ?? '',
+            'custom_label_1' => $line['custom_label_1'] ?? '',
+            'custom_label_2' => $line['custom_label_2'] ?? '',
+            'custom_label_3' => $line['custom_label_3'] ?? '',
+            'custom_label_4' => $line['custom_label_4'] ?? '',
         ];
     }
 }

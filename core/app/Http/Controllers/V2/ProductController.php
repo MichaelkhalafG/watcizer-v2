@@ -47,6 +47,7 @@ class ProductController extends Controller
             'campaign' => 'nullable|in:hot_deals,flash_sale',
             // 2026-11-14: a named collection — the Original watches page (ProductListing::applyFilters)
             'collection' => 'nullable|in:'.implode(',', ProductListing::COLLECTIONS),
+            'groups' => 'nullable|in:0,1,true,false',   // 2 Jan 2027: product group cards in the list, opt-in (ProductListing::run)
             'facets' => 'nullable|in:0,1,true,false',   // 2026-10-17: per-result facet counts + price bounds, opt-in (ProductListing::facets)
             'q' => 'nullable|string|max:120',
             'sort' => 'nullable|in:'.implode(',', ProductListing::SORTS),
@@ -66,7 +67,7 @@ class ProductController extends Controller
 
     public function show(string $slug, ProductDetail $detail, StorefrontContext $ctx): JsonResponse
     {
-        $payload = $detail->bySlug($slug);
+        $payload = $detail->page($slug);
         if ($payload === null) {
             throw new NotFoundHttpException('Product not found');
         }

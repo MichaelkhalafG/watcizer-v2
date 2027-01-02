@@ -6,6 +6,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use App\Domain\Payment\ReturnTicket;
 use Tests\Support\PaymentFixture;
 use Tests\Support\T;
 
@@ -102,8 +103,9 @@ it('initiates through the CONTRACT once it holds credentials, with that method\'
              * naming the legacy host, where §4 closes /api. A callback there 404s with the money
              * already taken.
              */
-            ->and($body['redirection_url'] ?? null)
-            ->toBe('https://api.watchizereg.com/api/pay/watchizer/paymob/callback')
+            // the browser's carries the payment's ticket since 2 Jan 2027 (ReturnPageTest)
+            ->and(T::str($body['redirection_url'] ?? null))
+            ->toMatch('~^https://api\.watchizereg\.com/api/pay/watchizer/paymob/return/'.ReturnTicket::PATTERN.'$~')
             ->and($body['notification_url'] ?? null)
             ->toBe('https://api.watchizereg.com/api/pay/watchizer/paymob/callback');
 

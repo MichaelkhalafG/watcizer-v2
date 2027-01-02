@@ -53,6 +53,9 @@ return [
         'one_connection' => true,
     ],
 
+    // How many "is this order paid yet?" questions a second reach the database, from all waiting pages together (2 Jan 2027).
+    'payment_checks_per_second' => 3,
+
     'http_cache' => [
         // PRIVATE since 2026-10-19 (the deploy rehearsal — measured on production): Hostinger's CDN keeps ONE copy per
         // URL and ignores `Vary: Origin`, so a `public, s-maxage=600` answer carried the CORS header of whichever request

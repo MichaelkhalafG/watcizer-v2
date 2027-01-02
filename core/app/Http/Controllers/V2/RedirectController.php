@@ -8,6 +8,7 @@ use App\Domain\Seo\OldImages;
 use App\Domain\Seo\OldProductCodes;
 use App\Http\Controllers\Controller;
 use App\Models\Storefront\StorefrontRedirect;
+use App\Storefront\ProductGroups;
 use App\Storefront\StorefrontContext;
 use App\Transform\Row;
 use Illuminate\Http\JsonResponse;
@@ -29,12 +30,23 @@ use Illuminate\Support\Facades\DB;
  */
 final class RedirectController extends Controller
 {
-    public function show(Request $request, StorefrontContext $ctx): JsonResponse
+    public function show(Request $request, StorefrontContext $ctx, ProductGroups $groups): JsonResponse
     {
         $path = self::normalise((string) $request->query('path', ''));
         $headers = ['Cache-Control' => 'private, max-age=0'];
         if ($path === null) {
             return response()->json(['data' => null], 404, $headers);
+        }
+
+        // a product group that is not shown now (2 Jan 2027: hidden, or fewer than two of its products shown): its address
+        // leads to what is left, for as long as that is so (302)
+        $standIn = str_starts_with($path, '/product/') ? $groups->standIn(substr($path, 9)) : null;
+        if ($standIn !== null) {
+            return response()->json(['data' => ['to' => '/product/'.$standIn, 'status' => 302]], 200, $headers, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+
+        if (str_starts_with($path, '/product/') && $groups->bySlug(substr($path, 9)) !== null) {
+            return response()->json(['data' => null], 404, $headers);   // nothing of it is shown now: not found, never "gone"
         }
 
         $row = DB::table('storefront_redirects')

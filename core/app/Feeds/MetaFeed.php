@@ -7,11 +7,15 @@ use App\Compat\CompatCategories;
 use App\Compat\CompatServices;
 use App\Compat\CompatStorefront;
 use App\Compat\LegacyJson;
-use App\Domain\Catalog\SearchExposure;
+use App\Domain\AdCatalog\AdCatalog;
+use App\Domain\Campaigns\CampaignPrices;
 use App\Domain\Inventory\InventoryService;
 use App\Storefront\ContentIds;
+use App\Storefront\ProductGroups;
 use App\Storefront\StorefrontCache;
 use App\Support\Coerce;
+use App\Transform\Row;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -32,8 +36,10 @@ use RuntimeException;
  *
  *  - availability: express + market stock > 0 — the shop's rule (`CompatListing` inStock, the product
  *    page) — read live per product, never a blanket value;
- *  - price: the selling price; sale_price ONLY when `CompatCart::catalogPrice()` — the function
- *    checkout prices with — is below it;
+ *  - price: this shop's price; sale_price ONLY when `CompatCart::catalogPrice()` — the function
+ *    checkout prices with — is below it; a live campaign's price with its own dates (2 Jan 2027);
+ *  - which products, and the texts set for the catalogue only: the Ad catalog page (2 Jan 2027,
+ *    `App\Domain\AdCatalog`); with nothing set there, the products and texts are the shop's;
  *  - images: absolute, on the storefront's image host, via `LegacyJson::imageUrl()`; the gallery in
  *    its own order, at most 20;
  *  - id: the product id — what the pixel sends as `content_ids` and CAPI's Purchase sends, so
@@ -49,12 +55,15 @@ final class MetaFeed
         'id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'link',
         'image_link', 'additional_image_link', 'brand', 'product_type',
         'custom_label_0', 'custom_label_1', 'custom_label_2',
+        // 2 Jan 2027: a campaign price's own dates, the product group (ProductGroups) and the page's two free labels
+        'sale_price_effective_date', 'item_group_id', 'color', 'size', 'custom_label_3', 'custom_label_4',
     ];
 
     /** Meta's documented limits, in characters. */
     public const LIMITS = [
         'title' => 200, 'description' => 9999, 'product_type' => 750,
-        'custom_label_0' => 100, 'custom_label_1' => 100, 'custom_label_2' => 100,
+        'custom_label_0' => 100, 'custom_label_1' => 100, 'custom_label_2' => 100, 'custom_label_3' => 100, 'custom_label_4' => 100,
+        'color' => 200, 'size' => 200,
     ];
 
     public const MAX_ADDITIONAL_IMAGES = 20;
@@ -80,11 +89,12 @@ final class MetaFeed
 
     /**
      * The same validation for any feed section of `config/feeds.php` (`meta`, `google`): one
-     * reader, so the two catalogues refuse a half-configured storefront by the same rule.
+     * reader, so the two catalogues refuse a half-configured storefront by the same rule. `$withToken` false = the Ad
+     * catalog page's preview: what a feed that is not switched on yet would send.
      *
      * @return array{code: string, storefront_id: int, currency: string, token: string, domain: string, image_host: string, locale: string, exclude: list<int>}|null
      */
-    public static function configFrom(string $section, string $code): ?array
+    public static function configFrom(string $section, string $code, bool $withToken = true): ?array
     {
         $c = config("feeds.{$section}.{$code}");
         if (! is_array($c)) {
@@ -94,7 +104,7 @@ final class MetaFeed
         $domain = $c['domain'] ?? null;
         $host = $c['image_host'] ?? null;
         $locale = $c['locale'] ?? null;
-        if (! is_string($token) || preg_match('/^[A-Za-z0-9]{40}$/', $token) !== 1
+        if (! is_string($token) || ($withToken && preg_match('/^[A-Za-z0-9]{40}$/', $token) !== 1)
             || ! is_string($domain) || $domain === '' || ! is_string($host) || $host === ''
             || ! is_string($locale) || $locale === '') {
             return null;
@@ -189,11 +199,16 @@ final class MetaFeed
             throw new RuntimeException("Cannot write {$tmp}");
         }
 
+        $result = null;
         try {
             $result = $this->write($h, $cfg, max(1, $chunk));
         } finally {
             fclose($h);
+            if ($result === null) {
+                @unlink($tmp);                                       // it failed: the last good file stays
+            }
         }
+        self::refuseEmpty($result['products'], $path, $tmp);
 
         $changed = ! is_file($path) || sha1_file($path) !== sha1_file($tmp);
         if ($changed) {
@@ -207,6 +222,15 @@ final class MetaFeed
         clearstatcache(true, $path);
 
         return $result + ['bytes' => (int) filesize($path), 'changed' => $changed, 'ms' => (hrtime(true) - $t0) / 1e6, 'path' => $path];
+    }
+
+    /** A file without one product would empty a whole catalogue: it never replaces one that has products (2 Jan 2027). */
+    public static function refuseEmpty(int $products, string $path, string $tmp): void
+    {
+        if ($products === 0 && is_file($path) && count(array_slice(file($path, FILE_SKIP_EMPTY_LINES) ?: [], 0, 2)) > 1) {
+            unlink($tmp);
+            throw new RuntimeException('No product is in the catalog, so the last file was kept.');
+        }
     }
 
     /**
@@ -234,6 +258,7 @@ final class MetaFeed
                     $over[] = ['id' => $id, 'field' => $field, 'length' => $length, 'limit' => $limit];
                 }
             }
+            unset($line['google_group_id']);                       // Google's, read by GoogleFeed
             fputcsv($h, array_values($line), ',', '"', '');
             $count++;
         }
@@ -248,23 +273,21 @@ final class MetaFeed
      * and images can never disagree between the two catalogues.
      *
      * @param  array{code: string, storefront_id: int, currency: string, token: string, domain: string, image_host: string, locale: string, exclude: list<int>}  $cfg
+     * @param  list<int>|null  $only  these products, whether they are in the catalog or not (the page's preview)
      * @return \Generator<int, array<string, string>>
      */
-    public function lines(array $cfg, int $chunk = self::CHUNK): \Generator
+    public function lines(array $cfg, int $chunk = self::CHUNK, ?array $only = null): \Generator
     {
         $svc = new CompatServices($this->cache, $this->inventory, CompatStorefront::pinned($cfg['storefront_id']));
         $locale = $cfg['locale'];
 
         // The index: ids in the shop's order, the product-page slug, the category and brand ids.
-        $excluded = array_flip($cfg['exclude']);
-        // never a product kept from search engines, nor a Rolex the rule matched (2026-11-14, SearchExposure: hidden
-        // and restricted) — the Meta catalogue and Google Merchant Center read this same list
-        $excluded += array_flip(array_map(fn (mixed $id): int => Coerce::int($id), DB::table('catalog_products as p')
-            ->whereRaw(SearchExposure::effectiveSql('p').' IN (?, ?)', [SearchExposure::HIDDEN, SearchExposure::RESTRICTED])
-            ->pluck('p.id')->all()));
+        // in or out is the Ad catalog's (2 Jan 2027, AdCatalog): the page's choices and rules, the search rule (2026-11-14,
+        // SearchExposure) and config's own `exclude` - one list for Meta and for Google
+        $in = $only === null ? AdCatalog::included($cfg['storefront_id']) : array_fill_keys($only, true);
         $index = [];
         foreach ($svc->listing->entries() as $e) {
-            if (! isset($excluded[$e['id']])) {
+            if (isset($in[$e['id']])) {
                 $index[$e['id']] = ['slug' => $e['slug'], 'brand' => $e['brands'], 'category' => $e['categories'], 'sub' => $e['subTypes']];
             }
         }
@@ -305,15 +328,81 @@ final class MetaFeed
                 }
             }
 
+            $extra = $this->extras($cfg, $ids);
             foreach ($ids as $id) {                                    // index order, not query order
                 $row = $rows[$id] ?? null;
                 if ($row === null) {
                     continue;                                        // hidden since the index was built
                 }
-                yield $id => ['id' => $content[$id] ?? (string) $id] + $this->line($id, $row, $index[$id], $gallery[$id] ?? [], $cfg, $categoryNames, $subNames, $svc);
+                yield $id => ['id' => $content[$id] ?? (string) $id] + $this->line($id, $row, $index[$id], $gallery[$id] ?? [], $cfg, $categoryNames, $subNames, $svc, $extra[$id] ?? []);
             }
-            unset($rows, $gallery, $images);
+            unset($rows, $gallery, $images, $extra);
         }
+    }
+
+    /**
+     * What the shop itself says of these products now (2 Jan 2027), beside the catalogue row: the price it charges, a live
+     * campaign's price and dates, whether it can be bought, its group, and what the Ad catalog page set.
+     *
+     * @param  array{code: string, storefront_id: int, currency: string, token: string, domain: string, image_host: string, locale: string, exclude: list<int>}  $cfg
+     * @param  list<int>  $ids
+     * @return array<int, array<string, string|null>>
+     */
+    private function extras(array $cfg, array $ids): array
+    {
+        $sf = $cfg['storefront_id'];
+        $starts = [];
+        foreach (CampaignPrices::windows($sf) as $w) {
+            $starts[$w['id']] = $w['starts_at'];
+        }
+        $out = [];
+        foreach (DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id')->where('sp.storefront_id', $sf)->whereIn('sp.product_id', $ids)
+            ->get(['sp.product_id', 'sp.effective_price', 'sp.effective_sale_price', 'p.in_stock']) as $r) {
+            $id = Row::int($r, 'product_id');
+            $now = CampaignPrices::saleFor($sf, $id, Row::money($r, 'effective_price'), Row::nmoney($r, 'effective_sale_price'));
+            $rule = $now['rule'];
+            $out[$id] = [
+                'price' => Row::money($r, 'effective_price'), 'sale' => $now['sale'], 'in_stock' => Row::bool($r, 'in_stock') ? '1' : '',
+                'dates' => $rule === null || ! isset($starts[$rule['campaign_id']]) ? ''
+                    : Carbon::parse($starts[$rule['campaign_id']])->format('Y-m-d\TH:iO').'/'.Carbon::parse($rule['ends_at'])->format('Y-m-d\TH:iO'),
+            ];
+        }
+        $locale = $cfg['locale'];
+        $groups = ProductGroups::onShop($sf, fn (ProductGroups $all): array => $all->ahead($all->among($ids), function () use ($all, $ids, $locale): array {
+            $found = [];
+            foreach ($all->index()['products'] === [] ? [] : $ids as $id) {
+                $group = $all->ofProduct($id);
+                if ($group === null) {
+                    continue;
+                }
+                $name = function (string $of, int $pid) use ($group, $locale): string {
+                    $value = Coerce::arr(Coerce::arr(ProductGroups::membersOf($group)[$pid]['options'] ?? null)[$of] ?? null);
+                    $words = $of === 'other' ? $value : Coerce::arr($value['name'] ?? null);
+
+                    return Coerce::str($words[$locale] ?? $words['en'] ?? '');
+                };
+                $by = Coerce::arr($group['by']);
+                // Google wants the same variant details on every item of a group, and a free "other" value is not one of them
+                $forGoogle = ! in_array('other', $by, true);
+                foreach (array_keys(ProductGroups::membersOf($group)) as $pid) {
+                    foreach ($by as $of) {
+                        $forGoogle = $forGoogle && $name(Coerce::str($of), $pid) !== '';
+                    }
+                }
+                $found[$id] = ['group' => 'g'.Coerce::int($group['id']), 'google_group' => $forGoogle ? 'g'.Coerce::int($group['id']) : '', 'color' => $name('color', $id), 'size' => $name('size', $id)];
+            }
+
+            return $found;
+        }));
+        $set = AdCatalog::texts($sf, $ids);
+        foreach ($ids as $id) {
+            $out[$id] = ($out[$id] ?? []) + ($groups[$id] ?? []) + array_map(fn (?string $v): ?string => $v, [
+                'set_title' => $set[$id]['title'] ?? null, 'set_description' => $set[$id]['description'] ?? null, 'set_image' => $set[$id]['image_path'] ?? null,
+                'label_3' => $set[$id]['label_3'] ?? null, 'label_4' => $set[$id]['label_4'] ?? null,
+            ]);
+        }
+
+        return $out;
     }
 
     /**
@@ -325,17 +414,19 @@ final class MetaFeed
      * @param  array{code: string, storefront_id: int, currency: string, token: string, domain: string, image_host: string, locale: string, exclude: list<int>}  $cfg
      * @param  array<int, ?string>  $categoryNames
      * @param  array<int, ?string>  $subNames
+     * @param  array<string, string|null>  $extra  {@see self::extras()}
      * @return array<string, string>
      */
-    private function line(int $id, array $row, array $entry, array $gallery, array $cfg, array $categoryNames, array $subNames, CompatServices $svc): array
+    private function line(int $id, array $row, array $entry, array $gallery, array $cfg, array $categoryNames, array $subNames, CompatServices $svc, array $extra = []): array
     {
-        $title = self::text($row['product_title'] ?? null);
-        $description = self::text($row['short_description'] ?? null);
+        $title = self::text($extra['set_title'] ?? $row['product_title'] ?? null);
+        $description = self::text($extra['set_description'] ?? $row['short_description'] ?? null);
         if ($description === '') {
             $description = self::text($row['long_description'] ?? null);
         }
-        $selling = is_numeric($row['selling_price'] ?? null) ? (string) $row['selling_price'] : '0';
-        $sale = is_numeric($row['sale_price_after_discount'] ?? null) ? (string) $row['sale_price_after_discount'] : null;
+        // the price this shop charges now, a live campaign's included (2 Jan 2027; the campaigns were missing until then)
+        $selling = $extra['price'] ?? (is_numeric($row['selling_price'] ?? null) ? (string) $row['selling_price'] : '0');
+        $sale = array_key_exists('sale', $extra) ? $extra['sale'] : (is_numeric($row['sale_price_after_discount'] ?? null) ? (string) $row['sale_price_after_discount'] : null);
         $effective = CompatCart::catalogPrice($selling, $sale);
         $express = is_int($row['stock'] ?? null) ? $row['stock'] : 0;
         $market = is_int($row['market_stock'] ?? null) ? $row['market_stock'] : 0;
@@ -347,13 +438,14 @@ final class MetaFeed
             'id' => (string) $id,
             'title' => $title,
             'description' => $description !== '' ? $description : $title,
-            'availability' => $express + $market > 0 ? 'in stock' : 'out of stock',
+            'availability' => $express + $market > 0 && ($extra['in_stock'] ?? '1') === '1' ? 'in stock' : 'out of stock',
             'condition' => 'new',
             'price' => self::money((float) $selling, $cfg['currency']),
             'sale_price' => $effective < (float) $selling ? self::money($effective, $cfg['currency']) : '',
             // the STORED slug (2026-12-06; CompatListing's index carries it): a title edit never moves an ad's link
             'link' => $cfg['domain'].'/product/'.rawurlencode($entry['slug']),
-            'image_link' => (string) LegacyJson::imageUrl(is_string($row['image'] ?? null) && $row['image'] !== '' ? $row['image'] : null, 'Product', $cfg['image_host']),
+            'image_link' => (string) LegacyJson::imageUrl(isset($extra['set_image']) ? LegacyJson::legacyImage($extra['set_image'], 'Product')
+                : (is_string($row['image'] ?? null) && $row['image'] !== '' ? $row['image'] : null), 'Product', $cfg['image_host']),
             'additional_image_link' => implode(',', $gallery),
             'brand' => $brand,
             // The shop's own category path; omitted, not a placeholder, when the product has none.
@@ -362,6 +454,13 @@ final class MetaFeed
             'custom_label_1' => (string) $category,
             // Which stock makes it buyable: express ships now; market only through the supplier.
             'custom_label_2' => $express > 0 ? 'express' : ($market > 0 ? 'market' : ''),
+            'sale_price_effective_date' => $extra['dates'] ?? '',
+            'item_group_id' => $extra['group'] ?? '',
+            'color' => self::text($extra['color'] ?? null),
+            'size' => self::text($extra['size'] ?? null),
+            'custom_label_3' => self::text($extra['label_3'] ?? null),
+            'custom_label_4' => self::text($extra['label_4'] ?? null),
+            'google_group_id' => $extra['google_group'] ?? '',
         ];
     }
 

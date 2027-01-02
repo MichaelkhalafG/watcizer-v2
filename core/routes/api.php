@@ -37,6 +37,7 @@ use App\Http\Controllers\V2\RedirectController;
 use App\Http\Controllers\V2\RelatedController;
 use App\Http\Controllers\V2\ReviewController;
 use App\Http\Controllers\V2\FeedController;
+use App\Http\Controllers\V2\PaymentCheckController;
 use App\Http\Controllers\V2\SeasonController;
 use App\Http\Controllers\V2\SitemapController;
 use App\Http\Controllers\V2\PickupController;
@@ -141,6 +142,10 @@ Route::prefix('v2/{storefront}')->middleware('storefront')->where(['storefront' 
     // B7 S2 (round 6): the v2 CHECKOUT — the order from the shopper's v2 cart on the path's storefront, which it
     // always writes. Its own limiter (`v2-order`), never compat's `add-order`.
     Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:v2-order');
+    // "Is this order paid yet?" (2 Jan 2027): yes or no, for the page that waits for a payment's confirmation. Its own
+    // limiter answers "not yet" before a connection is opened, and the shopper's general allowance is not spent on it.
+    Route::get('orders/{ticket}/payment', [PaymentCheckController::class, 'show'])->where('ticket', '[A-Za-z0-9-]{1,120}')
+        ->middleware('throttle:payment-check')->withoutMiddleware('throttle:api');
     // The night run (2026-10-19, audit a1): the signed-in customer's orders on THIS storefront — compat's me/orders
     // lists every shop's (users are shared). Private, never cached (AccountController).
     Route::get('me/orders', [AccountController::class, 'orders']);
@@ -412,6 +417,14 @@ Route::match(['get', 'post'], 'pay/{storefront}/{provider}/callback', [PaymentCa
     ->where('storefront', '[a-z0-9-]{2,32}')
     ->where('provider', '[a-z0-9_]{2,32}')
     ->name('pay.callback');
+
+// THE SHOPPER'S WAY BACK (2 Jan 2027): the same handler, with the payment's signed ticket (its order and language) at the
+// end. Under /api/pay/, so the API host's allow-list is unchanged. The providers' servers keep calling the route above.
+Route::match(['get', 'post'], 'pay/{storefront}/{provider}/return/{ticket}', [PaymentCallbackController::class, 'handleReturn'])
+    ->where('storefront', '[a-z0-9-]{2,32}')
+    ->where('provider', '[a-z0-9_]{2,32}')
+    ->where('ticket', '[A-Za-z0-9-]{1,120}')
+    ->name('pay.return');
 
 /*
  * Watchizer's ORIGINAL Paymob URL, kept because it lives in Paymob's merchant portal. It resolves

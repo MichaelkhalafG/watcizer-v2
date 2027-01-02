@@ -183,7 +183,7 @@ it('keeps every 4B route behind auth, the dashboard gate and an ability', functi
 
     foreach (Route::getRoutes()->getRoutes() as $route) {
         $name = (string) $route->getName();
-        if (! preg_match('/^manage\.(products|categories|placement|lookups|variants)\./', $name)) {
+        if (! preg_match('/^manage\.(products|categories|placement|lookups)\./', $name)) {
             continue;
         }
         $middleware = array_map(fn (mixed $m): string => is_string($m) ? $m : '', $route->gatherMiddleware());
@@ -202,22 +202,7 @@ it('keeps every 4B route behind auth, the dashboard gate and an ability', functi
         // shape wave 4A's review had to fix twice.
         ->and(count(array_filter(
             array_map(fn ($r): string => (string) $r->getName(), Route::getRoutes()->getRoutes()),
-            fn (string $n): bool => preg_match('/^manage\.(products|categories|placement|lookups|variants)\./', $n) === 1,
+            fn (string $n): bool => preg_match('/^manage\.(products|categories|placement|lookups)\./', $n) === 1,
         )))->toBeGreaterThan(15);
 });
 
-it('puts the variant routes behind the INVENTORY ability as well as the catalog one', function () {
-    // A quantity is a stock movement, so the route that carries one names `manage-inventory`
-    // (AGENTS §2.7). Data-entry holds both; a future role holding only one is why they are named
-    // separately rather than folded together.
-    $route = Route::getRoutes()->getByName('manage.variants.store');
-    expect($route)->not->toBeNull();
-    if ($route === null) {
-        return;
-    }
-
-    $middleware = array_map(fn (mixed $m): string => is_string($m) ? $m : '', $route->gatherMiddleware());
-
-    expect($middleware)->toContain('can:'.Role::MANAGE_CATALOG)
-        ->and($middleware)->toContain('can:'.Role::MANAGE_INVENTORY);
-});

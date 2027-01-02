@@ -92,7 +92,8 @@ final class CompatCheckout
             if ($entity === null || $qty < 1) {
                 return ['error' => ['success' => false, 'message' => 'One of the items is no longer available.'], 'status' => 422];
             }
-            if ($line['product_id'] !== null && ($catalog['products'][$line['product_id']]['has_variants'] ?? false)) {
+            // a line that names an old option is refused too (2 Jan 2027): never sold as the plain product
+            if ($line['variant_id'] !== null || $line['product_id'] !== null && ($catalog['products'][$line['product_id']]['has_variants'] ?? false)) {
                 return ['error' => ['success' => false, 'message' => 'One of the items is no longer available.'], 'status' => 422];
             }
             $piece = CompatCart::catalogPrice($entity['selling'], $entity['sale']);

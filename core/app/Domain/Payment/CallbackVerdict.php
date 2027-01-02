@@ -41,7 +41,15 @@ final class CallbackVerdict
          * invoice that another try paid, or a capture of money already authorised. It is no second charge.
          */
         public readonly bool $charged = true,
+        /** False when the provider was asked and did not answer (2 Jan 2027): nothing is known, so nothing may be said to have failed. */
+        public readonly bool $answered = true,
     ) {}
+
+    /** The provider did not answer. Refused like an unproven callback; only the words (log, landing) differ. */
+    public static function noAnswer(): self
+    {
+        return new self(false, null, null, false, null, null, answered: false);
+    }
 
     public static function invalidSignature(): self
     {

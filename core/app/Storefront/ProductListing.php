@@ -122,6 +122,7 @@ final class ProductListing
         private readonly Lookups $lookups,
         private readonly CategoryTree $tree,
         private readonly ProductCards $cards,
+        private readonly ProductGroups $groups,
     ) {}
 
     /** How long a listing page is kept whole (W2): a write that changes it is seen at once, this is for what no write tells. */
@@ -269,6 +270,32 @@ final class ProductListing
         $this->applySort($query, $sort);
         $rows = $query->select(ProductCards::columns())->forPage($page, $perPage)->get()->all();
         $data = $this->cards->build($rows);
+        /*
+         * PRODUCT GROUPS (2 Jan 2027, `groups=1`): a group's card stands once in the whole list, just before the first of
+         * its products; every product keeps its place and its page, so a page may hold a few cards more. Asked for by
+         * name, so a list that draws product cards only (a slider, a page opened before the release) never meets one.
+         */
+        $places = null;
+        if (self::bool($input['groups'] ?? null) === true) {
+            /** @var array<int, int> $places */
+            $places = $this->cache->remember($this->ctx->id(), 'count', $hash.':groups:'.$sort, config()->integer('storefront.ttl.count'), function () use ($filters, $indexed, $sort): array {
+                $list = $this->cards->listed();
+                $this->applyFilters($list, $filters, $indexed);
+                $this->applySort($list, $sort);
+
+                return $this->groups->places($list);
+            });
+            $withGroups = [];
+            foreach ($data as $card) {
+                $group = $places[Val::int($card, 'id')] ?? null;
+                $groupCard = $group === null ? null : $this->groups->card($group);
+                if ($groupCard !== null) {
+                    $withGroups[] = $groupCard;
+                }
+                $withGroups[] = $card;
+            }
+            $data = $withGroups;
+        }
 
         $lastPage = max(1, (int) ceil(min($total, $cap) / $perPage));
         $link = function (?int $p) use ($selfPath, $input, $perPage): ?string {
@@ -290,6 +317,7 @@ final class ProductListing
                 'per_page' => $perPage,
                 'total' => min($total, $cap),
                 'total_capped' => $total >= $cap,
+            ] + ($places === null ? [] : ['groups' => count($places)]) + [
                 'indexable_total' => min($indexable, $cap),
                 'last_page' => $lastPage,
                 'sort' => $sort,
@@ -673,8 +701,17 @@ final class ProductListing
             return;
         }
         $boolean = implode(' ', $tokens);
-        $query->whereIn('sp.product_id', fn (Builder $s) => $s->select('product_id')->from('catalog_product_search')
-            ->where('locale', $locale)->whereRaw('MATCH(body) AGAINST (? IN BOOLEAN MODE)', [$boolean]));
+        $words = fn (Builder $s): Builder => $s->select('product_id')->from('catalog_product_search')
+            ->where('locale', $locale)->whereRaw('MATCH(body) AGAINST (? IN BOOLEAN MODE)', [$boolean]);
+        // a product group is found by its own title too (2 Jan 2027): its products join the hits, and its card with them
+        $ofGroups = $this->groups->matching(array_map(fn (string $t): string => mb_strtolower(trim($t, '+*')), $tokens));
+        if ($ofGroups === []) {
+            $query->whereIn('sp.product_id', $words);
+
+            return;
+        }
+        $query->whereIn('sp.product_id', fn (Builder $s) => $s->select('product_id')->fromSub(
+            $words(DB::query())->union(DB::table('catalog_product_group_members')->select('product_id')->whereIn('product_id', $ofGroups)), 'hits'));
     }
 
     private function applySort(Builder $query, string $sort): void

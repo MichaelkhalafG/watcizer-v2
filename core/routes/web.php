@@ -7,6 +7,7 @@ use App\Http\Controllers\Compat\UnsubscribeController;
 use App\Http\Controllers\Feeds\GoogleFeedController;
 use App\Http\Controllers\Feeds\MetaFeedController;
 use App\Http\Controllers\Manage\ActivityController;
+use App\Http\Controllers\Manage\AdCatalogController;
 use App\Http\Controllers\Manage\AddonController;
 use App\Http\Controllers\Manage\Auth\LoginController;
 use App\Http\Controllers\Manage\BannerController;
@@ -28,8 +29,8 @@ use App\Http\Controllers\Manage\PaymentBadgeController;
 use App\Http\Controllers\Manage\PaymentSettingsController;
 use App\Http\Controllers\Manage\PlacementController;
 use App\Http\Controllers\Manage\ProductController;
+use App\Http\Controllers\Manage\ProductGroupController;
 use App\Http\Controllers\Manage\ProductPickerController;
-use App\Http\Controllers\Manage\ProductVariantController;
 use App\Http\Controllers\Manage\ProfileController;
 use App\Http\Controllers\Manage\PromotionController;
 use App\Http\Controllers\Manage\MailCampaignController;
@@ -266,19 +267,18 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
         });
 
         /*
-        | Variants. The row's ATTRIBUTES are a catalog edit; the QUANTITY is a stock
-        | movement, and `can:manage-inventory` is the ability that says so. Data-entry
-        | holds both (§2.7); naming them separately is what lets a future role hold one.
-        |
-        | No `{storefront}` segment: a variant belongs to a product, and a product is
-        | shared. There is nothing storefront-scoped to gate here, and inventing a
-        | segment for symmetry would be a lie about the data.
+        | VARIANTS (2 Jan 2027): every colour or size is a normal product, and a group links them. Groups are shared by the
+        | shops, as products are; the controller shows and saves the shop part only for the shops an account works on.
         */
-        Route::middleware(['can:'.Role::MANAGE_CATALOG, 'can:'.Role::MANAGE_INVENTORY])->group(function (): void {
-            Route::post('products/{product}/variants', [ProductVariantController::class, 'store'])->name('variants.store');
-            Route::put('products/{product}/variants/{variant}', [ProductVariantController::class, 'update'])->name('variants.update');
-            Route::delete('products/{product}/variants/{variant}', [ProductVariantController::class, 'destroy'])->name('variants.destroy');
-            Route::post('products/{product}/variants/reorder', [ProductVariantController::class, 'reorder'])->name('variants.reorder');
+        Route::middleware('can:'.Role::MANAGE_CATALOG)->group(function (): void {
+            Route::get('variants', [ProductGroupController::class, 'index'])->name('variants.index');
+            Route::get('variants/create', [ProductGroupController::class, 'create'])->name('variants.create');
+            Route::get('variants/products', [ProductGroupController::class, 'productSearch'])->name('variants.products');
+            Route::get('variants/name', [ProductGroupController::class, 'suggestName'])->name('variants.name');
+            Route::post('variants', [ProductGroupController::class, 'store'])->name('variants.store');
+            Route::get('variants/{group}/edit', [ProductGroupController::class, 'edit'])->whereNumber('group')->name('variants.edit');
+            Route::put('variants/{group}', [ProductGroupController::class, 'update'])->whereNumber('group')->name('variants.update');
+            Route::delete('variants/{group}', [ProductGroupController::class, 'destroy'])->whereNumber('group')->name('variants.destroy');
         });
 
         // Placement is its own ability (§2.7): who may decide what a storefront SHOWS.
@@ -657,6 +657,25 @@ Route::prefix('manage')->name('manage.')->middleware(ManageHeaders::class)->grou
             Route::put('storefronts/{storefront}/gift-offer', [GiftOfferController::class, 'update'])->name('gift_offer.update');
             // the picker's search, perfumes only
             Route::get('storefronts/{storefront}/gift-offer/products', [ProductPickerController::class, 'search'])->defaults('family', 'perfume')->name('gift_offer.products');
+        });
+
+        /*
+        | THE AD CATALOG (2 Jan 2027): what Meta and Google receive. Administrators and the developer, per shop.
+        */
+        Route::middleware([
+            'can:'.Role::MANAGE_AD_CATALOG,
+            EnsureStorefrontScope::with(Role::MANAGE_AD_CATALOG),
+        ])->prefix('storefronts/{storefront}/ad-catalog')->name('ad_catalog.')->group(function (): void {
+            Route::get('/', [AdCatalogController::class, 'index'])->name('index');
+            Route::get('status', [AdCatalogController::class, 'status'])->name('status');
+            Route::post('refresh', [AdCatalogController::class, 'refresh'])->name('refresh');
+            Route::post('bulk', [AdCatalogController::class, 'bulk'])->name('bulk');
+            Route::put('allow', [AdCatalogController::class, 'allow'])->name('allow');
+            Route::get('rules/count', [AdCatalogController::class, 'ruleCount'])->name('rules.count');
+            Route::post('rules', [AdCatalogController::class, 'storeRule'])->name('rules.store');
+            Route::delete('rules/{rule}', [AdCatalogController::class, 'destroyRule'])->whereNumber('rule')->name('rules.destroy');
+            Route::get('items/{product}', [AdCatalogController::class, 'preview'])->whereNumber('product')->name('items.preview');
+            Route::put('items/{product}', [AdCatalogController::class, 'update'])->whereNumber('product')->name('items.update');
         });
 
         /*

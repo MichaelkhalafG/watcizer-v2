@@ -47,7 +47,6 @@ final class ImportCatalogueCommand extends Command
         {--storefront=* : storefront ids to place the products on (default: 2 for woo, 1+2 for joyroom)}
         {--allow-preswitch : REQUIRED before the write-switch — creates rows the next rebuild deletes}
         {--images=cover : cover|none — how many images to fetch per product}
-        {--allow-compat-variants : import variants onto the compat storefront too (browsable, NOT buyable there until the switch)}
         {--limit=0 : stop after this many products (0 = the whole file)}
         {--refresh-images : re-download every image, ignoring what earlier runs already stored}
         {--shard= : i/n — import only every n-th row, for running n workers in parallel}
@@ -82,7 +81,6 @@ final class ImportCatalogueCommand extends Command
 
         $dryRun = (bool) $this->option('dry-run');
         $withImages = Coerce::str($this->option('images'), 'cover') === 'cover';
-        $allowCompatVariants = (bool) $this->option('allow-compat-variants');
         $limit = Coerce::int($this->option('limit'));
 
         // Before the first row: the cache is a singleton, so turning reuse off here reaches the
@@ -117,10 +115,6 @@ final class ImportCatalogueCommand extends Command
             $this->line('  shard       : '.($shardIndex + 1).' of '.$shardCount);
         }
         $this->line('  images      : '.($withImages ? 'cover only' : 'none'));
-        if ($allowCompatVariants) {
-            $this->warn('  COMPAT VARIANTS ALLOWED: a variant product on Watchizer is browsable on the legacy');
-            $this->warn('  frontend and NOT buyable there (both doors answer 422) until the write-switch.');
-        }
         $this->line('  mode        : '.($dryRun ? 'DRY RUN (nothing is written)' : 'WRITING'));
 
         if (! $dryRun && ! PreSwitch::completed()) {
@@ -130,6 +124,27 @@ final class ImportCatalogueCommand extends Command
         $this->line('');
 
         $rows = $source === 'woo' ? new WooExport($file) : new JoyroomSheet($file);
+
+        // A file whose products list sizes or colours as OPTIONS is refused whole (2 Jan 2027): each is its own product now.
+        $withOptions = [];
+        try {
+            foreach ($rows->rows() as $row) {
+                if ($row->variants !== []) {
+                    $withOptions[] = $row->ref.' '.$row->titleEn;
+                }
+            }
+        } catch (ImportFileError) {
+            // a broken file is named by the run itself, below, with its report
+        }
+        if ($withOptions !== []) {
+            $this->error('Refusing to import: '.count($withOptions).' product(s) in this file list sizes or colours as options.');
+            $this->line('  '.ProductImporter::NO_OPTIONS);
+            foreach (array_slice($withOptions, 0, 10) as $one) {
+                $this->line('   - '.$one);
+            }
+
+            return self::FAILURE;
+        }
 
         /*
          * ── Can this machine fetch over TLS? Asked once, before the first row (2026-09-17) ──
@@ -157,7 +172,7 @@ final class ImportCatalogueCommand extends Command
             }
         }
 
-        $run = function () use ($rows, $file, $source, $importer, $merger, $storefronts, $report, $withImages, $allowCompatVariants, $limit, $dryRun, $shardIndex, $shardCount): void {
+        $run = function () use ($rows, $file, $source, $importer, $merger, $storefronts, $report, $withImages, $limit, $dryRun, $shardIndex, $shardCount): void {
             if (! $dryRun) {
                 $importer->ensureMaterials($report);
             }
@@ -202,7 +217,7 @@ final class ImportCatalogueCommand extends Command
                      * the payment callbacks already share, so this is the third caller of one
                      * answer rather than a second answer.
                      */
-                    DeadlockRetry::run(fn () => $importer->import($row, $storefronts, $report, $withImages, $allowCompatVariants));
+                    DeadlockRetry::run(fn () => $importer->import($row, $storefronts, $report, $withImages));
                 } catch (Throwable $e) {
                     /*
                      * One bad row must not end a run of 8 000 — and must not leave a HALF product

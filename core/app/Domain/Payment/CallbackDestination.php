@@ -90,6 +90,17 @@ final class CallbackDestination
         return '/api/pay/'.$storefrontCode.'/'.$provider.'/callback';
     }
 
+    /**
+     * The address the SHOPPER'S BROWSER comes back to (2 Jan 2027): beside the callback of the same pair, with the
+     * payment's own {@see ReturnTicket} at its end. The provider's server keeps calling the callback itself.
+     *
+     * @param  string  $callbackUrl  {@see self::for()}'s `redirection_url`
+     */
+    public static function returnUrl(string $callbackUrl, string $ticket): string
+    {
+        return preg_replace('~/callback$~', '/return/'.$ticket, $callbackUrl) ?? $callbackUrl;
+    }
+
     /** The scheme-and-host to hang the path on, validated, or null. */
     private static function base(Request $request, StorefrontPaymentProvider $contract): ?string
     {

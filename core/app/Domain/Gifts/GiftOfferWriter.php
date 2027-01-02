@@ -51,7 +51,7 @@ final class GiftOfferWriter
         $found = array_flip(array_map(Coerce::int(...), DB::table('catalog_products as p')
             ->join('storefront_product as sp', 'sp.product_id', '=', 'p.id')->where('sp.storefront_id', $storefrontId)
             ->whereIn('p.id', $ids)->where('p.family', 'perfume')->whereNull('p.deleted_at')
-            ->whereNotExists(fn (Builder $q) => $q->from('catalog_product_variants as v')->whereColumn('v.product_id', 'p.id')->selectRaw('1'))
+            ->whereNotExists(fn (Builder $q) => $q->from('catalog_product_variants as v')->whereColumn('v.product_id', 'p.id')->whereNull('v.retired_at')->selectRaw('1'))
             ->pluck('p.id')->all()));
 
         return array_values(array_filter($ids, static fn (int $id): bool => isset($found[$id])));

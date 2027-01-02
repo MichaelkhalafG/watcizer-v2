@@ -69,16 +69,13 @@ it('captures every wave-4B screen as rendered HTML and its props', function () {
     // captures below, taken with the flag in its default state.
     CatalogFixture::assumeSwitched();
 
-    // A catalogue state worth photographing: a watch product in the Watches branch with a variant
-    // and an image, a product with no Arabic (so the refusal badge shows), and a category the team
+    // A catalogue state worth photographing: a watch product in the Watches branch with
+    // an image, a product with no Arabic (so the refusal badge shows), and a category the team
     // invented (so the tree shows a dashboard-authored node next to the transform's).
     $watches = CatalogFixture::watchesRoot();
-    $withVariants = CatalogFixture::product('watch');
-    CatalogFixture::place($withVariants, $watches);
-    CatalogFixture::onStorefront($withVariants);
-    actingAs(Staff::admin())->post("/manage/products/{$withVariants}/variants", [
-        'label' => '42مم / أسود', 'is_active' => true, 'stock_express' => 6, 'stock_market' => 2,
-    ])->assertSessionHasNoErrors();
+    $watch = CatalogFixture::product('watch');
+    CatalogFixture::place($watch, $watches);
+    CatalogFixture::onStorefront($watch);
 
     $noArabic = CatalogFixture::productWithoutArabic();
     CatalogFixture::onStorefront($noArabic, visible: false);
@@ -86,8 +83,7 @@ it('captures every wave-4B screen as rendered HTML and its props', function () {
     $invented = CatalogFixture::root('Shoes', 'أحذية');
     CatalogFixture::child($invented['id'], 'Sneakers', 'سنيكرز');
 
-    // A legacy-backed product, so the conversion REFUSAL is on one of the captured forms — the
-    // screen that has to show a rule, not just obey it.
+    // A legacy-backed product, as most of the catalogue is.
     $legacyBacked = T::int(DB::table('inventory_movements')
         ->where('reason', 'transform')->whereNull('variant_id')->orderBy('product_id')->value('product_id'));
 
@@ -98,8 +94,8 @@ it('captures every wave-4B screen as rendered HTML and its props', function () {
         ]),
         '03-products-list-no-arabic' => '/manage/storefronts/1/products?'.http_build_query(['filters' => ['flag' => 'no_arabic']]),
         '04-product-create' => '/manage/storefronts/1/products/create',
-        '05-product-edit-watch-with-variants' => "/manage/storefronts/1/products/{$withVariants}/edit",
-        '06-product-edit-conversion-refused' => "/manage/storefronts/1/products/{$legacyBacked}/edit",
+        '05-product-edit-watch' => "/manage/storefronts/1/products/{$watch}/edit",
+        '06-product-edit-legacy' => "/manage/storefronts/1/products/{$legacyBacked}/edit",
         '07-categories-tree' => '/manage/storefronts/1/categories',
         '08-placement' => '/manage/storefronts/1/placement',
         '09-placement-needs-attention' => '/manage/storefronts/1/placement?'.http_build_query(['filters' => ['flag' => 'no_primary']]),
@@ -119,7 +115,7 @@ it('captures every wave-4B screen as rendered HTML and its props', function () {
     }
 
     // And the two sentences a reviewer should be able to grep for are in the HTML the server sent.
-    $conversionScreen = File::get(evidenceDir().'/06-product-edit-conversion-refused.props.json');
+    $conversionScreen = File::get(evidenceDir().'/06-product-edit-legacy.props.json');
     expect($conversionScreen)->toContain('لا يمكن تحويل هذا المنتج إلى مقاسات');
 
     $tree = File::get(evidenceDir().'/07-categories-tree.props.json');

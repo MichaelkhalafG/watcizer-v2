@@ -70,10 +70,19 @@ final class StockTarget
         return $this->variantId ?? $this->productId;
     }
 
-    /** Does a product have at least one variant? Not "active" — see the aggregate rule in §3.10. */
+    /**
+     * Does a product have at least one variant? Not "active" — see the aggregate rule in §3.10. A RETIRED row
+     * (2 Jan 2027) is history and does not count: its product is a plain product again, with its own stock.
+     */
     public static function productHasVariants(int $productId): bool
     {
-        return DB::table('catalog_product_variants')->where('product_id', $productId)->exists();
+        return DB::table('catalog_product_variants')->where('product_id', $productId)->whereNull('retired_at')->exists();
+    }
+
+    /** Is this target a RETIRED row? Its units are off the product: what comes back to it stays on it, not for sale. */
+    public function isRetired(): bool
+    {
+        return $this->isVariant() && DB::table('catalog_product_variants')->where('id', $this->variantId)->whereNotNull('retired_at')->exists();
     }
 
     /**
@@ -90,7 +99,7 @@ final class StockTarget
         }
 
         $ids = [];
-        foreach (DB::table('catalog_product_variants')->whereIn('product_id', $productIds)->distinct()->get(['product_id']) as $raw) {
+        foreach (DB::table('catalog_product_variants')->whereIn('product_id', $productIds)->whereNull('retired_at')->distinct()->get(['product_id']) as $raw) {
             $ids[] = Row::int(Row::cast($raw), 'product_id');
         }
 

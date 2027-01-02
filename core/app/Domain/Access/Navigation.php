@@ -93,9 +93,9 @@ final class Navigation
                     self::item('products', ManageText::t('products.title', 'المنتجات'), 'Package', Role::MANAGE_CATALOG, route: 'manage.products.index', params: ['storefront' => $storefrontId]),
                     self::item('categories', ManageText::t('categories.title', 'التصنيفات'), 'FolderTree', Role::MANAGE_CATALOG, route: 'manage.categories.index', params: ['storefront' => $storefrontId]),
                     self::item('placement', ManageText::t('placement.title', 'العرض والترتيب'), 'ListOrdered', Role::MANAGE_PLACEMENT, route: 'manage.placement.index', params: ['storefront' => $storefrontId]),
-                    // Brands and the eleven lookup lists are one screen, so one item. There is no
-                    // "variants" item on purpose: the panel lives inside the product form, and a
-                    // nav entry for it would promise a screen that does not exist.
+                    // Variants (2 Jan 2027): the groups that link the colours and sizes of one model.
+                    self::item('variants', ManageText::t('groups.nav', 'المتغيرات'), 'Group', Role::MANAGE_CATALOG, route: 'manage.variants.index'),
+                    // Brands and the eleven lookup lists are one screen, so one item.
                     self::item('lookups', ManageText::t('lookups.title', 'الماركات والقوائم'), 'Ruler', Role::MANAGE_CATALOG, route: 'manage.lookups.index', params: ['list' => 'brands']),
                     /*
                      * Units get an item of their OWN, beside the lookup lists rather than inside
@@ -144,6 +144,8 @@ final class Navigation
                     self::item('gift_guide', ManageText::t('gift_guide.title', 'دليل الهدايا'), 'Sparkles', Role::MANAGE_LEGACY_CONTENT, route: 'manage.gift_guide.index', params: ['storefront' => $storefrontId]),
                     // The gift offer (29 Dec 2026): a watch above a price, choose one free perfume.
                     self::item('gift_offer', ManageText::t('gift_offer.title', 'عرض الهدية'), 'Gift', Role::MANAGE_GIFT_OFFER, route: 'manage.gift_offer.index', params: ['storefront' => $storefrontId]),
+                    // The ad catalog (2 Jan 2027): what Meta and Google receive, and why.
+                    self::item('ad_catalog', ManageText::t('ad_catalog.title', 'كتالوج الإعلانات'), 'Rss', Role::MANAGE_AD_CATALOG, route: 'manage.ad_catalog.index', params: ['storefront' => $storefrontId]),
                     // Timed campaigns — Hot Deals and Flash Sale (Part 2, 2026-11-05).
                     self::item('campaigns', ManageText::t('campaigns.title', 'الحملات المؤقتة'), 'Timer', Role::MANAGE_LEGACY_CONTENT, route: 'manage.campaigns.index', params: ['storefront' => $storefrontId]),
                     self::item('blogs', ManageText::t('nav.blogs', 'المقالات'), 'Newspaper', Role::MANAGE_LEGACY_CONTENT, route: 'manage.blogs.index'),

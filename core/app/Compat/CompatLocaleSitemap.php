@@ -7,6 +7,7 @@ namespace App\Compat;
 use App\Domain\Catalog\SearchExposure;
 use App\Domain\Seo\LandingPages;
 use App\Storefront\ProductCards;
+use App\Storefront\ProductGroups;
 use App\Storefront\StorefrontCache;
 use App\Storefront\StorefrontUrls;
 use App\Support\Coerce;
@@ -180,6 +181,9 @@ final class CompatLocaleSitemap
         // pages are written in code and carry no date rather than an invented one.
         $stamps = $this->stamps();
         $texts = $this->textStamps();
+        // PRODUCT GROUPS (2 Jan 2027): each shown group's page in both languages; a product whose canonical address is
+        // another page (it differs from its group only by size) is not listed
+        $groups = ProductGroups::onShop($this->storefrontId, fn (ProductGroups $g): array => $g->forSitemap());
         $all = self::newest($stamps, array_map(fn (array $e): int => $e['id'], $entries));
         foreach (['/', '/listing'] as $path) {
             $urls[] = $this->url($locale, $path, $all);
@@ -215,8 +219,12 @@ final class CompatLocaleSitemap
             $used[$facet] = array_filter($used[$facet], fn (int $n): bool => $n >= $min);
         }
         array_push($urls, ...($this->routesByStorefrontSlug()
-            ? $this->storefrontSlugProducts($locale, $imageHost)
-            : $this->titleSlugProducts($locale, $entries, $imageHost)));
+            ? $this->storefrontSlugProducts($locale, $imageHost, $groups['elsewhere'])
+            : $this->titleSlugProducts($locale, array_values(array_filter($entries, fn (array $e): bool => ! isset($groups['elsewhere'][$e['id']]))), $imageHost)));
+        foreach ($groups['groups'] as $group) {
+            $urls[] = $this->url($locale, '/product/'.rawurlencode($group['slug']), LegacyJson::atom($group['updated_at']),
+                $this->image($imageHost, $group['image'], ['en' => ['title' => $group['title']['en'] ?? null], 'ar' => ['title' => $group['title']['ar'] ?? null]], $locale));
+        }
 
         foreach ($this->categories->categoryTypes() as $node) {
             $legacy = CompatCategories::legacyIdOf($node);
@@ -325,9 +333,10 @@ final class CompatLocaleSitemap
      * `storefront_product.slug`, in id order. Two queries over the storefront's placements — the products, then their
      * covers — and no sub-select per row (AGENTS §2.24).
      *
+     * @param  array<int, string>  $elsewhere  products whose canonical address is another page
      * @return list<string>
      */
-    private function storefrontSlugProducts(string $locale, ?string $imageHost): array
+    private function storefrontSlugProducts(string $locale, ?string $imageHost, array $elsewhere = []): array
     {
         $rows = ProductCards::listedOn(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id'), $this->storefrontId)
             ->where('sp.slug', '<>', '')
@@ -353,7 +362,7 @@ final class CompatLocaleSitemap
         foreach ($rows as $r) {
             $id = Row::int($r, 'product_id');
             $slug = Row::str($r, 'slug');
-            if (isset($seen[$slug])) {
+            if (isset($seen[$slug]) || isset($elsewhere[$id])) {
                 continue;                                     // a slug is unique per storefront; never list one twice
             }
             $seen[$slug] = true;

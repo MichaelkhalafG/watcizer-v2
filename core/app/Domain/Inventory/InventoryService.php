@@ -324,7 +324,9 @@ final class InventoryService
                 throw new InsufficientStock($productId, $bucket, -$delta, $target->variantId);
             }
 
-            if ($target->isVariant()) {
+            // A retired row (2 Jan 2027) is no part of its product any more: an old order's units come back to the ROW,
+            // stay on its own ledger and are not for sale; the product's own stock is not touched.
+            if ($target->isVariant() && ! $target->isRetired()) {
                 // The product columns follow by the SAME delta, so the aggregate is exact without
                 // ever being recomputed; in_stock is re-derived from the ACTIVE variants only.
                 $this->applyVariantAggregate($productId, $column, $delta);

@@ -176,6 +176,12 @@ final class Campaigns
             return [];
         }
 
+        // a retired option's units are not on the product's shelf (2 Jan 2027)
+        $live = fn (string $alias) => function (Builder $q) use ($alias): void {
+            $q->where(fn (Builder $any) => $any->whereNull($alias.'.variant_id')->orWhereExists(fn (Builder $v) => $v->select(DB::raw('1'))
+                ->from('catalog_product_variants as lv')->whereColumn('lv.id', $alias.'.variant_id')->whereNull('lv.retired_at')));
+        };
+
         // 1. The last ADDITION of each product (the highest ledger id: movements are stamped to the second, ids are exact).
         $adds = [];
         foreach (
@@ -183,6 +189,7 @@ final class Campaigns
                 ->whereIn('m.product_id', $productIds)
                 ->whereIn('m.reason', self::RESTOCK_REASONS)
                 ->where('m.quantity_delta', '>', 0)
+                ->tap($live('m'))
                 ->whereNotExists(function (Builder $q): void {
                     // the second half of a move between the buckets (InventoryController::moveBetweenBuckets — one
                     // transaction, the minus first, the same reason and note): units that were already on the shelf
@@ -217,6 +224,7 @@ final class Campaigns
         // 2. The shelf right after it: every stock line's (variant × bucket) balance at its last movement up to then.
         $lines = DB::table('inventory_movements as i');
         $scope($lines, 'i', '<=');
+        $lines->tap($live('i'));
         $lines->groupBy('i.product_id', 'i.variant_id', 'i.bucket')->selectRaw('i.product_id, MAX(i.id) AS last_id');
         $shelf = [];
         foreach (

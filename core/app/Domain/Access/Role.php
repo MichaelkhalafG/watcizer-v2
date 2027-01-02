@@ -67,6 +67,7 @@ enum Role: string
         self::DELETE_PRODUCTS,
         self::MANAGE_LEGACY_CONTENT,
         self::MANAGE_GIFT_OFFER,
+        self::MANAGE_AD_CATALOG,
         self::MANAGE_MEDIA,
         self::VIEW_ORDERS,
         self::MANAGE_ORDER_FULFILMENT,
@@ -164,6 +165,12 @@ enum Role: string
      * runs it (Michael's decision) while every other promotion stays an administrator's ({@see self::MANAGE_PROMOTIONS}).
      */
     public const MANAGE_GIFT_OFFER = 'manage-gift-offer';
+
+    /**
+     * THE AD CATALOG PAGE (2 Jan 2027): what Meta and Google receive. Administrators and the developer only - a wrong
+     * choice here can cost an advertising account, and the page shows the two feed addresses.
+     */
+    public const MANAGE_AD_CATALOG = 'manage-ad-catalog';
 
     public const MANAGE_MEDIA = 'manage-media';                   // uploads
 

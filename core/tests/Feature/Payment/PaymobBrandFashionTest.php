@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Tests\Support\BrandFashionPaymob as BF;
+use App\Domain\Payment\ReturnTicket;
 use Tests\Support\PaymentFixture;
 use Tests\Support\Props;
 use Tests\Support\Staff;
@@ -113,7 +114,7 @@ it('sends Watchizer\'s orders to Watchizer\'s account exactly as before, whateve
         ->and($sent['payment_methods'])->toBe([4988969])
         ->and($sent['amount'])->toBe(BF::minor($id))
         ->and($sent['notification_url'])->toBe('https://api.watchizereg.com/api/pay/watchizer/paymob/callback')
-        ->and($sent['redirection_url'])->toBe('https://api.watchizereg.com/api/pay/watchizer/paymob/callback')
+        ->and(T::str($sent['redirection_url']))->toMatch('~^https://api\.watchizereg\.com/api/pay/watchizer/paymob/return/'.ReturnTicket::PATTERN.'$~')
         ->and(array_keys($sent))->toBe(['auth', 'amount', 'currency', 'payment_methods', 'special_reference', 'items', 'billing_data', 'extras', 'redirection_url', 'notification_url'])
         ->and($billing['phone_number'])->toBe('01055556666')
         ->and(DB::table('orders')->where('id', $id)->value('payment_test_by'))->toBeNull();

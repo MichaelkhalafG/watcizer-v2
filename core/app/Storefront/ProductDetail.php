@@ -46,7 +46,53 @@ final class ProductDetail
         private readonly Lookups $lookups,
         private readonly CategoryTree $tree,
         private readonly ProductCards $cards,
+        private readonly ProductGroups $groups,
     ) {}
+
+    /**
+     * The page of a product, or of a product GROUP (2 Jan 2027): a group's page has the product pattern's address. A product
+     * always wins an address; the writers see to it that the two never share one (GroupAddress).
+     *
+     *  - a product in a live group: its own page, plus `group` (the options; choosing one opens that product);
+     *  - a group: the product it opens on, plus `group` with `page` true and `details`, every product's own page data, so
+     *    choosing an option changes the price, the stock, the specs and the reviews without another request.
+     *
+     * A product without a group answers exactly what it did.
+     *
+     * @return array{product: array<string, mixed>, related: list<array<string, mixed>>, group?: array<string, mixed>}|null
+     */
+    public function page(string $slug): ?array
+    {
+        $own = $this->bySlug($slug);
+        if ($own !== null) {
+            $group = $this->groups->ofProduct(Val::int($own['product'], 'id'));
+
+            return $group === null ? $own : $own + ['group' => $this->groups->public($group) + ['page' => false]];
+        }
+        $group = $this->groups->bySlug($slug);
+        if ($group === null || $group['live'] !== true) {
+            return null;
+        }
+        $details = [];
+        $page = null;
+        foreach (ProductGroups::membersOf($group) as $id => $member) {
+            $one = $this->bySlug(Coerce::str($member['slug'] ?? ''));
+            if ($one === null) {
+                continue;
+            }
+            $details[$id] = $one['product'];
+            if ($id === $group['opens_on']) {
+                $page = $one;
+            }
+        }
+        if ($page === null) {
+            return null;
+        }
+        // the group's own products are on the page already
+        $page['related'] = array_values(array_filter($page['related'], fn (array $r): bool => ! isset($details[Val::int($r, 'id')])));
+
+        return $page + ['group' => $this->groups->public($group) + ['page' => true, 'details' => (object) $details]];
+    }
 
     /** @return array{product: array<string, mixed>, related: list<array<string, mixed>>}|null */
     public function bySlug(string $slug): ?array
@@ -107,21 +153,13 @@ final class ProductDetail
         // the pixel's id for this product (Block C, 2026-11-12): what the feeds and the Conversions API give it too
         $card['content_id'] = ContentIds::of($this->ctx->id(), $productId);
 
-        // `variant_id` (M1y, Part 1): which row an image belongs to, null for the product's general
-        // gallery. Read HERE and nowhere else - the cards' images query never selects it, so the
-        // listing index and the header menu carry none of it (the L8 memory path).
         $images = [];
-        $imageIdsByVariant = [];
-        foreach (DB::table('catalog_product_images')->select(['id', 'variant_id', 'path', 'is_cover', 'sort', 'width', 'height', 'alt_en', 'alt_ar', 'view', 'renditions'])->where('product_id', $productId)->orderByDesc('is_cover')->orderBy('sort')->orderBy('id')->get() as $img) {
-            $variantId = Row::nint($img, 'variant_id');
+        foreach (DB::table('catalog_product_images')->select(['id', 'path', 'is_cover', 'sort', 'width', 'height', 'alt_en', 'alt_ar', 'view', 'renditions'])->where('product_id', $productId)->orderByDesc('is_cover')->orderBy('sort')->orderBy('id')->get() as $img) {
             // + the team's alt text PER LANGUAGE and what the photo shows (2026-11-14, SEO Phase 1 item 9): the storefronts
             // write each photo's alt from them; the card's single `alt` (Arabic, else English) is kept as it was
-            $images[] = ['id' => Row::int($img, 'id'), 'is_cover' => Row::bool($img, 'is_cover'), 'variant_id' => $variantId]
+            $images[] = ['id' => Row::int($img, 'id'), 'is_cover' => Row::bool($img, 'is_cover')]
                 + ProductCards::image($img)
                 + ['alt_text' => array_filter(['en' => Row::nstr($img, 'alt_en'), 'ar' => Row::nstr($img, 'alt_ar')], fn (?string $v): bool => $v !== null && $v !== ''), 'view' => Row::nstr($img, 'view')];
-            if ($variantId !== null) {
-                $imageIdsByVariant[$variantId][] = Row::int($img, 'id');
-            }
         }
 
         $pivots = $this->pivots($productId);
@@ -140,23 +178,6 @@ final class ProductDetail
             }
         }
         $card['colors'] = array_values($cardColours);
-        // The product's OWN colour, as the dashboard's VariantWriter::ownColor() reads it (band,
-        // then main, then dial): the row carrying it is the one selected when the shopper arrives.
-        $ownColorId = null;
-        foreach ([$band, $main, $dial] as $refs) {
-            if (isset($refs[0]) && is_int($refs[0]['id'] ?? null)) {
-                $ownColorId = $refs[0]['id'];
-                break;
-            }
-        }
-        $variants = $this->variants($productId, $card, $imageIdsByVariant, $ownColorId);
-        $baseVariantId = null;
-        foreach ($variants as $v) {
-            if ($v['is_base'] === true) {
-                $baseVariantId = Val::int($v, 'id');
-                break;
-            }
-        }
         $categories = [];
         foreach (DB::table('storefront_category_product')->select(['storefront_category_id', 'is_primary'])->where('storefront_id', $this->ctx->id())->where('product_id', $productId)->orderByDesc('is_primary')->orderBy('storefront_category_id')->get() as $pl) {
             $node = $this->tree->node(Row::int($pl, 'storefront_category_id'));
@@ -171,8 +192,6 @@ final class ProductDetail
         $specsJson = Row::nstr($row, 'specs');
         $family = json_decode($specsJson ?? 'null', true);
 
-        // array_replace, not `+`: the card now carries a picker-sized `variants` list (ProductCards::variants),
-        // and the detail's FULL rows (price, label, both stock buckets) must win that key.
         $product = array_replace($card, [
             'long_description' => $tr['long_description'] ?? [],
             'model_name' => $tr['model_name'] ?? [],
@@ -199,11 +218,9 @@ final class ProductDetail
             ],
             'categories' => $categories,
             'breadcrumb' => $breadcrumb,
-            'variants' => $variants,
-            // The row the picker opens on (Part 1, 1.4): the product's own colour, so a picker never
-            // asks the shopper to choose between options that leave out what they are looking at.
-            // Null when no active row carries that colour (or the product has no colour rows).
-            'base_variant_id' => $baseVariantId,
+            // no old options since 2 Jan 2027; a page opened before the release still reads the two fields
+            'variants' => [],
+            'base_variant_id' => null,
             // AUTHORIZED DEALER (Michael, 2026-11-14): the brand is on this shop's list AND the hide-from-search rule does not match
             'authorized_dealer' => AuthorizedDealer::forProduct($this->ctx->id(), Coerce::nstr(DB::table('catalog_brands')->where('id', Row::int($row, 'brand_id'))->value('slug')), SearchExposure::effective($row)),
             // VERIFIED REVIEWS (SEO Phase 5, 2026-11-14): the approved ones only — their count and average, the latest ten
@@ -249,75 +266,6 @@ final class ProductDetail
         $rows = $query->select(ProductCards::columns())->orderByDesc('p.created_at')->orderByDesc('p.id')->limit(config()->integer('storefront.listing.related'))->get()->all();
 
         return $this->cards->build($rows);
-    }
-
-    /**
-     * The product's buyable variants (wave 3.5), each with its OWN availability.
-     *
-     * An empty list means "this product has no variants" and the card's product-level
-     * `stock` is what the shopper buys against — which is every watch and every bag today, and
-     * exactly the pre-wave-3.5 behaviour. When the list is NOT empty the card's `stock` is the
-     * maintained AGGREGATE of these rows and nothing may be bought at product level; the frontend
-     * must make the shopper pick one.
-     *
-     * `price` is resolved per variant as the product's effective price plus the variant's
-     * `price_delta`, through the same {@see StorefrontPricing} helper every other price goes
-     * through, so a variant can carry a surcharge without a second pricing rule existing.
-     *
-     * INACTIVE variants are omitted: they are not buyable. Their units still count toward the
-     * product's quantity (they exist in the warehouse and the ledger balances on them) but never
-     * toward `in_stock` — see §3.10.
-     *
-     * Part 1 (2026-11-04) adds two facts per row: `image_ids`, the product images the dashboard
-     * marked as this row's (the swatch is the first of them; choosing the row switches the
-     * gallery to all of them), and `is_base`, true for the row whose colour is the product's own.
-     *
-     * @param  array<string, mixed>  $card
-     * @param  array<int, list<int>>  $imageIdsByVariant
-     * @return list<array<string, mixed>>
-     */
-    private function variants(int $productId, array $card, array $imageIdsByVariant, ?int $ownColorId): array
-    {
-        $rows = DB::table('catalog_product_variants')
-            ->where('product_id', $productId)->where('is_active', 1)
-            ->orderBy('sort')->orderBy('id')
-            ->get(['id', 'sku', 'label', 'color_id', 'size_id', 'price_delta', 'stock_express', 'stock_market']);
-        if ($rows->isEmpty()) {
-            return [];
-        }
-
-        /** @var array<string, mixed> $price */
-        $price = is_array($card['price'] ?? null) ? $card['price'] : [];
-        $base = is_numeric($price['amount'] ?? null) ? (float) $price['amount'] : 0.0;
-        $sale = is_numeric($price['sale_amount'] ?? null) ? (float) $price['sale_amount'] : null;
-        $currency = is_string($price['currency'] ?? null) ? $price['currency'] : 'EGP';
-
-        $out = [];
-        foreach ($rows as $row) {
-            $delta = (float) Row::money($row, 'price_delta');
-            $express = Row::int($row, 'stock_express');
-            $market = Row::int($row, 'stock_market');
-            $colorId = Row::nint($row, 'color_id');
-            $sizeId = Row::nint($row, 'size_id');
-
-            $out[] = [
-                'id' => Row::int($row, 'id'),
-                'sku' => Row::nstr($row, 'sku'),
-                'label' => Row::str($row, 'label'),
-                'size' => $sizeId === null ? null : $this->lookups->ref('sizes', $sizeId),
-                'color' => $colorId === null ? null : $this->lookups->ref('colors', $colorId),
-                'image_ids' => $imageIdsByVariant[Row::int($row, 'id')] ?? [],
-                'is_base' => $colorId !== null && $colorId === $ownColorId,
-                'price' => StorefrontPricing::resolve(
-                    number_format($base + $delta, 2, '.', ''),
-                    $sale === null ? null : number_format($sale + $delta, 2, '.', ''),
-                    $currency,
-                ),
-                'stock' => ['express' => $express, 'market' => $market, 'in_stock' => $express > 0 || $market > 0],
-            ];
-        }
-
-        return $out;
     }
 
     /**

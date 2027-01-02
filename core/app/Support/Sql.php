@@ -101,12 +101,14 @@ final class Sql
      * expression would work too, but it would read the variant table in one statement and write in
      * another, so a variant inserted between the two would flip the flag the wrong way; one
      * statement cannot be interleaved with itself.
+     *
+     * A RETIRED row (2 Jan 2027) is no variant of its product: the product reads its own two buckets again.
      */
     public static function inStockAtEitherLevel(): Expression
     {
         return DB::raw(
             '(CASE WHEN EXISTS (SELECT 1 FROM `catalog_product_variants` `hv` '.
-            'WHERE `hv`.`product_id` = `catalog_products`.`id`) '.
+            'WHERE `hv`.`product_id` = `catalog_products`.`id` AND `hv`.`retired_at` IS NULL) '.
             'THEN (EXISTS (SELECT 1 FROM `catalog_product_variants` `v` '.
             'WHERE `v`.`product_id` = `catalog_products`.`id` AND `v`.`is_active` = 1 '.
             'AND (`v`.`stock_express` > 0 OR `v`.`stock_market` > 0))) '.

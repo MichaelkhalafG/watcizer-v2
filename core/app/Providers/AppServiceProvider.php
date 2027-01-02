@@ -9,6 +9,7 @@ use App\Domain\Access\UserWriteGuard;
 use App\Domain\Import\ImageCache;
 use App\Domain\Inventory\StockWriteGuard;
 use App\Domain\Payment\ProviderRegistry;
+use App\Http\Controllers\V2\PaymentCheckController;
 use App\Storefront\CategoryTree;
 use App\Storefront\StorefrontCache;
 use App\Support\Database\RetryingMariaDbConnector;
@@ -130,6 +131,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('v2-order', fn (Request $request) => [
             Limit::perMinute(10)->by($request->ip() ?? 'unknown')->response(self::tooMany()),
             Limit::perHour(60)->by($request->ip() ?? 'unknown')->response(self::tooMany()),
+        ]);
+
+        // "Is this order paid yet?" (2 Jan 2027): asked by every page that waits for a payment. Three a second for all of them
+        // together and thirty a minute for one order; past that the answer is "not yet", without a database connection, and
+        // the page asks again at its next turn. Not a 429: nothing is wrong, and core counts its 429s.
+        RateLimiter::for('payment-check', fn (Request $request) => [
+            Limit::perSecond(max(1, config()->integer('storefront.payment_checks_per_second')))->by('all')->response(static fn (): JsonResponse => PaymentCheckController::answer(false)),
+            Limit::perMinute(30)->by('ticket:'.sha1($request->path()))->response(static fn (): JsonResponse => PaymentCheckController::answer(false)),
         ]);
 
         // "E-mail me when it's back" (2026-10-01): unauthenticated and it stores an address — a

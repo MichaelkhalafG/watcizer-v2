@@ -66,7 +66,8 @@ final class TitleRedirects
         if ($titleSlug === $storedSlug) {
             return 'same';
         }
-        if (DB::table('storefront_product')->where('storefront_id', $storefrontId)->where('slug', $titleSlug)->exists()) {
+        if (DB::table('storefront_product')->where('storefront_id', $storefrontId)->where('slug', $titleSlug)->exists()
+            || GroupAddress::heldByGroup($storefrontId, $titleSlug)) {             // a product group's page (2 Jan 2027)
             return 'live';
         }
 

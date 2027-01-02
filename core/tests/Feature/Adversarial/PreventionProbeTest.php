@@ -1,7 +1,5 @@
 <?php
 
-use App\Domain\Inventory\InventoryService;
-use App\Domain\Inventory\StockTarget;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AdvPayload;
 use Tests\Support\CatalogFixture;
@@ -135,64 +133,6 @@ it('REFUSES a slug that slugifies to nothing, instead of storing the product id 
     }
 });
 
-it('refuses a variant with neither colour nor size, in all three spellings of nothing', function () {
-    CatalogFixture::assumeSwitched();
-    $bags = CatalogFixture::child(CatalogFixture::fashionRoot(), 'Bags', 'حقائب');
-
-    actingAs(Staff::admin())->post('/manage/storefronts/1/products', AdvPayload::product($bags['id']))->assertRedirect();
-    $id = AdvPayload::newestProductId();
-
-    $rows = fn (): int => T::int(DB::table('catalog_product_variants')->where('product_id', $id)->count());
-    $before = $rows();
-
-    // Absent keys, explicit nulls, and empty strings — a dimensionless variant is not a variant,
-    // and "" is the spelling an HTML form actually sends.
-    foreach ([
-        ['label' => 'no-dimension row', 'is_active' => true],
-        ['label' => 'explicit nulls', 'color_id' => null, 'size_id' => null, 'is_active' => true],
-        ['label' => 'empty strings', 'color_id' => '', 'size_id' => '', 'is_active' => true],
-    ] as $payload) {
-        actingAs(Staff::admin())->postJson("/manage/products/{$id}/variants", $payload)->assertStatus(422);
-    }
-
-    expect($rows())->toBe($before);
-});
-
-it('refuses to delete a variant that has ledger history, and one that still holds units', function () {
-    CatalogFixture::assumeSwitched();
-    $bags = CatalogFixture::child(CatalogFixture::fashionRoot(), 'Bags', 'حقائب');
-    $sizeId = T::int(DB::table('catalog_sizes')->orderBy('id')->value('id'));
-
-    actingAs(Staff::admin())->post('/manage/storefronts/1/products', AdvPayload::product($bags['id']))->assertRedirect();
-    $id = AdvPayload::newestProductId();
-
-    // (a) history, zero units: given 5 then taken back to 0, so the row holds nothing and HAS a past.
-    actingAs(Staff::admin())->postJson("/manage/products/{$id}/variants", [
-        'label' => 'M', 'size_id' => $sizeId, 'is_active' => true,
-    ])->assertRedirect();
-    $withHistory = T::int(DB::table('catalog_product_variants')->where('product_id', $id)->orderByDesc('id')->value('id'));
-
-    app(InventoryService::class)->set(StockTarget::variant($id, $withHistory), 'express', 5, 'adjustment');
-    app(InventoryService::class)->set(StockTarget::variant($id, $withHistory), 'express', 0, 'adjustment');
-
-    expect(T::int(DB::table('inventory_movements')->where('variant_id', $withHistory)->count()))
-        ->toBeGreaterThan(0, 'the fixture must really have written ledger rows');
-
-    actingAs(Staff::admin())->deleteJson("/manage/products/{$id}/variants/{$withHistory}");
-    expect(DB::table('catalog_product_variants')->where('id', $withHistory)->exists())
-        ->toBeTrue('a variant with ledger movements was DELETED (AGENTS §2.22)');
-
-    // (b) units on hand.
-    actingAs(Staff::admin())->postJson("/manage/products/{$id}/variants", [
-        'label' => 'L', 'size_id' => $sizeId, 'is_active' => true, 'stock_express' => 7,
-    ])->assertRedirect();
-    $holdingUnits = T::int(DB::table('catalog_product_variants')->where('product_id', $id)->orderByDesc('id')->value('id'));
-
-    actingAs(Staff::admin())->deleteJson("/manage/products/{$id}/variants/{$holdingUnits}");
-    expect(DB::table('catalog_product_variants')->where('id', $holdingUnits)->exists())
-        ->toBeTrue('a variant holding units was DELETED');
-});
-
 it('refuses data-entry the admin-only storefront screens, on the server', function () {
     $de = Staff::dataEntry();
     $before = T::str(DB::table('storefronts')->where('id', 1)->value('name'));
@@ -231,21 +171,6 @@ it('refuses a primary category outside the chosen set, and a missing primary', f
         'category_ids' => [$bags['id'], $wallets['id']],
         'primary_category_id' => null,
     ]))->assertStatus(422);
-});
-
-it('refuses to convert a LIVE product to variants before the write-switch', function () {
-    // Deliberately NOT assumeSwitched(): this is the real, default state, and the guard is the
-    // one that keeps the storefront's stock reads consistent through the transition.
-    $liveId = T::int(DB::table('catalog_products')
-        ->whereNull('deleted_at')->where('is_active', true)->orderBy('id')->value('id'));
-    $sizeId = T::int(DB::table('catalog_sizes')->orderBy('id')->value('id'));
-
-    actingAs(Staff::admin())->postJson("/manage/products/{$liveId}/variants", [
-        'label' => 'M', 'size_id' => $sizeId, 'is_active' => true,
-    ]);
-
-    expect(T::int(DB::table('catalog_product_variants')->where('product_id', $liveId)->count()))
-        ->toBe(0, 'a LIVE product was converted to variants before the write-switch');
 });
 
 it('tells the operator WHY a destroy was refused, and changes nothing', function () {

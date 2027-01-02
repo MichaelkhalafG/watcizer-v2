@@ -278,6 +278,10 @@ final class CoreChecksumCommand extends Command
         'storefront_gift_offers', 'storefront_gift_choices', 'storefront_gift_unit_choices', 'order_gifts',
         // Pickups awaiting confirmation (29 Dec 2026): each new pay-at-store pickup's confirmation state.
         'pickup_checks',
+        // Product groups (2 Jan 2027): the groups, their products and their address on each shop, made on the Variants page.
+        'catalog_product_groups', 'catalog_product_group_members', 'storefront_product_groups',
+        // The ad catalog (2 Jan 2027): its choices, rules, search-rule switch and build history.
+        'storefront_ad_catalog_items', 'storefront_ad_catalog_rules', 'storefront_ad_catalog_builds', 'storefront_ad_catalog_settings',
     ];
 
     /**

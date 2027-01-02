@@ -69,6 +69,8 @@ final class PaymentInitiator
         string $orderNumber,
         float $amount,
         array $billing,
+        // the language of the page the order was placed on ('ar' | 'en'), for the way back; null = not told, English
+        ?string $language = null,
     ): ?InitiationResult {
         // TEST MODE (30 Dec 2026): a contract in test mode takes only an order marked as a test order, and a test order goes
         // to no other. The mark was written in the order's own transaction, from the pass this same request carried.
@@ -149,7 +151,8 @@ final class PaymentInitiator
             amountMinor: (int) round($amount * 100),
             currency: 'EGP',
             billing: $billing,
-            redirectUrl: $callbacks['redirection_url'],
+            // the browser's own way back names this order and its language (ReturnTicket, 2 Jan 2027)
+            redirectUrl: CallbackDestination::returnUrl($callbacks['redirection_url'], ReturnTicket::issue($orderId, $storefrontId, $language)),
             notifyUrl: $callbacks['notification_url'],
         );
 

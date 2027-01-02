@@ -36,7 +36,6 @@ interface ProductRow {
     waiting: number;
     is_active: boolean;
     archived: boolean;
-    variants: number;
     is_visible: boolean | null;
     is_featured: boolean | null;
     slug: string | null;
@@ -938,8 +937,8 @@ export default function ProductsIndex({
                             <option value="absent">
                                 {t("products.absent", "غير مضاف لهذا المتجر")}
                             </option>
-                            <option value="has_variants">
-                                {t("products.has_variants", "به مقاسات/ألوان")}
+                            <option value="retired_options">
+                                {t("products.retired_filter", "كان له خيارات قديمة بمخزون")}
                             </option>
                             <option value="archived">
                                 {t("products.filter_archived", "المؤرشف")}

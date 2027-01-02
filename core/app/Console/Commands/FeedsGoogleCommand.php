@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\AdCatalog\AdCatalogBuilder;
 use App\Feeds\GoogleFeed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * WRITES each configured storefront's Google Merchant (Shopping) feed file (`GoogleFeed`,
@@ -20,7 +22,7 @@ final class FeedsGoogleCommand extends Command
 
     protected $description = "Write the storefronts' Google Merchant (Shopping) feed files";
 
-    public function handle(GoogleFeed $feed): int
+    public function handle(AdCatalogBuilder $builder): int
     {
         $asked = [];
         foreach ((array) $this->option('storefront') as $code) {
@@ -49,11 +51,24 @@ final class FeedsGoogleCommand extends Command
 
                 continue;
             }
-            $r = $feed->generate($code);
+            try {
+                $r = $builder->build('google', $code, 'schedule');
+            } catch (Throwable $e) {
+                $this->error("storefront {$code}: failed, the last good file is kept: ".$e->getMessage());
+                $status = self::FAILURE;
+
+                continue;
+            }
+            if ($r === null) {
+                $this->line("storefront {$code}: being built already");
+
+                continue;
+            }
+            $noMpn = $r['no_mpn'] ?? 0;
             Log::channel('scheduled')->info(sprintf('feeds:google storefront=%s products=%d bytes=%d file=%s ms=%d no_mpn=%d over_limit=%d',
-                $code, $r['products'], $r['bytes'], $r['changed'] ? 'replaced' : 'unchanged', (int) round($r['ms']), $r['no_mpn'], count($r['over_limit'])));
+                $code, $r['products'], $r['bytes'], $r['changed'] ? 'replaced' : 'unchanged', (int) round($r['ms']), $noMpn, count($r['over_limit'])));
             $this->line(sprintf('storefront %s: %d products (%d without an mpn), %.1f KB, %s, in %d ms',
-                $code, $r['products'], $r['no_mpn'], $r['bytes'] / 1024, $r['changed'] ? 'written' : 'unchanged (file kept)', (int) round($r['ms'])));
+                $code, $r['products'], $noMpn, $r['bytes'] / 1024, $r['changed'] ? 'written' : 'unchanged (file kept)', (int) round($r['ms'])));
             foreach ($r['over_limit'] as $o) {
                 $this->warn(sprintf('  product %d: %s is %d characters, over Google\'s %d — written whole, not cut', $o['id'], $o['field'], $o['length'], $o['limit']));
             }

@@ -136,9 +136,8 @@ it('parks the screens the team is not meant to open, instead of linking to them'
         ->and($byKey['placement']['href'])->toContain('/placement')
         ->and($byKey['lookups']['href'])->toContain('/manage/lookups/brands');
 
-    // And there is deliberately no "variants" item: the panel lives inside the product form, so a
-    // nav entry would promise a screen that does not exist.
-    expect($byKey)->not->toHaveKey('variants');
+    // product groups (2 Jan 2027): a page of its own, for every shop at once
+    expect($byKey['variants']['href'])->toEndWith('/manage/variants')->and($byKey['variants']['href'])->not->toContain('/storefronts/');
 });
 
 it('lights the active nav item from the route name, not the URL', function () {

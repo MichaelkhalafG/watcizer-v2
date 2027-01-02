@@ -171,6 +171,8 @@ Schedule::command('feeds:meta')->hourlyAt(40)->withoutOverlapping();
 | columns. Hourly at :45, after the Meta run, without overlapping. A storefront with no token: nothing.
 */
 Schedule::command('feeds:google')->hourlyAt(45)->withoutOverlapping();
+// THE AD CATALOG (2 Jan 2027): every minute, only what was asked for on its page or what a campaign's start or end made old
+Schedule::command('feeds:due')->everyMinute()->withoutOverlapping();
 // THE PUBLIC PRODUCT FEED (2026-11-17): read-only data for assistants, every active shop, linked from /llms.txt
 Schedule::command('feeds:public')->hourlyAt(50)->withoutOverlapping();
 

@@ -85,6 +85,8 @@ class OrderController extends Controller
             'coupon' => Val::nstr($data, 'coupon'),
             'fulfilment' => Val::nstr($data, 'fulfilment') ?? 'delivery',
             'pickup_store_id' => Val::nint($data, 'pickup_store_id'),
+            // the language of the checkout page, for the way back from an online payment (2 Jan 2027); anything else is ignored
+            'language' => in_array($request->input('language'), ['ar', 'en'], true) ? $request->input('language') : null,
             // a pay-at-store pickup's checks (29 Dec 2026): the hidden field, the signed opening time, the device's own id.
             // Read as they come and never a validation error: a wrong one is refused or marked by StorefrontCheckout.
             'pickup_website' => self::short($request->input('website')),

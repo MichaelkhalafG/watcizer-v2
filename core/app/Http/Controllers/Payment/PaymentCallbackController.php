@@ -18,6 +18,7 @@ use App\Domain\Payment\MyFatoorahProvider;
 use App\Domain\Payment\PaymobProvider;
 use App\Domain\Payment\ProviderCredentials;
 use App\Domain\Payment\ProviderRegistry;
+use App\Domain\Payment\ReturnTicket;
 use App\Http\Controllers\Compat\CheckoutCompatController;
 use App\Models\Storefront\Storefront;
 use App\Models\Storefront\StorefrontPaymentProvider;
@@ -104,6 +105,24 @@ final class PaymentCallbackController
         }
 
         return $this->process($request, (int) $storefrontRow->id, $provider);
+    }
+
+    /**
+     * The shopper's own way back (2 Jan 2027): the callback above with the payment's {@see ReturnTicket} at the end.
+     *
+     * The SAME handler and the same checks, line for line: the ticket decides nothing about the payment. It names the order
+     * and the language for the landing, so "the provider did not answer" can be told as what it is - being confirmed - with
+     * the order's number, in the shopper's language. A changed, foreign or expired ticket is dropped and the request is
+     * an ordinary callback.
+     */
+    public function handleReturn(Request $request, string $storefront, string $provider, string $ticket): JsonResponse|RedirectResponse
+    {
+        $storefrontRow = Storefront::query()->where('code', $storefront)->first();
+        if ($storefrontRow !== null && StorefrontHost::serves($request, (int) $storefrontRow->id)) {
+            ReturnTicket::read($ticket, (int) $storefrontRow->id)?->attachTo($request);
+        }
+
+        return $this->handle($request, $storefront, $provider);
     }
 
     /**
@@ -204,7 +223,7 @@ final class PaymentCallbackController
             }
             $verdict = $implementation->verifyCallback($payload, $credentials);
             if (! $verdict->signatureValid) {
-                return $this->fail($request, 403, 'signature did not verify against this contract', $context, landing: $storefrontId);
+                return $this->fail($request, 403, $verdict->answered ? 'signature did not verify against this contract' : 'the provider did not answer', $context, landing: $storefrontId);
             }
 
             // ── 3. ownership ────────────────────────────────────────────────────────────────
@@ -590,7 +609,10 @@ final class PaymentCallbackController
             // and the place, never the exception's own text next to payment context.
             Log::error('payment callback failed: '.$e::class.' at '.basename($e->getFile()).':'.$e->getLine(), $context);
 
-            return self::land($request, $storefrontId, Landing::FAILED, null, 'failed');
+            // A fault of ours says nothing about the payment: with a ticket the shopper is told it is being confirmed.
+            return $request->isMethod('POST') || ReturnTicket::of($request) === null
+                ? self::land($request, $storefrontId, Landing::FAILED, null, 'failed')
+                : self::landUnknown($request, $storefrontId);
         }
     }
 
@@ -789,6 +811,11 @@ final class PaymentCallbackController
         Log::channel('payments')->warning('payment callback refused: '.$why, $line);
 
         if ($landing !== null && ! $request->isMethod('POST')) {
+            if (ReturnTicket::of($request) !== null) {
+                // Nothing here is the provider saying "failed or cancelled" (2 Jan 2027), so the page does not say it either.
+                return self::landUnknown($request, $landing);
+            }
+
             // No order number: before ownership is proven the reference is a claim, and after a
             // failed ownership check it is another shop's order.
             return redirect(StorefrontUrls::paymentLanding($landing, Landing::FAILED, null));
@@ -877,7 +904,30 @@ final class PaymentCallbackController
             return self::providerAnswer($message ?? ($status === Landing::PAID ? 'ok' : 'failed'));
         }
 
-        return redirect(StorefrontUrls::paymentLanding($storefrontId, $status, $orderNumber));
+        $ticket = ReturnTicket::of($request);
+        // The provider's answer outranks the ticket: when they name two orders, the answer's is shown and the page does not
+        // ask about the other one.
+        $same = $status === Landing::PENDING && $ticket !== null && $orderNumber !== null && self::numberOf($ticket) === $orderNumber;
+
+        return redirect(StorefrontUrls::paymentLanding($storefrontId, $status, $orderNumber, $ticket->language ?? 'en', $same ? $ticket->code : null));
+    }
+
+    /** The shopper is back and nothing is known about the payment: "being confirmed", by the ticket's own order. */
+    private static function landUnknown(Request $request, int $storefrontId): RedirectResponse
+    {
+        $ticket = ReturnTicket::of($request);
+
+        return redirect(StorefrontUrls::paymentLanding($storefrontId, Landing::PENDING, $ticket === null ? null : self::numberOf($ticket), $ticket->language ?? 'en', $ticket?->code));
+    }
+
+    /** The ticket's order number; null when even the database does not answer (the landing then shows none). */
+    private static function numberOf(ReturnTicket $ticket): ?string
+    {
+        try {
+            return $ticket->orderNumber();
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /** A 200 with one sentence: all a provider's server needs in order to stop retrying. */

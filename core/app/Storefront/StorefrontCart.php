@@ -5,7 +5,6 @@ namespace App\Storefront;
 use App\Domain\Addons\CartAddons;
 use App\Domain\Campaigns\CampaignPrices;
 use App\Domain\Gifts\CartGift;
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Promotions\CartLine;
 use App\Domain\Promotions\CartSnapshot;
 use App\Domain\Promotions\CouponStatus;
@@ -26,14 +25,14 @@ use stdClass;
  * storefront of the request PATH (`StorefrontContext`), and compat's own lookups are scoped the same way
  * (`CompatCart::find` → `storefront_id`), so a cart made here is invisible to the other storefront's cart.
  *
- * What it adds to what compat can do: a line carries a VARIANT. A product that sells through variants (any active
- * `catalog_product_variants` row) is only buyable as one of them; a product that has none is only buyable as itself
- * — the same rule `ProductDetail` states for the product page (wave 3.5). The checks, in order, at the door:
+ * A line is a product. The old options (`catalog_product_variants`) are retired since 2 Jan 2027: a colour or a size is a
+ * product of its own. A line that still names one - an old cart, a page opened before the release - is refused, and is
+ * never turned into the plain product. The checks, in order, at the door:
  *   1. the product is placed, visible, published and active on THIS storefront (the listing's own visibility);
- *   2. a variant exactly when the product has variants; the variant belongs to the product and is active;
- *   3. the quantity fits the chosen stock bucket (Express / Market) of the variant, or of the product.
- * The price is never the client's: `StorefrontPricing` on the storefront's effective price (and the variant's
- * `price_delta`, as on the product page), re-resolved on every read so a stale line never shows an old price.
+ *   2. it names no old option;
+ *   3. the quantity fits the chosen stock bucket (Express / Market).
+ * The price is never the client's: `StorefrontPricing` on the storefront's effective price, re-resolved on every read so
+ * a stale line never shows an old price.
  *
  * A line is keyed by (cart, product, variant, bucket); setting a line replaces its quantity, as compat's
  * `add_to_cart` does. Lines are re-checked on every read: a line that can no longer be bought says why
@@ -50,7 +49,6 @@ final class StorefrontCart
 
     public function __construct(
         private readonly StorefrontContext $ctx,
-        private readonly InventoryService $inventory,
         private readonly ProductCards $cards,
         private readonly StorefrontCache $cache,
     ) {}
@@ -92,7 +90,7 @@ final class StorefrontCart
     /**
      * The door's checks for a line, WITHOUT writing anything — so a refused add never leaves an empty cart behind.
      * `bucket` null picks Express when it covers the quantity, else Market (how the storefront chooses today).
-     * Refusals: `unavailable`, `variant_required`, `variant_not_allowed`, `variant_mismatch`, `insufficient_stock`.
+     * Refusals: `unavailable`, `variant_unavailable` (an old option), `insufficient_stock`.
      *
      * @return array{refusal: ?string, bucket: string, price: float}
      */
@@ -103,29 +101,16 @@ final class StorefrontCart
         if ($product === null) {
             return $refuse('unavailable');
         }
-        $hasVariants = $this->inventory->hasVariants($productId);
-        if ($hasVariants && $variantId === null) {
-            return $refuse('variant_required');
-        }
-        if (! $hasVariants && $variantId !== null) {
-            return $refuse('variant_not_allowed');
+        if ($variantId !== null) {
+            return $refuse('variant_unavailable');
         }
         $stock = $product['stock'];
-        $delta = 0.0;
-        if ($variantId !== null) {
-            $variant = $this->variants([$variantId])[$variantId] ?? null;
-            if ($variant === null || $variant['product_id'] !== $productId) {
-                return $refuse('variant_mismatch');
-            }
-            $stock = $variant['stock'];
-            $delta = $variant['delta'];
-        }
         $bucket ??= $stock['Express'] >= $quantity ? 'Express' : 'Market';
         if ($quantity > $stock[$bucket === 'Market' ? 'Market' : 'Express']) {
             return ['refusal' => 'insufficient_stock', 'bucket' => $bucket, 'price' => 0.0];
         }
 
-        return ['refusal' => null, 'bucket' => $bucket, 'price' => $this->unitPrice($product, $delta)];
+        return ['refusal' => null, 'bucket' => $bucket, 'price' => $this->unitPrice($product)];
     }
 
     /**
@@ -354,23 +339,13 @@ final class StorefrontCart
             $rows[] = Row::cast($raw);
         }
         $productIds = array_values(array_unique(array_map(fn (stdClass $r) => Row::int($r, 'product_id'), $rows)));
-        $variantIds = array_values(array_filter(array_map(fn (stdClass $r) => Row::nint($r, 'variant_id'), $rows), fn (?int $v) => $v !== null));
         $buyable = $this->buyable($productIds);
-        $variants = $this->variants($variantIds);
         $cards = [];
         if ($productIds !== []) {
             foreach ($this->cards->build($this->cards->base()->whereIn('sp.product_id', $productIds)->select(ProductCards::columns())->get()->all()) as $card) {
                 $cards[is_numeric($card['id'] ?? null) ? (int) $card['id'] : 0] = $card;
             }
         }
-
-        // ONE query for every plain line, not one per line: a cart of ten products paid ten `exists` reads
-        // (CartQueryBudgetTest, 2026-10-21). The same question as `hasVariants()` — any variant row, active or not.
-        $plainIds = array_values(array_unique(array_map(
-            fn (stdClass $r) => Row::int($r, 'product_id'),
-            array_filter($rows, fn (stdClass $r) => Row::nint($r, 'variant_id') === null),
-        )));
-        $withVariants = array_fill_keys($this->inventory->productsWithVariants($plainIds), true);
 
         $items = [];
         $count = 0;
@@ -383,19 +358,16 @@ final class StorefrontCart
             $bucket = Row::nstr($r, 'type_stock') ?? 'Express';
             $quantity = Row::int($r, 'quantity');
             $product = $buyable[$productId] ?? null;
-            $variant = $variantId === null ? null : ($variants[$variantId] ?? null);
             $problem = null;
             $stock = 0;
             $unit = null;
             if ($product === null) {
                 $problem = 'unavailable';
-            } elseif ($variantId === null && isset($withVariants[$productId])) {
-                $problem = 'variant_required';
-            } elseif ($variantId !== null && ($variant === null || $variant['product_id'] !== $productId)) {
-                $problem = 'variant_unavailable';
+            } elseif ($variantId !== null) {
+                $problem = 'variant_unavailable';   // an old option, retired 2 Jan 2027
             } else {
-                $stock = ($variant ?? $product)['stock'][$bucket] ?? 0;
-                $unit = $this->unitPrice($product, $variant['delta'] ?? 0.0);
+                $stock = $product['stock'][$bucket] ?? 0;
+                $unit = $this->unitPrice($product);
                 if ($quantity > $stock) {
                     $problem = 'insufficient_stock';
                 }
@@ -404,14 +376,15 @@ final class StorefrontCart
             if ($problem === null && $line !== null) {
                 $count += $quantity;
                 $subtotal += $line;
-                $promoLines[] = new CartLine(productId: $productId, variantId: $variantId, offerId: null,
+                $promoLines[] = new CartLine(productId: $productId, variantId: null, offerId: null,
                     quantity: $quantity, unitPrice: (float) $unit, typeStock: $bucket);
                 $promoItemIds[] = Row::int($r, 'id');
             }
             $items[] = [
                 'id' => Row::int($r, 'id'),
                 'product' => $cards[$productId] ?? ['id' => $productId],
-                'variant' => $variant === null ? null : ['id' => $variantId, 'label' => $variant['label'], 'size_id' => $variant['size_id'], 'color_id' => $variant['color_id']],
+                // always null since 2 Jan 2027; a page opened before the release still reads the field
+                'variant' => null,
                 'bucket' => $bucket,
                 'quantity' => $quantity,
                 'unit_price' => $unit,
@@ -524,44 +497,15 @@ final class StorefrontCart
     }
 
     /**
-     * ACTIVE variants by id (an inactive variant is not buyable — ProductDetail omits it too).
-     *
-     * @param  list<int>  $ids
-     * @return array<int, array{product_id: int, label: string, size_id: ?int, color_id: ?int, delta: float, stock: array{Express: int, Market: int}}>
-     */
-    private function variants(array $ids): array
-    {
-        if ($ids === []) {
-            return [];
-        }
-        $out = [];
-        foreach (DB::table('catalog_product_variants')->whereIn('id', $ids)->where('is_active', 1)
-            ->get(['id', 'product_id', 'label', 'size_id', 'color_id', 'price_delta', 'stock_express', 'stock_market']) as $raw) {
-            $r = Row::cast($raw);
-            $out[Row::int($r, 'id')] = [
-                'product_id' => Row::int($r, 'product_id'),
-                'label' => Row::str($r, 'label'),
-                'size_id' => Row::nint($r, 'size_id'),
-                'color_id' => Row::nint($r, 'color_id'),
-                'delta' => (float) Row::money($r, 'price_delta'),
-                'stock' => ['Express' => Row::int($r, 'stock_express'), 'Market' => Row::int($r, 'stock_market')],
-            ];
-        }
-
-        return $out;
-    }
-
-    /**
-     * What one unit costs: the valid sale when there is one, else the price — through `StorefrontPricing`, with the
-     * variant's delta added to both sides exactly as `ProductDetail::variants()` does for the product page.
+     * What one unit costs: the valid sale when there is one, else the price — through `StorefrontPricing`.
      *
      * @param  array{price: string, sale: ?string, stock: array{Express: int, Market: int}}  $product
      */
-    private function unitPrice(array $product, float $delta): float
+    private function unitPrice(array $product): float
     {
         $p = StorefrontPricing::resolve(
-            number_format((float) $product['price'] + $delta, 2, '.', ''),
-            $product['sale'] === null ? null : number_format((float) $product['sale'] + $delta, 2, '.', ''),
+            number_format((float) $product['price'], 2, '.', ''),
+            $product['sale'] === null ? null : number_format((float) $product['sale'], 2, '.', ''),
             'EGP',
         );
 

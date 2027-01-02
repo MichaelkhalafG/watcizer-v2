@@ -276,7 +276,7 @@ final class PlacementWriter
 
             $this->cache->forgetProduct($storefrontId, $productId);
             $this->cache->flushExceptProducts($storefrontId);
-        });
+        }, 3);   // again after a deadlock: a group and a product asking for one address at once (GroupAddress, 2 Jan 2027)
     }
 
     /**
@@ -583,11 +583,13 @@ final class PlacementWriter
                 ->where('storefront_id', $storefrontId)
                 ->where('slug', $slug)
                 ->where('product_id', '!=', $productId)
-                ->exists();
+                ->exists()
+                // a product group's page (2 Jan 2027); asked only for an address this product does not already have
+                || ($slug !== $current && GroupAddress::heldByGroup($storefrontId, $slug));
             if ($taken) {
                 throw new FieldRefusal(
                     'slug',
-                    ManageText::t('placement.slug_taken', 'الرابط «:slug» مستخدم بالفعل لمنتج آخر في هذا المتجر. الروابط لا تتكرر داخل المتجر الواحد. اكتب رابطًا مختلفًا، أو اترك الخانة فارغة ليُولّد من العنوان الإنجليزي تلقائيًا.', ['slug' => $slug]),
+                    ManageText::t('placement.slug_taken', 'الرابط «:slug» مستخدم بالفعل لمنتج آخر أو لمجموعة منتجات في هذا المتجر. الروابط لا تتكرر داخل المتجر الواحد. اكتب رابطًا مختلفًا، أو اترك الخانة فارغة ليُولّد من العنوان الإنجليزي تلقائيًا.', ['slug' => $slug]),
                 );
             }
 
@@ -699,6 +701,7 @@ final class PlacementWriter
                 ->where('slug', $slug)
                 ->where('product_id', '!=', $productId)
                 ->exists()
+            || GroupAddress::heldByGroup($storefrontId, $slug)
         ) {
             // The transform's own collision rule is "-{id}" (A-17); a hand edit that collides with
             // a THIRD row then walks -2, -3, … so the loop always terminates.
@@ -725,7 +728,7 @@ final class PlacementWriter
             ['from_path' => $from, 'to_path' => $to, 'status' => 301, 'source' => 'slug_change'],
         );
         // a title URL that led to the old slug now leads to the new one, in one step (2026-12-06, TitleRedirects)
-        DB::table('storefront_redirects')->where('storefront_id', $storefrontId)->where('source', TitleRedirects::SOURCE)
+        DB::table('storefront_redirects')->where('storefront_id', $storefrontId)->whereIn('source', [TitleRedirects::SOURCE, GroupAddress::SOURCE])
             ->where('to_path', $from)->update(['to_path' => $to, 'updated_at' => now()]);
     }
 }

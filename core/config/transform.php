@@ -24,9 +24,7 @@ return [
     | it. Flipping it is a step of the switch-night runbook, and it must NOT
     | be flipped while any legacy path can still write a stock column.
     |
-    | What reads it: App\Domain\Catalog\ConversionGuard — the hard rule that a
-    | LIVE product may not be converted to sell through variants before the
-    | switch (wave 3.5 review 🟠-4, study §3.10.9 flag 1).
+    | What reads it: App\Domain\Catalog\PreSwitch.
     */
     'write_switch_completed' => (bool) env('CORE_WRITE_SWITCH_COMPLETED', false),
 
@@ -47,10 +45,7 @@ return [
     |
     | This is deliberately NOT the same flag as write_switch_completed above.
     | That one means "legacy has stopped writing"; this one means "we accept
-    | losing this work to a rebuild". ConversionGuard reads that one and keeps
-    | refusing, because converting a live product to variants while legacy can
-    | still write `products.quantity` corrupts stock — and stock is not
-    | recoverable by typing it again.
+    | losing this work to a rebuild".
     */
     'pre_switch_gates' => env('CORE_PRE_SWITCH_GATES', 'warn'),
 

@@ -255,7 +255,7 @@ final class OrderRecovery
 
         // Promotion gifts are not lines the customer chose: checkout grants them again if they still apply.
         $lines = DB::table('order_items')->where('order_id', $orderId)->where('is_reward', 0)->orderBy('id')
-            ->get(['product_id', 'offer_id', 'quantity', 'piece_price', 'type_stock', 'color_band', 'color_dial'])->all();
+            ->get(['product_id', 'variant_id', 'offer_id', 'quantity', 'piece_price', 'type_stock', 'color_band', 'color_dial'])->all();
         $productIds = array_values(array_filter(array_map(fn (object $l): ?int => Row::nint($l, 'product_id'), $lines)));
         $now = $cart->catalog($productIds, [])['products'];
         $visible = array_flip(array_map(fn (mixed $v): int => (int) (is_numeric($v) ? $v : 0), $productIds === [] ? [] : DB::table('storefront_product')
@@ -277,8 +277,8 @@ final class OrderRecovery
             ];
             $p = $productId === null ? null : ($now[$productId] ?? null);
             // An offer line (offers are retired), a product gone, hidden here, or sold through
-            // variants the compat cart cannot choose: nothing to put back.
-            if ($p === null || ! isset($visible[(int) $productId]) || $p['has_variants']) {
+            // variants the compat cart cannot choose, or a line that named an old option: nothing to put back.
+            if ($p === null || Row::nint($line, 'variant_id') !== null || ! isset($visible[(int) $productId]) || $p['has_variants']) {
                 $out[] = $entry + ['state' => [self::GONE], 'price' => null, 'type_stock' => null, 'available' => 0];
 
                 continue;

@@ -69,16 +69,17 @@ final class Landing
     /**
      * The landing for a REPLAY: an attempt on this transaction is already on record, so what the
      * shopper is told is what that record says.
+     *
+     * Only a record that SAYS the payment failed reads as failed (2 Jan 2027). A success that was not applied - the amount
+     * disagreed with the order - and money that went back are `pending`, as {@see self::of()} says of the first delivery:
+     * the webhook usually comes first, and the shopper who returned after it was told "not completed" about money taken.
      */
     public static function ofRecorded(?string $success, ?string $outcome): string
     {
         if ($success === 'true') {
             return self::PAID;
         }
-        if ($outcome === CallbackPolicy::OUTCOME_PENDING) {
-            return self::PENDING;
-        }
 
-        return self::FAILED;
+        return in_array($outcome, [null, '', CallbackPolicy::OUTCOME_FAILED], true) ? self::FAILED : self::PENDING;
     }
 }

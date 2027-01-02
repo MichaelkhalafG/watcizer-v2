@@ -229,7 +229,7 @@ final class CompatCart
     public function catalog(array $productIds, array $offerIds): array
     {
         $variantProducts = $productIds === [] ? [] : DB::table('catalog_product_variants')
-            ->whereIn('product_id', $productIds)->distinct()->pluck('product_id')
+            ->whereIn('product_id', $productIds)->whereNull('retired_at')->distinct()->pluck('product_id')
             ->map(fn (mixed $v): int => (int) (is_numeric($v) ? $v : 0))->all();
 
         $products = [];
@@ -287,7 +287,7 @@ final class CompatCart
      */
     public function hasVariants(int $productId): bool
     {
-        return DB::table('catalog_product_variants')->where('product_id', $productId)->exists();
+        return DB::table('catalog_product_variants')->where('product_id', $productId)->whereNull('retired_at')->exists();
     }
 
     /**

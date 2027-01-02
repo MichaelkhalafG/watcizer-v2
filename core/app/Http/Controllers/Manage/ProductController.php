@@ -6,7 +6,6 @@ use App\Domain\Access\Role;
 use App\Domain\Activity\ActivityLog;
 use App\Domain\Activity\ProductHistory;
 use App\Domain\Catalog\BulkPrice;
-use App\Domain\Catalog\ConversionGuard;
 use App\Domain\Catalog\FamilyForCategory;
 use App\Domain\Catalog\FieldRefusal;
 use App\Domain\Catalog\PlacementWriter;
@@ -17,7 +16,6 @@ use App\Domain\Catalog\ProductTrash;
 use App\Domain\Catalog\ProductWriter;
 use App\Domain\Catalog\SearchExposure;
 use App\Domain\Catalog\SpecBlocks;
-use App\Domain\Catalog\VariantWriter;
 use App\Domain\Notifications\StockAlerts;
 use App\Http\Middleware\EnsureStorefrontScope;
 use App\Models\Catalog\Product;
@@ -100,9 +98,7 @@ final class ProductController
     public function __construct(
         private readonly ProductWriter $products,
         private readonly PlacementWriter $placements,
-        private readonly VariantWriter $variants,
         private readonly FamilyForCategory $families,
-        private readonly ConversionGuard $conversion,
     ) {}
 
     /**
@@ -152,7 +148,7 @@ final class ProductController
                 // Filters that are not plain columns; applied by hand below and declared here
                 // so the whitelist, the URL and the reset button all know about them.
                 'category' => self::optionValues($categories),
-                'flag' => ['low_stock', 'no_arabic', 'unplaced', 'absent', 'has_variants', 'archived',
+                'flag' => ['low_stock', 'no_arabic', 'unplaced', 'absent', 'retired_options', 'archived',
                     // …and the one the dropped UNIQUE index used to make impossible: a supplier
                     // code carried by more than one product (2026-10-05).
                     'shared_sku',
@@ -240,7 +236,6 @@ final class ProductController
                 'is_featured' => [ManageText::t('products.featured', 'مميّز'), fn (array $row): string => $row['is_featured'] === true
                     ? ManageText::t('common.yes', 'نعم')
                     : ManageText::t('common.no', 'لا')],
-                'variants' => ManageText::t('inventory.variants', 'المقاسات/الألوان'),
                 'placement' => ManageText::t('banners.category', 'التصنيف'),
                 'missing' => [ManageText::t('products.missing_data_filter', 'بيانات ناقصة'), fn (array $row): string => implode(' | ', array_map(
                     static fn (mixed $token): string => Coerce::str($token),
@@ -319,7 +314,6 @@ final class ProductController
                 'in_stock' => Row::bool($row, 'in_stock'),
                 'is_active' => Row::bool($row, 'is_active'),
                 'archived' => Row::nstr($row, 'deleted_at') !== null,
-                'variants' => $extras['variants'][$id] ?? 0,
                 // Shoppers who asked to be e-mailed when it is back (stock alerts).
                 'waiting' => $waiting[$id] ?? 0,
                 'is_visible' => Row::nstr($row, 'sp_id') === null ? null : Row::bool($row, 'is_visible'),
@@ -1340,8 +1334,10 @@ final class ProductController
                     ->selectRaw('1')
                     ->limit(1);
             }),
-            'has_variants' => $query->whereExists(function (Builder $sub): void {
-                $sub->from('catalog_product_variants as v2')->whereColumn('v2.product_id', 'p.id')->selectRaw('1')->limit(1);
+            // the products whose stock was on old options (retired 2 Jan 2027): the team enters each colour or size anew
+            'retired_options' => $query->whereExists(function (Builder $sub): void {
+                $sub->from('catalog_product_variants as v2')->whereColumn('v2.product_id', 'p.id')->whereNotNull('v2.retired_at')
+                    ->whereRaw('v2.stock_express + v2.stock_market > 0')->selectRaw('1')->limit(1);
             }),
             /*
              * "Show me everything that is not finished." The SEVEN conditions are exactly the seven
@@ -1524,7 +1520,7 @@ final class ProductController
      * grouped query, never per row (AGENTS §2.24).
      *
      * @param  list<object>  $rows
-     * @return array{covers: array<int, string>, variants: array<int, int>, storefronts: array<int, array<int, bool>>, placement: array<int, array{nodes: int, primaries: int}>, image_problem: array<int, bool>, shared_sku: array<string, int>}
+     * @return array{covers: array<int, string>, storefronts: array<int, array<int, bool>>, placement: array<int, array{nodes: int, primaries: int}>, image_problem: array<int, bool>, shared_sku: array<string, int>}
      */
     private static function pageExtras(array $rows, ?int $storefrontId = null): array
     {
@@ -1533,7 +1529,7 @@ final class ProductController
             $ids[] = Row::int(Row::cast($raw), 'id');
         }
         if ($ids === []) {
-            return ['covers' => [], 'variants' => [], 'storefronts' => [], 'placement' => [], 'image_problem' => [], 'shared_sku' => []];
+            return ['covers' => [], 'storefronts' => [], 'placement' => [], 'image_problem' => [], 'shared_sku' => []];
         }
 
         // Placement shape on THIS storefront: how many nodes, and how many of them are primary.
@@ -1609,17 +1605,6 @@ final class ProductController
             $sharedSku[mb_strtolower(Row::str($row, 'sku'))] = Row::int($row, 'shared');
         }
 
-        $variants = [];
-        foreach (
-            DB::table('catalog_product_variants')
-                ->whereIn('product_id', $ids)
-                ->groupBy('product_id')
-                ->get(['product_id', DB::raw('COUNT(*) as variant_count')]) as $raw
-        ) {
-            $row = Row::cast($raw);
-            $variants[Row::int($row, 'product_id')] = Row::int($row, 'variant_count');
-        }
-
         // The cover rule is the read layer's own — `is_cover` first, then `sort` — so the first
         // row seen per product wins. One ordered read over 25 ids, not one query per row.
         $covers = [];
@@ -1652,7 +1637,7 @@ final class ProductController
             }
         }
 
-        return ['covers' => $covers, 'variants' => $variants, 'storefronts' => $visibility,
+        return ['covers' => $covers, 'storefronts' => $visibility,
             'placement' => $placement, 'image_problem' => $imageProblem, 'shared_sku' => $sharedSku];
     }
 
@@ -1855,22 +1840,29 @@ final class ProductController
                 'materials' => self::namePairs('catalog_materials', 'catalog_material_translations', 'material_id'),
             ],
             'families' => self::familyOptions(),
-            'variants' => [
-                'rows' => $productId === null ? [] : $this->variants->rows($productId),
-                // Part 1 (2026-11-04): the base price every row's full price is read against, and
-                // the product's own colour with whether a row carries it yet (1.4).
-                'summary' => $productId === null
-                    ? ['base_price' => '0.00', 'own_color' => null]
-                    : $this->variants->summary($productId),
-                'state' => $productId === null
-                    ? ['has_variants' => false, 'may_convert' => false, 'reason' => ManageText::t('variants.save_product_first_reason', 'احفظ المنتج أولًا ثم أضف المقاسات.'), 'write_switch_completed' => ConversionGuard::writeSwitchCompleted(), 'legacy_backed' => false]
-                    : $this->conversion->state($productId),
-            ],
+            'retired_options' => $productId === null ? [] : self::retiredOptions($productId),
             // Per-action state, so the screen can disable the control it must not offer AND say
             // why. The server refuses again on the write path.
             'pre_switch' => PreSwitch::state('product'),
-            'pre_switch_variant' => PreSwitch::state('variant'),
         ];
+    }
+
+    /**
+     * The old options of this product that still held units when they were retired (2 Jan 2027): the form warns the team not
+     * to type their total on the product.
+     *
+     * @return list<array{label: string, sku: string|null, units: int}>
+     */
+    private static function retiredOptions(int $productId): array
+    {
+        $out = [];
+        foreach (DB::table('catalog_product_variants')->where('product_id', $productId)->whereNotNull('retired_at')
+            ->whereRaw('stock_express + stock_market > 0')->orderBy('sort')->orderBy('id')->get(['label', 'sku', 'stock_express', 'stock_market']) as $raw) {
+            $row = Row::cast($raw);
+            $out[] = ['label' => Row::str($row, 'label'), 'sku' => Row::nstr($row, 'sku'), 'units' => Row::int($row, 'stock_express') + Row::int($row, 'stock_market')];
+        }
+
+        return $out;
     }
 
     /**

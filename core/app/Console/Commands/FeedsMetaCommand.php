@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\AdCatalog\AdCatalogBuilder;
 use App\Feeds\MetaFeed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * WRITES each configured storefront's Meta catalogue feed file (`MetaFeed`, config/feeds.php).
@@ -22,7 +24,7 @@ final class FeedsMetaCommand extends Command
 
     protected $description = "Write the storefronts' Meta catalogue feed files";
 
-    public function handle(MetaFeed $feed): int
+    public function handle(AdCatalogBuilder $builder): int
     {
         $asked = [];
         foreach ((array) $this->option('storefront') as $code) {
@@ -55,13 +57,26 @@ final class FeedsMetaCommand extends Command
 
                 continue;
             }
-            $r = $feed->generate($code);
+            try {
+                $r = $builder->build('meta', $code, 'schedule');
+            } catch (Throwable $e) {
+                $this->error("storefront {$code}: failed, the last good file is kept: ".$e->getMessage());
+                $status = self::FAILURE;
+
+                continue;
+            }
+            if ($r === null) {
+                $this->line("storefront {$code}: being built already");
+
+                continue;
+            }
             // The trace a scheduled run leaves (config/logging.php `scheduled`): one line per storefront.
             Log::channel('scheduled')->info(sprintf('feeds:meta storefront=%s products=%d bytes=%d file=%s ms=%d over_limit=%d',
                 $code, $r['products'], $r['bytes'], $r['changed'] ? 'replaced' : 'unchanged', (int) round($r['ms']), count($r['over_limit'])));
             $this->line(sprintf('storefront %s: %d products, %.1f KB, %s, in %d ms',
                 $code, $r['products'], $r['bytes'] / 1024, $r['changed'] ? 'written' : 'unchanged (file kept)', (int) round($r['ms'])));
-            $this->line(sprintf('  stock: %d express, %d market only, %d out of stock', $r['stock']['express'], $r['stock']['market'], $r['stock']['out']));
+            $stock = $r['stock'] ?? ['express' => 0, 'market' => 0, 'out' => 0];
+            $this->line(sprintf('  stock: %d express, %d market only, %d out of stock', $stock['express'], $stock['market'], $stock['out']));
             foreach ($r['over_limit'] as $o) {
                 $this->warn(sprintf('  product %d: %s is %d characters, over Meta\'s %d by %d — written whole, not cut',
                     $o['id'], $o['field'], $o['length'], $o['limit'], $o['length'] - $o['limit']));

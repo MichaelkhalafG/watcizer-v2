@@ -63,20 +63,24 @@ final class InventoryVerifyCommand extends Command
         $drift = [];
         $checked = 0;
 
-        foreach (DB::table('catalog_product_variants')->select(['id', 'product_id', 'stock_express', 'stock_market', 'is_active'])->orderBy('id')->cursor() as $variant) {
+        foreach (DB::table('catalog_product_variants')->select(['id', 'product_id', 'stock_express', 'stock_market', 'is_active', 'retired_at'])->orderBy('id')->cursor() as $variant) {
             $variantId = Row::int($variant, 'id');
             $productId = Row::int($variant, 'product_id');
             $express = Row::int($variant, 'stock_express');
             $market = Row::int($variant, 'stock_market');
             $active = Row::bool($variant, 'is_active');
 
-            $seen = $variantsByProduct[$productId] ?? ['express' => 0, 'market' => 0, 'active_in_stock' => false, 'count' => 0];
-            $variantsByProduct[$productId] = [
-                'express' => $seen['express'] + $express,
-                'market' => $seen['market'] + $market,
-                'active_in_stock' => $seen['active_in_stock'] || ($active && ($express > 0 || $market > 0)),
-                'count' => $seen['count'] + 1,
-            ];
+            // a RETIRED row keeps its own ledger (invariant 1 below) and is no part of its product (2 Jan 2027)
+            $retired = Row::nstr($variant, 'retired_at') !== null;
+            if (! $retired) {
+                $seen = $variantsByProduct[$productId] ?? ['express' => 0, 'market' => 0, 'active_in_stock' => false, 'count' => 0];
+                $variantsByProduct[$productId] = [
+                    'express' => $seen['express'] + $express,
+                    'market' => $seen['market'] + $market,
+                    'active_in_stock' => $seen['active_in_stock'] || ($active && ($express > 0 || $market > 0)),
+                    'count' => $seen['count'] + 1,
+                ];
+            }
 
             // invariant 1
             foreach (['express' => $express, 'market' => $market] as $bucket => $column) {

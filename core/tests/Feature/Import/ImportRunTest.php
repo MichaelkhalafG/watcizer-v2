@@ -294,7 +294,9 @@ it('is idempotent: the same file twice imports nothing the second time', functio
         ->and(T::int(DB::table('catalog_products')->count()))->toBe($countAfterFirst);
 });
 
-it('folds shoe sizes into variants and creates the sizes it does not have', function () {
+it('creates nothing for a product that lists sizes as options, and says so (2 Jan 2027)', function () {
+    $products = DB::table('catalog_products')->count();
+    $sizes = DB::table('catalog_sizes')->count();
     $report = importRows(implode("\n", [
         WooFixture::row(['ID' => 9900960, 'Type' => 'variable', 'SKU' => 'THS960', 'Name' => 'Tommy Hilfiger Leather Shoes',
             'Published' => '1', 'Visibility in catalog' => 'visible', 'Categories' => 'Men,Men > Men Shoes']),
@@ -304,15 +306,9 @@ it('folds shoe sizes into variants and creates the sizes it does not have', func
             'Regular price' => '3000', 'Parent' => 'THS960', 'Attribute 1 name' => 'Shoes Size', 'Attribute 1 value(s)' => '47']),
     ]));
 
-    $product = importedProduct('woo:9900960');
-    $variants = DB::table('catalog_product_variants')->where('product_id', Row::int($product, 'id'))->orderBy('id')->get(['label', 'size_id']);
-
-    expect($variants)->toHaveCount(2)
-        ->and(rowValue($variants[0], 'label'))->toBe('41');
-
-    // Our lookup has 40–45; the file goes to 47. The missing size is created rather than dropped.
-    expect($report->get('sizes_created'))->toBeGreaterThan(0);
-    expect(T::int(rowValue($variants[1], 'size_id')))->toBeGreaterThan(0);
+    expect($report->get('options_refused'))->toBe(1)
+        ->and(DB::table('catalog_products')->count())->toBe($products)
+        ->and(DB::table('catalog_sizes')->count())->toBe($sizes);
 });
 
 // ── 3. the dashboard, which is where the markers have to be usable ───────────────────────────

@@ -45,7 +45,7 @@ function importUnderExemption(SourceRow $row, ImportReport $report): ?int
 {
     $result = PreSwitch::allowing(
         ['product', 'variant', 'category', 'lookup', PreSwitch::SECONDARY_TREE_EDIT],
-        fn (): ?int => app(ProductImporter::class)->import($row, [2], $report, false, false),
+        fn (): ?int => app(ProductImporter::class)->import($row, [2], $report, false),
     );
 
     return is_int($result) ? $result : null;

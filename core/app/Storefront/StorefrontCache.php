@@ -46,6 +46,9 @@ final class StorefrontCache
         // W2, 29 Dec 2026: the product a slug names on a shop (its id; 0 = none), so a cached product page needs no query.
         // Forgotten with the product (forgetProduct); the slugs a product was found under are kept beside it.
         'product_slug' => ['ProductUpdated', 'StorefrontProductChanged', 'PlacementChanged'],
+        // 2 Jan 2027: product groups (ProductGroups) - the shop's index and one entry per group, with its products' prices
+        // and stock. Everything a listing card is staled by, and the Variants page, which flushes after every save.
+        'groups' => ['ProductGroupChanged', 'ProductUpdated', 'StockChanged', 'StorefrontProductChanged', 'PlacementChanged', 'LookupChanged', 'CampaignChanged'],
         // W2: whole answers that were rebuilt with queries on every request, even with every cache warm (answer()): a
         // listing page, the two rails of a product page, the article list and one article.
         'listing_answer' => ['PlacementChanged', 'StorefrontProductChanged', 'ProductUpdated', 'StockChanged', 'LookupChanged', 'CategoryTreeChanged', 'BannerChanged', 'PageTextChanged', 'CampaignChanged', 'StorefrontSettingsChanged'],

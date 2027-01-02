@@ -52,6 +52,6 @@ final class ApiModeGate
 
     private static function isCallback(Request $request): bool
     {
-        return $request->is('api/pay/*/callback', 'api/pay/*/*/callback', 'api/callback_payment');
+        return $request->is('api/pay/*/callback', 'api/pay/*/*/callback', 'api/pay/*/*/return/*', 'api/callback_payment');
     }
 }

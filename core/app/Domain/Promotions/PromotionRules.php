@@ -56,6 +56,18 @@ final class PromotionRules
         'fixed_discount',
     ];
 
+    /** The types that name an old option (2 Jan 2027): an old offer still reads; no offer is saved with one. */
+    public const RETIRED_TYPES = ['variant_quantity_min', 'free_variant'];
+
+    /**
+     * @param  list<string>  $types
+     * @return list<string> those an offer may be saved with
+     */
+    public static function offered(array $types): array
+    {
+        return array_values(array_diff($types, self::RETIRED_TYPES));
+    }
+
     /**
      * The three reward types that REDUCE what the customer pays.
      *

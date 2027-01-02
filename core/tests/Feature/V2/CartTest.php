@@ -3,7 +3,6 @@
 use App\Compat\CartIdentity;
 use App\Compat\CompatCart;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\T;
 
@@ -22,24 +21,6 @@ use function Pest\Laravel\postJson;
 
 const V2_CART_BF = '/api/v2/brandfashion';
 
-/**
- * A product visible on storefront 2 that sells through variants, and an active variant of it with Express stock.
- *
- * @return array{product: int, variant: int, stock: int, slug: string}
- */
-function cartVariantFixture(): array
-{
-    $row = T::row(DB::table('catalog_product_variants as v')
-        ->join('storefront_product as sp', fn (JoinClause $j) => $j->on('sp.product_id', '=', 'v.product_id')->where('sp.storefront_id', '=', 2)->where('sp.is_visible', '=', 1))
-        ->join('catalog_products as p', 'p.id', '=', 'v.product_id')
-        ->where('p.is_active', 1)->whereNull('p.deleted_at')
-        ->where('v.is_active', 1)->where('v.stock_express', '>=', 2)
-        ->orderBy('v.id')
-        ->first(['v.id as variant_id', 'v.product_id', 'v.stock_express', 'sp.slug']));
-
-    return ['product' => T::int($row->product_id), 'variant' => T::int($row->variant_id), 'stock' => T::int($row->stock_express), 'slug' => T::str($row->slug)];
-}
-
 /** A product visible on storefront 2 with no active variant and Express stock. */
 function cartPlainFixture(): int
 {
@@ -51,34 +32,37 @@ function cartPlainFixture(): int
         ->orderBy('p.id')->value('p.id'));
 }
 
+/** @return array{product: int, stock: int, slug: string} */
+function cartLineFixture(): array
+{
+    $id = cartPlainFixture();
+
+    return ['product' => $id, 'stock' => T::int(DB::table('catalog_products')->where('id', $id)->value('stock_express')),
+        'slug' => T::str(DB::table('storefront_product')->where('storefront_id', 2)->where('product_id', $id)->value('slug'))];
+}
+
 /** @return array<string, string> */
 function cartGuestHeader(string $token): array
 {
     return ['X-Guest-Token' => $token];
 }
 
-it('lets a guest add a size, at the product page\'s own price, and gives the guest a token', function () {
-    $f = cartVariantFixture();
-    $res = postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'variant_id' => $f['variant'], 'bucket' => 'Express', 'quantity' => 1])->assertOk();
+it('lets a guest add a product, at the product page\'s own price, and gives the guest a token', function () {
+    $f = cartLineFixture();
+    $res = postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'bucket' => 'Express', 'quantity' => 1])->assertOk();
     $token = T::str($res->headers->get('X-Guest-Token'));
     expect($token)->toMatch('/^[0-9a-f-]{36}$/')
         ->and($res->headers->get('Cache-Control'))->toContain('no-store');
 
     $line = T::rows($res->json('data.items'))[0];
-    expect(T::int(T::arr($line['variant'])['id']))->toBe($f['variant'])
+    expect($line['variant'])->toBeNull()
         ->and($line['bucket'])->toBe('Express')
         ->and($line['problem'])->toBeNull();
 
-    // The same price the product page shows for that variant.
-    $detail = getJson(V2_CART_BF.'/products/'.$f['slug'])->assertOk();
-    $price = null;
-    foreach (T::rows($detail->json('product.variants')) as $v) {
-        if (T::int($v['id']) === $f['variant']) {
-            $p = T::arr($v['price']);
-            $price = $p['has_sale'] === true ? T::float($p['sale_amount']) : T::float($p['amount']);
-        }
-    }
-    expect($price)->not->toBeNull()->and(T::float($line['unit_price']))->toBe($price);
+    // The same price the product page shows.
+    $p = T::arr(getJson(V2_CART_BF.'/products/'.$f['slug'])->assertOk()->json('product.price'));
+    $price = $p['has_sale'] === true ? T::float($p['sale_amount']) : T::float($p['amount']);
+    expect(T::float($line['unit_price']))->toBe($price);
 
     // Read back with the token.
     $again = getJson(V2_CART_BF.'/cart', cartGuestHeader($token))->assertOk();
@@ -87,22 +71,19 @@ it('lets a guest add a size, at the product page\'s own price, and gives the gue
 });
 
 it('refuses each line it cannot sell, by its code, and leaves no cart behind for a refused first add', function () {
-    $f = cartVariantFixture();
-    $plain = cartPlainFixture();
-    $otherVariant = T::int(DB::table('catalog_product_variants')->where('product_id', '!=', $f['product'])->where('is_active', 1)->value('id'));
+    $f = cartLineFixture();
     $hidden = T::int(DB::table('storefront_product as sp')->join('catalog_products as p', 'p.id', '=', 'sp.product_id')
         ->where('sp.storefront_id', 2)->where('sp.is_visible', 0)->where('p.is_active', 1)->whereNull('p.deleted_at')->value('p.id'));
     $carts = DB::table('carts')->count();
 
     $cases = [
-        'variant_required' => ['product_id' => $f['product'], 'quantity' => 1],
-        'variant_not_allowed' => ['product_id' => $plain, 'variant_id' => $f['variant'], 'quantity' => 1],
-        'variant_mismatch' => ['product_id' => $f['product'], 'variant_id' => $otherVariant, 'quantity' => 1],
+        // an old option (2 Jan 2027): refused whatever it names, never sold as the plain product
+        'variant_unavailable' => ['product_id' => $f['product'], 'variant_id' => 1, 'quantity' => 1],
         'unavailable' => ['product_id' => $hidden, 'quantity' => 1],
     ];
     // The stock refusal is reachable only under the quantity cap (99); the dev fixture holds far fewer.
     if ($f['stock'] < 99) {
-        $cases['insufficient_stock'] = ['product_id' => $f['product'], 'variant_id' => $f['variant'], 'bucket' => 'Express', 'quantity' => $f['stock'] + 1];
+        $cases['insufficient_stock'] = ['product_id' => $f['product'], 'bucket' => 'Express', 'quantity' => $f['stock'] + 1];
     }
     $wrong = [];
     foreach ($cases as $code => $body) {
@@ -115,8 +96,8 @@ it('refuses each line it cannot sell, by its code, and leaves no cart behind for
 });
 
 it('keeps the cart on its own storefront: invisible to the other one through v2 and through compat', function () {
-    $f = cartVariantFixture();
-    $token = T::str(postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'variant_id' => $f['variant'], 'quantity' => 1])->assertOk()->headers->get('X-Guest-Token'));
+    $f = cartLineFixture();
+    $token = T::str(postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'quantity' => 1])->assertOk()->headers->get('X-Guest-Token'));
 
     $wz = getJson('/api/v2/watchizer/cart', cartGuestHeader($token))->assertOk();
     expect($wz->json('data.id'))->toBeNull()->and(T::rows($wz->json('data.items')))->toBe([])
@@ -125,10 +106,10 @@ it('keeps the cart on its own storefront: invisible to the other one through v2 
 });
 
 it('sets a line rather than adding to it, and lets only its own shopper change or remove it', function () {
-    $f = cartVariantFixture();
-    $first = postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'variant_id' => $f['variant'], 'bucket' => 'Express', 'quantity' => 1])->assertOk();
+    $f = cartLineFixture();
+    $first = postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'bucket' => 'Express', 'quantity' => 1])->assertOk();
     $token = T::str($first->headers->get('X-Guest-Token'));
-    $again = postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'variant_id' => $f['variant'], 'bucket' => 'Express', 'quantity' => 2], cartGuestHeader($token))->assertOk();
+    $again = postJson(V2_CART_BF.'/cart/items', ['product_id' => $f['product'], 'bucket' => 'Express', 'quantity' => 2], cartGuestHeader($token))->assertOk();
     $lines = T::rows($again->json('data.items'));
     expect($lines)->toHaveCount(1)->and(T::int($lines[0]['quantity']))->toBe(2);
     $item = T::int($lines[0]['id']);

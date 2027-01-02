@@ -37,8 +37,8 @@ final class PaymentIntent
          * cannot fill these from.
          *
          * `redirectUrl` is where the SHOPPER'S BROWSER returns (a GET); `notifyUrl` is the
-         * server-to-server processed callback (a POST). They are the same address here, told
-         * apart by method — see CallbackDestination.
+         * server-to-server processed callback (a POST). The browser's address carries the payment's
+         * ReturnTicket since 2 Jan 2027 — see CallbackDestination::returnUrl().
          */
         public readonly ?string $redirectUrl = null,
         public readonly ?string $notifyUrl = null,

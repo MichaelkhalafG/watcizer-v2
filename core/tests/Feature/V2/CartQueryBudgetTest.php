@@ -3,7 +3,6 @@
 use App\Compat\CompatCart;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\V2\ApiTestHelpers as H;
@@ -77,29 +76,11 @@ function cqbPlain(int $skip = 0): array
     ];
 }
 
-/**
- * A visible storefront-1 product with an active, in-stock variant.
- *
- * @return array{id: int, variant: int}
- */
-function cqbVariant(): array
-{
-    $row = T::row(DB::table('catalog_product_variants as v')
-        ->join('storefront_product as sp', fn (JoinClause $j) => $j->on('sp.product_id', '=', 'v.product_id')->where('sp.storefront_id', '=', 1)->where('sp.is_visible', '=', 1))
-        ->join('catalog_products as p', 'p.id', '=', 'v.product_id')
-        ->whereNull('p.deleted_at')->where('p.is_active', 1)
-        ->where('v.is_active', 1)->where('v.stock_express', '>=', 3)
-        ->orderBy('v.product_id')->orderBy('v.id')
-        ->first(['v.product_id', 'v.id as variant_id']));
-
-    return ['id' => Row::int($row, 'product_id'), 'variant' => Row::int($row, 'variant_id')];
-}
-
 it('prints the compat cart path for the record, and holds the v2 cart to its budget', function () {
     $a = cqbPlain(0);
     $b = cqbPlain(1);
-    $v = cqbVariant();
-    expect($a['id'])->toBeGreaterThan(0)->and($b['id'])->not->toBe($a['id'])->and($v['variant'])->toBeGreaterThan(0);
+    $v = cqbPlain(2);
+    expect($a['id'])->toBeGreaterThan(0)->and($b['id'])->not->toBe($a['id'])->and($v['id'])->not->toBeIn([$a['id'], $b['id']]);
 
     // ── BEFORE: compat, driven as the storefront drove it ─────────────────────────────────────
     $compatToken = (string) Str::uuid();
@@ -118,7 +99,7 @@ it('prints the compat cart path for the record, and holds the v2 cart to its bud
     $after = [];
     $after['add_plain_cold'] = cqbMeasure(fn () => $v2()->postJson(H::base('cart/items'), ['product_id' => $a['id'], 'quantity' => 1])->assertOk());
     $after['get_1_line'] = cqbMeasure(fn () => $v2()->getJson(H::base('cart'))->assertOk());
-    $after['add_variant'] = cqbMeasure(fn () => $v2()->postJson(H::base('cart/items'), ['product_id' => $v['id'], 'variant_id' => $v['variant'], 'quantity' => 1])->assertOk());
+    $after['add_second'] = cqbMeasure(fn () => $v2()->postJson(H::base('cart/items'), ['product_id' => $v['id'], 'quantity' => 1])->assertOk());
     $after['add_plain_warm'] = cqbMeasure(fn () => $v2()->postJson(H::base('cart/items'), ['product_id' => $b['id'], 'quantity' => 2])->assertOk());
     $after['get_3_lines'] = cqbMeasure(fn () => $v2()->getJson(H::base('cart'))->assertOk());
 
@@ -130,10 +111,8 @@ it('prints the compat cart path for the record, and holds the v2 cart to its bud
 
     fwrite(STDERR, "\ncart budget — BEFORE (compat): ".json_encode($before)."\ncart budget — AFTER (v2): ".json_encode($after)."\n");
 
-    // A read must not grow with the lines in it. The one query a three-line read may add over a one-line read
-    // is the variants-by-id lookup, which exists only when a variant line exists — not one per line. Before
-    // the batched `productsWithVariants()` this read paid one `exists` per plain line (11 → 13 measured).
-    expect($after['get_3_lines']['queries'])->toBeLessThanOrEqual($after['get_1_line']['queries'] + 1);
+    // A read must not grow with the lines in it.
+    expect($after['get_3_lines']['queries'])->toBeLessThanOrEqual($after['get_1_line']['queries']);
 
     // The ceilings: measured 2026-10-21 on the dev database, demo variants on (RUN record), plus headroom.
     // Warm: GET 11/12, POST 19–21, PATCH 18, DELETE 13; 12–23 ms in-process. Compat's path, for the record:
@@ -149,10 +128,10 @@ it('prints the compat cart path for the record, and holds the v2 cart to its bud
     expect($after['get_1_line']['queries'])->toBeLessThanOrEqual(13)
         ->and($after['get_3_lines']['queries'])->toBeLessThanOrEqual(13)
         ->and($after['add_plain_warm']['queries'])->toBeLessThanOrEqual(22)
-        ->and($after['add_variant']['queries'])->toBeLessThanOrEqual(22)
+        ->and($after['add_second']['queries'])->toBeLessThanOrEqual(22)
         ->and($after['patch_line']['queries'])->toBeLessThanOrEqual(20)
         ->and($after['delete_line']['queries'])->toBeLessThanOrEqual(14);
-    foreach (['get_1_line', 'get_3_lines', 'add_plain_warm', 'add_variant', 'patch_line', 'delete_line'] as $k) {
+    foreach (['get_1_line', 'get_3_lines', 'add_plain_warm', 'add_second', 'patch_line', 'delete_line'] as $k) {
         expect($after[$k]['ms'])->toBeLessThan(250.0, $k.' took '.$after[$k]['ms'].' ms warm');
     }
 });

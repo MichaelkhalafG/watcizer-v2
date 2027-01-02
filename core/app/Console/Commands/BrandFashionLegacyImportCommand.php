@@ -124,6 +124,13 @@ final class BrandFashionLegacyImportCommand extends Command
                 break;
             }
             $record = Coerce::arr(json_decode($line, true, 512, JSON_THROW_ON_ERROR));
+            if (Coerce::arr($record['variants'] ?? null) !== []) {
+                // a size or a colour is a product of its own since 2 Jan 2027: reported, never created
+                $importer->count('skip_has_options');
+                fputcsv($csv['skipped'], [Coerce::str($record['legacy_id'] ?? null), Coerce::str($record['legacy_url'] ?? null), Coerce::str($record['title_en'] ?? null), Coerce::str($record['sku'] ?? null), 'has_options', ''], escape: '\\');
+
+                continue;
+            }
             $plan = $importer->plan($record);
             $importer->count('plan_'.$plan['action']);
 

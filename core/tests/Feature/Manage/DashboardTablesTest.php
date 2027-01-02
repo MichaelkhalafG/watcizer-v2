@@ -201,6 +201,9 @@ it('names EVERY table the dashboard authors, in order, so adding one is a delibe
         'storefront_gift_offers', 'storefront_gift_choices', 'storefront_gift_unit_choices', 'order_gifts',
         // Pickups awaiting confirmation (29 Dec 2026): dropping it would leave unconfirmed pickups open for ever.
         'pickup_checks',
+        // Product groups and the ad catalog (2 Jan 2027): a rebuild would unlink every group and forget what ads may show.
+        'catalog_product_groups', 'catalog_product_group_members', 'storefront_product_groups',
+        'storefront_ad_catalog_items', 'storefront_ad_catalog_rules', 'storefront_ad_catalog_builds', 'storefront_ad_catalog_settings',
     ]);
 
     foreach (CoreChecksumCommand::DASHBOARD_TABLES as $table) {

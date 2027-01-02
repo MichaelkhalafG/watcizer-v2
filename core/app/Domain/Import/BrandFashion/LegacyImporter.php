@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Import\BrandFashion;
 
 use App\Domain\Catalog\FieldRefusal;
-use App\Domain\Catalog\LookupWriter;
 use App\Domain\Catalog\PlacementWriter;
 use App\Domain\Catalog\ProductWriter;
 use App\Domain\Catalog\SpecBlocks;
-use App\Domain\Catalog\VariantWriter;
 use App\Domain\Import\CategoryMap;
 use App\Domain\Import\CategoryMerger;
 use App\Domain\Inventory\Actor;
@@ -147,10 +145,8 @@ final class LegacyImporter
     public function __construct(
         private readonly ProductWriter $products,
         private readonly PlacementWriter $placements,
-        private readonly VariantWriter $variants,
         private readonly InventoryService $inventory,
         private readonly MediaStore $media,
-        private readonly LookupWriter $lookupWriter,
     ) {}
 
     /**
@@ -573,32 +569,14 @@ final class LegacyImporter
             }
 
             // ── stock (history — after everything undoable) ──
-            $variants = Coerce::arr($record['variants'] ?? null);
             $stock = Coerce::arr($record['stock'] ?? null);
-            if ($stockMode === self::STOCK_LEDGER && $variants === []) {
+            if ($stockMode === self::STOCK_LEDGER) {
                 $qty = Coerce::int($stock['quantity'] ?? null);
                 if (Coerce::bool($stock['managed'] ?? false) && $qty > 0) {
                     $this->inventory->set(StockTarget::product($productId), InventoryService::BUCKET_EXPRESS, $qty, 'import',
                         null, Actor::system(), $this->storefrontId, self::REF_PREFIX.$legacyId, 'Brand Fashion legacy import — opening balance');
                     $this->count('stock_units', $qty);
                 }
-            }
-
-            // ── variants ──
-            foreach ($variants as $v) {
-                $variant = Coerce::arr($v);
-                $qty = $stockMode === self::STOCK_LEDGER && Coerce::bool($variant['managed'] ?? false) ? max(0, Coerce::int($variant['quantity'] ?? null)) : 0;
-                $this->variants->create($productId, [
-                    'label' => Coerce::str($variant['label'] ?? null),
-                    'sku' => Coerce::nstr($variant['sku'] ?? null),
-                    'size_id' => $this->sizeId(Coerce::nstr($variant['size'] ?? null)),
-                    'color_id' => $this->lookups['colors'][mb_strtolower(Coerce::str($variant['colour'] ?? null))] ?? null,
-                    'price_delta' => Coerce::float($variant['price_delta'] ?? null),
-                    'stock_express' => $qty,
-                    'is_active' => true,
-                ], null);
-                $this->count('variants_created');
-                $this->count('stock_units', $qty);
             }
 
             // ── visibility and the URL, last ──
@@ -690,63 +668,6 @@ final class LegacyImporter
         $this->count('images_processed');
 
         return $entry;
-    }
-
-    /**
-     * The resolved spec values, kept only where the product's family has the field.
-     *
-     * @param  array<string, mixed>  $specs
-     * @return array<string, mixed>
-     */
-    private function specsFor(string $family, array $specs): array
-    {
-        $block = SpecBlocks::for($family);
-        if ($block === null) {
-            if ($specs !== []) {
-                $this->count('specs_family_has_no_block');
-            }
-
-            return [];
-        }
-        $keys = [];
-        foreach ($block['fields'] as $field) {
-            $keys[$field['key']] = true;
-            if (isset($field['unit'])) {
-                $keys[$field['unit']] = true;
-            }
-        }
-        $kept = array_intersect_key($specs, $keys);
-        $this->count('spec_fields_written', count($kept));
-        $this->count('spec_fields_no_home_in_family', count($specs) - count($kept));
-
-        return $kept;
-    }
-
-    private function sizeId(?string $label): ?int
-    {
-        if ($label === null || trim($label) === '') {
-            return null;
-        }
-        $key = mb_strtolower(trim($label));
-        // The words are our letters — the same reading the September importer applies.
-        $key = match ($key) {
-            'small' => 's',
-            'medium' => 'm',
-            'large' => 'l',
-            default => $key,
-        };
-        if (isset($this->lookups['sizes'][$key])) {
-            return $this->lookups['sizes'][$key];
-        }
-        $numeric = preg_match('/^\d{2}$/', $key) === 1;
-        $id = $this->lookupWriter->create('sizes', [
-            'name' => ['ar' => trim($label), 'en' => trim($label)],
-            'extra' => ['type' => $numeric ? 'shoes' : 'clothing', 'sort' => $numeric ? (int) $key : 99],
-        ]);
-        $this->lookups['sizes'][$key] = $id;
-        $this->tally('size_created', trim($label));
-
-        return $id;
     }
 
     /** @return array{id: int, active: bool}|null */
@@ -894,5 +815,35 @@ final class LegacyImporter
             'watchizer' => $placements[Storefront::WATCHIZER_ID] ?? 'not placed',
             'brandfashion' => $placements[Storefront::BRAND_FASHION_ID] ?? 'not placed',
         ];
+    }
+
+    /**
+     * The resolved spec values, kept only where the product's family has the field.
+     *
+     * @param  array<string, mixed>  $specs
+     * @return array<string, mixed>
+     */
+    private function specsFor(string $family, array $specs): array
+    {
+        $block = SpecBlocks::for($family);
+        if ($block === null) {
+            if ($specs !== []) {
+                $this->count('specs_family_has_no_block');
+            }
+
+            return [];
+        }
+        $keys = [];
+        foreach ($block['fields'] as $field) {
+            $keys[$field['key']] = true;
+            if (isset($field['unit'])) {
+                $keys[$field['unit']] = true;
+            }
+        }
+        $kept = array_intersect_key($specs, $keys);
+        $this->count('spec_fields_written', count($kept));
+        $this->count('spec_fields_no_home_in_family', count($specs) - count($kept));
+
+        return $kept;
     }
 }

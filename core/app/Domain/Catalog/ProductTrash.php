@@ -58,6 +58,8 @@ final class ProductTrash
         'core_stock_alerts' => 'product_id',
         'wishlist_items' => 'product_id',
         'core_price_watch' => 'product_id',
+        'catalog_product_group_members' => 'product_id',       // it leaves its group (2 Jan 2027)
+        'storefront_ad_catalog_items' => 'product_id',
     ];
 
     public function __construct(private readonly StorefrontCache $cache) {}

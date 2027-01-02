@@ -106,8 +106,16 @@ final class Sitemaps
         $ids = ProductListing::idsOf($rows);
         $titles = $this->cards->translations($ids, ['title']);
         $urls = [];
+        // product groups (2 Jan 2027): their pages on the first file; a product whose canonical address is another page is left out
+        $groups = app(ProductGroups::class)->forSitemap();
+        foreach ($n === 1 ? $groups['groups'] : [] as $group) {
+            $urls[] = $this->url($this->host().$this->prefix($locale).'/product/'.$group['slug'], $group['updated_at'], $this->alternates('/product/'.$group['slug']), '');
+        }
         foreach ($rows as $r) {
             $id = Row::int($r, 'product_id');
+            if (isset($groups['elsewhere'][$id])) {
+                continue;
+            }
             $path = '/product/'.Row::str($r, 'slug');
             $stamps = array_filter([Row::nstr($r, 'p_updated'), Row::nstr($r, 'sp_updated'), Row::nstr($r, 'cover_updated')], fn (?string $s) => $s !== null);
             $lastmod = $stamps === [] ? null : ProductCards::ts(max($stamps));

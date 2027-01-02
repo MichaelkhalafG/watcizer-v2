@@ -580,7 +580,7 @@ final class InventoryController
             // A variant must belong to the named product: the service checks it too, and asking
             // here turns a 500 into a field error the operator can act on.
             $belongs = DB::table('catalog_product_variants')
-                ->where('id', $variantId)->where('product_id', $productId)->exists();
+                ->where('id', $variantId)->where('product_id', $productId)->whereNull('retired_at')->exists();
             if (! $belongs) {
                 throw ValidationException::withMessages([
                     'variant_id' => ManageText::t(
@@ -661,7 +661,7 @@ final class InventoryController
              * edge case.
              */
             $sizes = DB::table('catalog_product_variants')
-                ->where('product_id', $productId)
+                ->where('product_id', $productId)->whereNull('retired_at')
                 ->where('is_active', true)
                 ->count();
 
@@ -774,7 +774,7 @@ final class InventoryController
              * selected. The same shape the category bulk actions use: do what can be done, and say
              * exactly what could not.
              */
-            if (DB::table('catalog_product_variants')->where('product_id', $productId)->exists()) {
+            if (StockTarget::productHasVariants($productId)) {
                 $skipped[] = self::productCode($productId);
 
                 continue;
@@ -1167,7 +1167,7 @@ final class InventoryController
         $out = [];
         foreach (
             DB::table('catalog_product_variants')
-                ->whereIn('product_id', $ids)
+                ->whereIn('product_id', $ids)->whereNull('retired_at')
                 ->orderBy('product_id')->orderBy('sort')->orderBy('id')
                 ->get(['id', 'product_id', 'label', 'sku', 'stock_express', 'stock_market', 'is_active']) as $raw
         ) {

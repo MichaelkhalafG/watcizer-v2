@@ -3,9 +3,7 @@
 use App\Console\Commands\CoreChecksumCommand;
 use App\Domain\Catalog\PlacementWriter;
 use App\Domain\Catalog\ProductWriter;
-use App\Domain\Catalog\VariantWriter;
 use App\Domain\Inventory\InventoryService;
-use App\Domain\Inventory\StockTarget;
 use App\Storefront\StorefrontCache;
 use App\Transform\LegacySource;
 use App\Transform\Row;
@@ -88,12 +86,8 @@ it('writes NO legacy table across a full catalogue editing session', function ()
         'is_visible' => true, 'is_featured' => false, 'sort_order' => 4, 'slug' => 'safety-watch-edited',
     ])->assertRedirect();
 
-    // 3. add a variant WITH stock (a ledger movement, at the variant level)
-    actingAs($admin)->post("/manage/products/{$productId}/variants", [
-        // A size, because since task 4.2 a variant must name a colour or a size.
-        'label' => '41mm', 'size_id' => T::int(DB::table('catalog_sizes')->orderBy('id')->value('id')),
-        'is_active' => true, 'stock_express' => 5, 'stock_market' => 2,
-    ])->assertSessionHasNoErrors();
+    // 3. a stock movement
+    actingAs($admin)->post('/manage/inventory/adjust', ['product_id' => $productId, 'bucket' => 'express', 'mode' => 'set', 'quantity' => 5, 'reason' => 'manual'])->assertSessionHasNoErrors();
 
     // 4. a category: create, rename, move, reorder, delete
     $root = CatalogFixture::root('Safety root', 'جذر السلامة');
@@ -120,7 +114,6 @@ it('names no legacy table in any writer column list', function () {
     // explicitly (AGENTS §2.9), so a legacy table can be excluded by NAME.
     $writers = [
         'catalog_products' => ProductWriter::COLUMNS,
-        'catalog_product_variants' => VariantWriter::COLUMNS,
         'storefront_product' => PlacementWriter::COLUMNS,
     ];
 
@@ -265,9 +258,7 @@ it('serves the edited product through the v2 API, not a cached copy', function (
 
 it('never lets a catalogue screen write a stock column, proven by the guard', function () {
     // `StockWriteGuard` refuses any statement naming a stock column outside `InventoryService`
-    // (it is armed outside production). The first run of the variant tests proved it is live:
-    // `VariantWriter::create()` named the columns as 0 and the guard refused the INSERT. This
-    // asserts the guard is still armed, so that proof does not decay.
+    // (it is armed outside production). This asserts the guard is still armed.
     $productId = CatalogFixture::product();
 
     expect(fn () => DB::table('catalog_products')->where('id', $productId)->update(['stock_express' => 99]))
@@ -279,46 +270,3 @@ it('never lets a catalogue screen write a stock column, proven by the guard', fu
         ->toThrow(RuntimeException::class, 'outside InventoryService');
 });
 
-it('leaves the ledger and the columns in agreement after a dashboard session', function () {
-    CatalogFixture::assumeSwitched();
-    // What `inventory:verify` checks in production, narrowed to the rows this session touched.
-    $productId = CatalogFixture::product();
-
-    actingAs(Staff::admin())->post("/manage/products/{$productId}/variants", [
-        'label' => 'A', 'size_id' => T::int(DB::table('catalog_sizes')->orderBy('id')->value('id')),
-        'is_active' => true, 'stock_express' => 9, 'stock_market' => 4,
-    ])->assertSessionHasNoErrors();
-    actingAs(Staff::admin())->post("/manage/products/{$productId}/variants", [
-        'label' => 'B', 'size_id' => T::int(DB::table('catalog_sizes')->orderByDesc('id')->value('id')),
-        'is_active' => true, 'stock_express' => 1, 'stock_market' => 0,
-    ])->assertSessionHasNoErrors();
-
-    $service = app(InventoryService::class);
-    $mismatches = [];
-
-    foreach (T::many(DB::table('catalog_product_variants')->where('product_id', $productId)->select(['id', 'stock_express', 'stock_market'])) as $variant) {
-        $variantId = Row::int($variant, 'id');
-        foreach (['express' => 'stock_express', 'market' => 'stock_market'] as $bucket => $column) {
-            $ledger = $service->ledgerQuantity(StockTarget::variant($productId, $variantId), $bucket);
-            $stored = Row::int($variant, $column);
-            if ($ledger !== $stored) {
-                $mismatches[] = "variant {$variantId} {$bucket}: column {$stored} vs ledger {$ledger}";
-            }
-        }
-    }
-
-    expect($mismatches)->toBe([]);
-
-    // …and the product aggregate is the exact sum, with no product-level movement on a variant
-    // product (the invariant the wave-3.5 reconciliation checks).
-    $sumRow = DB::table('catalog_product_variants')->where('product_id', $productId)
-        ->selectRaw('SUM(stock_express) as e, SUM(stock_market) as m')->first();
-    $productRow = DB::table('catalog_products')->where('id', $productId)->first(['stock_express', 'stock_market']);
-    expect($sumRow)->not->toBeNull()->and($productRow)->not->toBeNull();
-    $sum = Row::cast((object) $sumRow);
-    $product = Row::cast((object) $productRow);
-
-    expect(Row::int($product, 'stock_express'))->toBe(Row::int($sum, 'e'))
-        ->and(Row::int($product, 'stock_market'))->toBe(Row::int($sum, 'm'))
-        ->and(DB::table('inventory_movements')->where('product_id', $productId)->whereNull('variant_id')->count())->toBe(0);
-});

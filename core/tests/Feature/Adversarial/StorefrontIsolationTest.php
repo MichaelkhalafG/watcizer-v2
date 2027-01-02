@@ -138,24 +138,13 @@ it('refuses every CREATION door over HTTP with the flag in its default state', f
     $anyNode = T::int(DB::table('storefront_categories')->where('storefront_id', 1)->orderBy('id')->value('id'));
     actingAs($admin)->postJson('/manage/storefronts/1/products', AdvPayload::product($anyNode))->assertStatus(422);
 
-    // 2. a variant on a CATALOGUE-ONLY product, so `ConversionGuard` is not the thing refusing.
-    CatalogFixture::assumeSwitched();
-    $productId = CatalogFixture::product('fashion');
-    config()->set('transform.write_switch_completed', false);
-    $sizeId = T::int(DB::table('catalog_sizes')->orderBy('id')->value('id'));
-    actingAs($admin)->postJson("/manage/products/{$productId}/variants", [
-        'label' => 'M', 'size_id' => $sizeId, 'is_active' => true,
-    ])->assertStatus(422);
-
-    // 3. a category. 4. a lookup row.
+    // 2. a category. 3. a lookup row.
     actingAs($admin)->postJson('/manage/storefronts/1/categories', [
         'name' => ['ar' => 'جديد', 'en' => 'Brand new'], 'parent_id' => null, 'is_active' => true,
     ])->assertStatus(422);
     actingAs($admin)->postJson('/manage/lookups/colors', [
         'name' => ['ar' => 'لون جديد', 'en' => 'Brand new colour'],
     ])->assertStatus(422);
-
-    expect(T::int(DB::table('catalog_product_variants')->where('product_id', $productId)->count()))->toBe(0);
 });
 
 it('refuses the same three doors called DIRECTLY, with no request in sight', function () {

@@ -73,15 +73,21 @@ final class StorefrontUrls
      * The page renders what this query says. It is a confirmation MESSAGE, not a receipt and not
      * proof of payment (option A, developer decision 2026-10-12): support reads the order, never
      * the page.
+     *
+     * `$language` 'ar' lands on the Arabic page (/ar/…, 2 Jan 2027). `$ticket` rides on a `pending` landing only: with it
+     * the page asks "is this order paid yet?" and nothing else (ReturnTicket).
      */
-    public static function paymentLanding(int $storefrontId, string $status, ?string $orderNumber): string
+    public static function paymentLanding(int $storefrontId, string $status, ?string $orderNumber, string $language = 'en', ?string $ticket = null): string
     {
         $query = ['status' => $status];
         if ($orderNumber !== null && trim($orderNumber) !== '') {
             $query = ['order' => trim($orderNumber)] + $query;
         }
+        if ($ticket !== null && $status === Landing::PENDING) {
+            $query['r'] = $ticket;
+        }
 
-        return rtrim(self::paymentReturn($storefrontId), '/').'/order-confirmation?'.http_build_query($query);
+        return rtrim(self::paymentReturn($storefrontId), '/').($language === 'ar' ? '/ar' : '').'/order-confirmation?'.http_build_query($query);
     }
 
     /**

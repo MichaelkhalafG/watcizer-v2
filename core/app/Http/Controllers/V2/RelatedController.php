@@ -10,6 +10,7 @@ use App\Compat\CompatStorefront;
 use App\Domain\Inventory\InventoryService;
 use App\Http\Controllers\Controller;
 use App\Storefront\ProductCards;
+use App\Storefront\ProductGroups;
 use App\Storefront\StorefrontCache;
 use App\Storefront\StorefrontContext;
 use App\Support\Val;
@@ -33,10 +34,10 @@ class RelatedController extends Controller
     /** How long the two rails are kept whole (W2, 29 Dec 2026): they asked the database 9 times on every request. */
     public const ANSWER_SECONDS = 600;
 
-    public function show(string $slug, Request $request, StorefrontContext $ctx, ProductCards $cards, StorefrontCache $cache): JsonResponse
+    public function show(string $slug, Request $request, StorefrontContext $ctx, ProductCards $cards, StorefrontCache $cache, ProductGroups $groups): JsonResponse
     {
         $exclude = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('exclude', ''))), fn (int $i) => $i > 0));
-        $build = fn (): array => $this->build($slug, $exclude, $ctx, $cards);
+        $build = fn (): array => $this->build($slug, $exclude, $ctx, $cards, $groups);
         // what a page leaves out is its own product or nothing; a cart's longer list is one shopper's and is not kept
         $payload = count($exclude) > 1 ? $build() : $cache->answer($ctx->id(), 'related_answer', json_encode([$slug, $exclude, $ctx->locale], JSON_THROW_ON_ERROR), self::ANSWER_SECONDS, $build);
 
@@ -47,11 +48,17 @@ class RelatedController extends Controller
      * @param  list<int>  $exclude
      * @return array<string, mixed>
      */
-    private function build(string $slug, array $exclude, StorefrontContext $ctx, ProductCards $cards): array
+    private function build(string $slug, array $exclude, StorefrontContext $ctx, ProductCards $cards, ProductGroups $groups): array
     {
         $productId = DB::table('storefront_product')
             ->where('storefront_id', $ctx->id())->where('slug', $slug)->where('is_visible', 1)
             ->value('product_id');
+        // a product group's page (2 Jan 2027): what goes with the product it opens on, without the group's own products
+        $group = is_numeric($productId) ? $groups->ofProduct((int) $productId) : $groups->bySlug($slug);
+        if ($group !== null && $group['live'] === true) {
+            $productId = is_numeric($productId) ? $productId : $group['opens_on'];
+            $exclude = array_values(array_unique([...$exclude, ...array_keys(ProductGroups::membersOf($group))]));
+        }
         // 12 Dec 2026: a product of a brand switched off on this shop has no page here, so nothing related either
         if (is_numeric($productId) && BrandsOff::isOff($ctx->id(), Coerce::nint(DB::table('catalog_products')->where('id', (int) $productId)->value('brand_id')))) {
             $productId = null;

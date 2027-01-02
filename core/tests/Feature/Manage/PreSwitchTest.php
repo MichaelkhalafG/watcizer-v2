@@ -1,7 +1,6 @@
 <?php
 
 use App\Console\Commands\CoreChecksumCommand;
-use App\Domain\Catalog\ConversionGuard;
 use App\Domain\Catalog\LookupWriter;
 use App\Domain\Catalog\PreSwitch;
 use App\Transform\Row;
@@ -100,25 +99,6 @@ it('REFUSES a new product, and writes nothing', function () {
          * the team has now been told to stop following. A paused control sends them to a person.
          */
         ->and(T::err('pre_switch'))->toContain('المدير');
-});
-
-it('REFUSES a new variant, even on a dashboard-created product', function () {
-    enforcing();
-    // The product itself is inserted by the fixture (not through the writer), so this isolates
-    // the variant door: before the switch, no variant row may be created at all — legacy
-    // `product_variants` is empty, so the rebuild deletes it and re-levels its ledger rows.
-    $productId = CatalogFixture::product();
-    $before = DB::table('catalog_product_variants')->count();
-
-    actingAs(Staff::admin())->post("/manage/products/{$productId}/variants", [
-        // Otherwise valid — a size and a label — so the only reason this can fail is the
-        // pre-switch block, which is what the test is about.
-        'label' => 'ممنوع', 'size_id' => T::int(DB::table('catalog_sizes')->orderBy('id')->value('id')),
-        'is_active' => true,
-    ])->assertSessionHasErrors('variants');
-
-    expect(DB::table('catalog_product_variants')->count())->toBe($before);
-    expect(T::err('variants'))->toContain('الإضافة موقوفة حاليًا');
 });
 
 it('REFUSES a new category, and writes nothing', function () {
@@ -408,11 +388,6 @@ it('tells every screen whether its create control works, and why not', function 
             ->and($state['write_switch_completed'])->toBeFalse()
             ->and(T::str($state['message']))->toContain('الإضافة موقوفة حاليًا');
     }
-
-    // The product form also carries the VARIANT state, because that panel has its own control.
-    /** @var array<string, mixed> $variantState */
-    $variantState = $form['pre_switch_variant'];
-    expect($variantState['blocked'])->toBeTrue();
 });
 
 /*
@@ -555,16 +530,3 @@ it('opens the SECONDARY storefront tree, and still says it is a mirror', functio
     }
 });
 
-it('keeps the CONVERSION guard refusing, because that one is not about lost typing', function () {
-    /*
-     * The line item 5 does not cross, asserted so nobody assumes "every gate opened".
-     *
-     * `ConversionGuard` reads `write_switch_completed`, not this switch, and it is a different
-     * class of risk: legacy writes `products.quantity` directly, a converted product's stock lives
-     * in the ledger, and opening that before legacy stops writing corrupts stock. Lost typing is
-     * recoverable by typing it again. Lost stock figures are not.
-     */
-    expect(ConversionGuard::writeSwitchCompleted())->toBeFalse()
-        ->and(PreSwitch::completed())->toBeFalse()
-        ->and(PreSwitch::enforced())->toBeFalse();
-});

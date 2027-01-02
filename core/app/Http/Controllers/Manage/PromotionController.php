@@ -393,9 +393,9 @@ final class PromotionController
             'lines.*.product_id' => ['required', 'integer'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'conditions' => ['array'],
-            'conditions.*.type' => ['required', 'string', Rule::in(PromotionRules::CONDITIONS)],
+            'conditions.*.type' => ['required', 'string', Rule::in(PromotionRules::offered(PromotionRules::CONDITIONS))],
             'rewards' => ['array'],
-            'rewards.*.type' => ['required', 'string', Rule::in(PromotionRules::REWARDS)],
+            'rewards.*.type' => ['required', 'string', Rule::in(PromotionRules::offered(PromotionRules::REWARDS))],
             // Not `required`: a money reward carries no quantity, and demanding one would make the
             // preview refuse a draft the save would accept.
             'rewards.*.quantity' => ['nullable', 'integer', 'min:1'],
@@ -702,7 +702,7 @@ final class PromotionController
         return Inertia::render('Manage/Promotions/Form', [
             'rule' => $rule === null ? null : self::rulePayload($rule),
             'storefronts' => self::storefronts(),
-            'condition_types' => self::types(PromotionRules::CONDITIONS, PromotionRules::conditionLabel(...)),
+            'condition_types' => self::types(PromotionRules::offered(PromotionRules::CONDITIONS), PromotionRules::conditionLabel(...)),
             /*
              * Every reward type is offered, with the unavailable ones marked and their reason
              * attached — rather than hidden. An admin who cannot find "percentage discount" will
@@ -1060,7 +1060,7 @@ final class PromotionController
         $storefronts = self::storefronts();
 
         $out = [];
-        foreach (PromotionRules::REWARDS as $type) {
+        foreach (PromotionRules::offered(PromotionRules::REWARDS) as $type) {
             $money = PromotionRules::isMoneyReward($type);
 
             $liveOn = [];
@@ -1226,9 +1226,9 @@ final class PromotionController
             'storefronts' => ['array'],
             'storefronts.*' => ['integer', 'exists:storefronts,id'],
             'conditions' => ['array'],
-            'conditions.*.type' => ['required', 'string', Rule::in(PromotionRules::CONDITIONS)],
+            'conditions.*.type' => ['required', 'string', Rule::in(PromotionRules::offered(PromotionRules::CONDITIONS))],
             'rewards' => ['array'],
-            'rewards.*.type' => ['required', 'string', Rule::in(PromotionRules::REWARDS)],
+            'rewards.*.type' => ['required', 'string', Rule::in(PromotionRules::offered(PromotionRules::REWARDS))],
             // Nullable for the money family, which has no quantity. `PromotionWriter` still refuses
             // a free-item reward whose quantity is missing or out of bounds — that check knows the
             // reward's type and this one does not.

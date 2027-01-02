@@ -106,6 +106,10 @@ final class ArchiveSlugsCommand extends Command
             $row = Row::cast($raw);
             $taken[Row::str($row, 'slug')] = Row::int($row, 'product_id');
         }
+        // a product group's page holds its address too (2 Jan 2027); 0 = no product
+        foreach (DB::table('storefront_product_groups')->where('storefront_id', $storefront->id)->pluck('slug') as $slug) {
+            $taken[Coerce::str($slug)] = 0;
+        }
 
         $counts = ['matched' => 0, 'already' => 0, 'no_url' => 0, 'collision' => 0, 'unslugged' => 0, 'too_long' => 0];
         $report = [];

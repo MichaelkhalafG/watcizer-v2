@@ -53,7 +53,7 @@ use RuntimeException;
  * ── One flag, and it is not a date ───────────────────────────────────────────────────────────
  *
  * `config('transform.write_switch_completed')` / `CORE_WRITE_SWITCH_COMPLETED`, the same flag
- * {@see ConversionGuard} reads. Not a date comparison: the switch happens when it happens, and a
+ * the option writer read until 2 Jan 2027. Not a date comparison: the switch happens when it happens, and a
  * date guess would either open the door early or keep it shut after the team has moved in. It
  * defaults to FALSE, so the failure mode of forgetting is a refusal rather than a silent loss.
  * Where it flips is step 3g of the switch-night runbook (study §3.4).
@@ -85,7 +85,7 @@ final class PreSwitch
             'blocked' => true,
             'why' => 'Legacy `product_variants` is empty, so every dashboard variant is deleted by the rebuild — '
                 .'and its ledger movements are re-levelled onto the product (AGENTS §2.22). '
-                .'A live product was already refused by ConversionGuard; this closes the rest.',
+                .'Retired 2 Jan 2027: no screen creates one any more.',
         ],
         'category' => [
             'tables' => ['storefront_categories', 'storefront_category_translations'],
@@ -248,11 +248,8 @@ final class PreSwitch
      * Flipping that flag would open these gates in one line, and it would be wrong. That flag means
      * "legacy has stopped writing and core is the only writer", and its own config comment says it
      * *"must NOT be flipped while any legacy path can still write a stock column"*. The legacy
-     * storefront is live. Two other things read it and must keep refusing:
+     * storefront is live. Another thing reads it and must keep refusing:
      *
-     *   • `ConversionGuard` — converting a LIVE product to sell through variants. Legacy writes
-     *     `products.quantity` directly; a converted product's stock lives in the ledger. Opening
-     *     that before legacy stops writing corrupts stock, which is not recoverable by re-typing.
      *   • `syncsSecondaryTrees()` — the flag flip IS the moment the mirror stops, for ever. Saying
      *     it has happened when it has not would silently end the sync a month early.
      *

@@ -201,7 +201,7 @@ final class MyFatoorahProvider implements PaymentProvider
         }
         $status = $this->status($credentials, $key, $type);
         if ($status === null) {
-            return CallbackVerdict::invalidSignature();
+            return CallbackVerdict::noAnswer();
         }
 
         $transactions = array_values(array_filter(Coerce::arr($status['InvoiceTransactions'] ?? null), 'is_array'));

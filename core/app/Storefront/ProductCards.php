@@ -28,13 +28,9 @@ use stdClass;
  * does not carry. One batch query per page (`colors()`), hex and names from the cached lookups —
  * the listing budget in QueryBudgetTest grew by exactly that one query.
  *
- * Two more card fields since 2026-10-17 (the Brand Fashion card, spec v2.11 §8): `hover_image`, the
+ * One more card field since 2026-10-17 (the Brand Fashion card, spec v2.11 §8): `hover_image`, the
  * product's SECOND photo for the card's hover swap — read by the same images query as the cover
- * (one query, two rows per product, no budget change) — and `variants`, the product's active
- * variant rows reduced to what a card's picker needs (id, colour ref, size ref, in stock): one
- * batch query per page over `catalog_product_variants`, the SEVENTH listing query (QueryBudgetTest
- * carries the reason). These are SELECTABLE options (`catalog_product_variants`), kept apart by name
- * from the DESCRIPTIVE `colors` above — the two were once drawn alike and read as one thing.
+ * (one query, two rows per product, no budget change). The card's picker of old options left with them (2 Jan 2027).
  */
 final class ProductCards
 {
@@ -128,13 +124,12 @@ final class ProductCards
         $images = $this->images($ids);
         $primary = $this->primaryPlacements($ids);
         $colors = $this->colors($ids);
-        $variants = $this->variants($ids);
         // the id the pixel, the Conversions API and the feeds give this product (Block C, 2026-11-12) — ONE rule
         $content = ContentIds::map($this->ctx->id(), $ids);
 
         $out = [];
         foreach ($rows as $row) {
-            $card = $this->card($row, $translations, $images, $primary, $colors, $variants);
+            $card = $this->card($row, $translations, $images, $primary, $colors);
             $card['content_id'] = $content[Row::int($row, 'product_id')] ?? (string) Row::int($row, 'product_id');
             $out[] = $card;
         }
@@ -147,10 +142,9 @@ final class ProductCards
      * @param  array<int, array{cover: ?array<string, mixed>, hover: ?array<string, mixed>}>  $images  product id => cover and second photo
      * @param  array<int, int>  $primary  product id => node id
      * @param  array<int, list<array<string, mixed>>>  $colors  product id => attribute colours, dial then band then main
-     * @param  array<int, list<array<string, mixed>>>  $variants  product id => active variant rows for a picker
      * @return array<string, mixed>
      */
-    public function card(stdClass $row, array $translations, array $images, array $primary, array $colors = [], array $variants = []): array
+    public function card(stdClass $row, array $translations, array $images, array $primary, array $colors = []): array
     {
         $id = Row::int($row, 'product_id');
         $tr = $translations[$id] ?? [];
@@ -170,7 +164,6 @@ final class ProductCards
             'image' => $images[$id]['cover'] ?? null,
             'hover_image' => $images[$id]['hover'] ?? null,
             'colors' => $colors[$id] ?? [],
-            'variants' => $variants[$id] ?? [],
             // the campaign price while a priced campaign is live, with `regular` and `campaign` beside it (2026-11-10)
             'price' => CampaignPrices::priceOf($sf, $id, Row::money($row, 'effective_price'), Row::nmoney($row, 'effective_sale_price'), $this->currency()),
             'stock' => ['express' => Row::int($row, 'stock_express'), 'market' => Row::int($row, 'stock_market'), 'in_stock' => Row::bool($row, 'in_stock')],
@@ -269,41 +262,6 @@ final class ProductCards
             if ($pair['cover'] !== null) {
                 $out[$pid] = $pair['cover'];
             }
-        }
-
-        return $out;
-    }
-
-    /**
-     * product id => the product's ACTIVE variant rows, as a card's picker needs them: the row id,
-     * its colour ref (hex, names) and size ref (names, type, sort), and whether that row has stock.
-     * One query per page over `cpv_product_active_idx`; an empty list means "no picker" (spec §11.5).
-     * These SELECT; the attribute colours of {@see colors()} DESCRIBE — never conflate the two.
-     *
-     * @param  list<int>  $ids
-     * @return array<int, list<array<string, mixed>>>
-     */
-    public function variants(array $ids): array
-    {
-        $out = [];
-        if ($ids === []) {
-            return $out;
-        }
-        $rows = DB::table('catalog_product_variants')
-            ->select(['id', 'product_id', 'color_id', 'size_id', 'stock_express', 'stock_market'])
-            ->whereIn('product_id', $ids)
-            ->where('is_active', 1)
-            ->orderBy('product_id')->orderBy('sort')->orderBy('id')
-            ->get();
-        foreach ($rows as $r) {
-            $colorId = Row::nint($r, 'color_id');
-            $sizeId = Row::nint($r, 'size_id');
-            $out[Row::int($r, 'product_id')][] = [
-                'id' => Row::int($r, 'id'),
-                'color' => $colorId === null ? null : $this->lookups->ref('colors', $colorId),
-                'size' => $sizeId === null ? null : $this->lookups->ref('sizes', $sizeId),
-                'in_stock' => Row::int($r, 'stock_express') > 0 || Row::int($r, 'stock_market') > 0,
-            ];
         }
 
         return $out;

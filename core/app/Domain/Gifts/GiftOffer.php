@@ -146,7 +146,7 @@ final class GiftOffer
                     $join->on('ar.product_id', '=', 'p.id')->where('ar.locale', '=', 'ar');
                 })
                 ->whereIn('p.id', $ids)->where('p.family', 'perfume')->whereNull('p.deleted_at')->where('p.is_active', 1)->where('sp.is_visible', 1)
-                ->whereNotExists(fn (Builder $q) => $q->from('catalog_product_variants as v')->whereColumn('v.product_id', 'p.id')->selectRaw('1'))
+                ->whereNotExists(fn (Builder $q) => $q->from('catalog_product_variants as v')->whereColumn('v.product_id', 'p.id')->whereNull('v.retired_at')->selectRaw('1'))
                 ->select(['p.id', 'p.stock_express', 'p.stock_market', 'en.title as title_en', 'ar.title as title_ar'])
                 ->selectRaw('(SELECT ci.path FROM catalog_product_images ci WHERE ci.product_id = p.id ORDER BY ci.is_cover DESC, ci.sort, ci.id LIMIT 1) AS cover')
                 ->get() as $raw

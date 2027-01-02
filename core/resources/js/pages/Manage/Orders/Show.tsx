@@ -247,6 +247,8 @@ interface Props {
     } | null;
     attempts: Attempt[];
     movements: Movement[];
+    /** Units that came back to a retired old option (2 Jan 2027): on no shelf, the team adds them by hand. */
+    came_back: Array<{ units: number; name: string; product_id: number; wa_code: string }>;
     /**
      * What a money reward took off this order, and which rule took it — NULL for nearly every
      * order. Without it a total lower than the lines has nothing explaining it (M1r).
@@ -517,6 +519,7 @@ export default function OrderShow({
     address,
     attempts,
     movements,
+    came_back,
     notifications,
     options,
     pickup,
@@ -1655,6 +1658,17 @@ export default function OrderShow({
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3 p-0">
+                            {came_back.map((back) => (
+                                <div key={back.name + back.product_id} className="px-4">
+                                    <Alert tone="warning">
+                                        {t(
+                                            "orders.came_back",
+                                            "رجعت :units قطعة من «:name» (:code). ليست معروضة للبيع — أضفها يدويًا إلى المنتج الصحيح.",
+                                            { units: back.units, name: back.name, code: back.wa_code },
+                                        )}
+                                    </Alert>
+                                </div>
+                            ))}
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>

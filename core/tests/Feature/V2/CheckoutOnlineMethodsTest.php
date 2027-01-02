@@ -3,6 +3,7 @@
 use App\Compat\CompatCart;
 use App\Domain\Payment\CallbackPolicy;
 use App\Domain\Payment\PaymobProvider;
+use App\Domain\Payment\ReturnTicket;
 use App\Storefront\StorefrontUrls;
 use App\Transform\Row;
 use Illuminate\Database\Query\Builder;
@@ -222,7 +223,7 @@ it('sends compat\'s intention, byte for byte, for every method — and the page 
         expect($v2Intention['payment_methods'] ?? null)->toBe([(int) $row['integration']])
             ->and(PaymobProvider::orderNumberOf(T::str($v2Intention['special_reference'] ?? '')))->toBe($v2['order_number'])
             ->and($v2Intention['amount'] ?? null)->toBe((int) round($v2['total'] * 100))
-            ->and($v2Intention['redirection_url'] ?? null)->toBe(COM_CALLBACK_BASE.'/api/pay/watchizer/paymob/callback')
+            ->and(T::str($v2Intention['redirection_url'] ?? null))->toMatch('~^https://api\.watchizereg\.com/api/pay/watchizer/paymob/return/'.ReturnTicket::PATTERN.'$~')
             ->and($v2Intention['notification_url'] ?? null)->toBe(COM_CALLBACK_BASE.'/api/pay/watchizer/paymob/callback')
             // a mobile wallet pays BY this number
             ->and($billing['phone_number'] ?? null)->toBe('01011112222')
@@ -232,7 +233,8 @@ it('sends compat\'s intention, byte for byte, for every method — and the page 
 
         // everything but the order's own identity must be identical between the two paths
         $strip = function (array $i): array {
-            unset($i['special_reference']);
+            // the browser's address ends with THIS order's ticket (2 Jan 2027)
+            unset($i['special_reference'], $i['redirection_url']);
             $extras = T::arr($i['extras'] ?? []);
             unset($extras['order_id']);
             $i['extras'] = $extras;

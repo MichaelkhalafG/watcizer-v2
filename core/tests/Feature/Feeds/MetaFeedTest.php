@@ -47,6 +47,10 @@ function feedProduct(array $set = []): int
     CatalogFixture::place($id, T::int(DB::table('storefront_categories')->where('storefront_id', 1)
         ->where('legacy_source', 'sub_type')->where('legacy_id', 1)->value('id')));
     StockWriteGuard::allow(fn () => DB::table('catalog_products')->where('id', $id)->update($set + ['stock_express' => 1]));
+    // what the writers keep in step: the shop's price and the in-stock flag (the feed reads both since 2 Jan 2027)
+    $p = DB::table('catalog_products')->where('id', $id)->first(['selling_price', 'sale_price', 'stock_express', 'stock_market']);
+    StockWriteGuard::allow(fn () => DB::table('catalog_products')->where('id', $id)->update(['in_stock' => T::int($p->stock_express ?? 0) + T::int($p->stock_market ?? 0) > 0 ? 1 : 0]));
+    DB::table('storefront_product')->where('product_id', $id)->update(['effective_price' => $p->selling_price ?? null, 'effective_sale_price' => $p->sale_price ?? null]);
 
     return $id;
 }

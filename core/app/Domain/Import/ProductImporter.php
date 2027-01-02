@@ -8,7 +8,6 @@ use App\Domain\Catalog\PlacementWriter;
 use App\Domain\Catalog\PreSwitch;
 use App\Domain\Catalog\ProductWriter;
 use App\Domain\Catalog\SpecBlocks;
-use App\Domain\Catalog\VariantWriter;
 use App\Domain\Inventory\Actor;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockTarget;
@@ -24,7 +23,7 @@ use Throwable;
  *
  * ── Not one line of this class writes a table directly ───────────────────────────────────────
  *
- * `ProductWriter::create()`, `PlacementWriter::save()/place()`, `VariantWriter::create()`,
+ * `ProductWriter::create()`, `PlacementWriter::save()/place()`, 
  * `InventoryService::set()`. That is the whole point of having doors: an importer that wrote
  * `catalog_products` itself would be a second implementation of every rule — the family
  * derivation, the Arabic requirement, the effective-price mirror, the FULLTEXT reindex, the cache
@@ -66,14 +65,14 @@ final class ProductImporter
     /** Stock arrives as a quantity, never as a column: `import` is a declared ledger reason. */
     private const STOCK_REASON = 'import';
 
+    /** Since 2 Jan 2027: what the import says about a file that lists options. */
+    public const NO_OPTIONS = 'Sizes and colours are no longer options of one product: give each one its own row, then link them on the dashboard, in Variants.';
+
     /** @var array<string, int> gender name => id */
     private array $genders = [];
 
     /** @var array<string, int> material name => id */
     private array $materials = [];
-
-    /** @var array<string, int> size label => id */
-    private array $sizes = [];
 
     /** @var array<string, true> SKUs already taken, so the SECOND row with one does not collide. */
     private array $takenSkus = [];
@@ -81,7 +80,6 @@ final class ProductImporter
     public function __construct(
         private readonly ProductWriter $products,
         private readonly PlacementWriter $placements,
-        private readonly VariantWriter $variants,
         private readonly CategoryMerger $merger,
         private readonly BrandResolver $brands,
         private readonly CoverImages $covers,
@@ -99,7 +97,6 @@ final class ProductImporter
         array $storefrontIds,
         ImportReport $report,
         bool $withImages,
-        bool $allowCompatVariants = false,
     ): ?int {
         /*
          * The gate, checked ONCE and loudly, before anything else.
@@ -110,6 +107,15 @@ final class ProductImporter
          * into a report instead of stopping on the first one. A closed door is not data.
          */
         PreSwitch::assertMayCreate('product');
+
+        // A size or a colour is a product of its own since 2 Jan 2027 (then the dashboard's Variants page links them): a
+        // row that lists options creates nothing. The command refuses such a file before its first row.
+        if ($row->variants !== []) {
+            $report->row($row->ref, $row->titleEn, 'options_refused', self::NO_OPTIONS);
+            $report->count('options_refused');
+
+            return null;
+        }
 
         $this->hydrateLookups();
 
@@ -429,7 +435,7 @@ final class ProductImporter
         }
 
         // ── stock, through the one door ─────────────────────────────────────────────────────
-        if ($row->stock !== null && $row->stock > 0 && $row->variants === []) {
+        if ($row->stock !== null && $row->stock > 0) {
             $this->inventory->set(
                 StockTarget::product($productId),
                 InventoryService::BUCKET_EXPRESS,
@@ -440,54 +446,6 @@ final class ProductImporter
                 null,
                 $row->ref,
             );
-        }
-
-        /*
-         * ── variants, and the ONE storefront where they have a consequence ──────────────────
-         *
-         * `CompatVariantInvariantTest` states the rule: **no product reachable through the compat
-         * layer sells through variants**, because the legacy Next.js cart has no variant field and
-         * would decrement the product while the units live on a size. Watchizer (storefront 1) is
-         * the storefront the compat layer serves.
-         *
-         * Both compat doors already REFUSE such a product — `add_to_cart` answers 422 "This product
-         * requires selecting an option" and the checkout answers 422 "One of the items is no longer
-         * available" — so nothing oversells. What happens instead is that the product is browsable
-         * on the legacy frontend and cannot be bought, which on a PRODUCTION host before the switch
-         * is a shop advertising something it will not sell.
-         *
-         * So this is a door rather than a rule: closed by default, opened by name
-         * (`--allow-compat-variants`), and the run prints that it is open. On a rehearsal copy with
-         * no live frontend behind it, opening it is how the v2 shape gets exercised before the
-         * night it matters (developer, 2026-09-14). After the write-switch the question disappears:
-         * `PreSwitch::completed()` makes the door irrelevant.
-         */
-        $deferVariants = ! PreSwitch::completed()
-            && ! $allowCompatVariants
-            && in_array(Storefront::WATCHIZER_ID, $storefrontIds, true);
-
-        if ($deferVariants && $row->variants !== []) {
-            $report->row($row->ref, $row->titleEn, 'variants_deferred',
-                count($row->variants).' variant(s) not imported: the legacy storefront cannot SELL a variant product '
-                .'before the write-switch (both compat doors answer 422). Re-import with --allow-compat-variants, '
-                .'or add them after the switch.');
-            $report->count('variants_deferred');
-        }
-
-        // ── variants ────────────────────────────────────────────────────────────────────────
-        foreach ($deferVariants ? [] : $row->variants as $variant) {
-            try {
-                $this->variants->create($productId, [
-                    'label' => $variant['label'],
-                    'size_id' => $this->sizeId($variant['size'], $report),
-                    'price_delta' => $variant['price'] === null ? 0 : round($variant['price'] - $row->sellingPrice, 2),
-                    'stock_express' => $variant['stock'] ?? 0,
-                    'is_active' => true,
-                ], null);
-                $report->count('variants');
-            } catch (Throwable $e) {
-                $report->row($row->ref, $row->titleEn, 'variant_refused', mb_substr($e->getMessage(), 0, 160));
-            }
         }
 
         // ── the cover image ─────────────────────────────────────────────────────────────────
@@ -727,53 +685,6 @@ final class ProductImporter
         return $out;
     }
 
-    /**
-     * The size lookup row for a variant label, created when the shoe size is one we do not stock
-     * yet (the export uses 35–47; our lookup has 40–45).
-     */
-    private function sizeId(?string $label, ImportReport $report): ?int
-    {
-        if ($label === null || trim($label) === '') {
-            return null;
-        }
-        $key = mb_strtolower(trim($label));
-
-        // "Medium"/"Large" are our M/L.
-        $key = match ($key) {
-            'medium' => 'm',
-            'large' => 'l',
-            'small' => 's',
-            default => $key,
-        };
-
-        if (isset($this->sizes[$key])) {
-            return $this->sizes[$key];
-        }
-
-        $numeric = preg_match('/^\d{2}$/', $key) === 1;
-        $type = $numeric ? 'shoes' : 'clothing';
-
-        PreSwitch::assertMayCreate('lookup');
-        $id = (int) DB::table('catalog_sizes')->insertGetId([
-            'type' => $type,
-            'sort' => $numeric ? (int) $key : 99,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        foreach (['ar', 'en'] as $locale) {
-            DB::table('catalog_size_translations')->insert([
-                'size_id' => $id,
-                'locale' => $locale,
-                'name' => strtoupper(trim($label)),
-            ]);
-        }
-
-        $report->note('size_created', strtoupper(trim($label)));
-        $report->count('sizes_created');
-
-        return $this->sizes[$key] = $id;
-    }
-
     /** Read once per run: the lookups every row resolves against. */
     private function hydrateLookups(): void
     {
@@ -798,18 +709,6 @@ final class ProductImporter
                 }
             }
             $this->{$property} = $map;
-        }
-
-        foreach (DB::table('catalog_sizes as s')
-            ->join('catalog_size_translations as t', function (JoinClause $join): void {
-                $join->on('t.size_id', '=', 's.id')->where('t.locale', '=', 'en');
-            })
-            ->get(['s.id', 't.name']) as $raw) {
-            $row = Row::cast($raw);
-            $name = mb_strtolower(trim(Row::nstr($row, 'name') ?? ''));
-            if ($name !== '') {
-                $this->sizes[$name] = Row::int($row, 'id');
-            }
         }
     }
 

@@ -14,7 +14,7 @@ use function Pest\Laravel\postJson;
 
 /*
  * The v2 checkout of a storefront (B7 step S2, round 6, 2026-10-18) — App\Storefront\StorefrontCheckout. Proved on
- * the dev catalogue's own rows, rolled back with each test: a guest's cash order of a SIZE on Brand Fashion, end to
+ * the dev catalogue's own rows, rolled back with each test: a guest's cash order on Brand Fashion, end to
  * end (the order row with storefront 2, the line with its variant, the variant's own stock and the ledger, the cart
  * gone); the storefront is ALWAYS written, on both shops, and an order without one cannot be written (Michael,
  * round 6); every refusal comes BEFORE anything is written — a card without a contract, a wrong total, an empty
@@ -22,20 +22,6 @@ use function Pest\Laravel\postJson;
  */
 
 const V2_CHECKOUT_CITY = 1;   // a shipping city with a cost (100.00 on the dev database)
-
-/** @return array{product: int, variant: int, stock: int} a visible storefront-2 variant with Express stock ≥ 2 */
-function checkoutVariantFixture(): array
-{
-    $row = T::row(DB::table('catalog_product_variants as v')
-        ->join('storefront_product as sp', fn (JoinClause $j) => $j->on('sp.product_id', '=', 'v.product_id')->where('sp.storefront_id', '=', 2)->where('sp.is_visible', '=', 1))
-        ->join('catalog_products as p', 'p.id', '=', 'v.product_id')
-        ->where('p.is_active', 1)->whereNull('p.deleted_at')
-        ->where('v.is_active', 1)->where('v.stock_express', '>=', 2)
-        ->orderBy('v.id')
-        ->first(['v.id as variant_id', 'v.product_id', 'v.stock_express']));
-
-    return ['product' => T::int($row->product_id), 'variant' => T::int($row->variant_id), 'stock' => T::int($row->stock_express)];
-}
 
 /** A plain product (no active variant) visible on that storefront with Express stock. */
 function checkoutPlainFixture(int $storefrontId): int
@@ -50,7 +36,7 @@ function checkoutPlainFixture(int $storefrontId): int
 /**
  * A guest's cart on `$code` with one line; returns the token and what the checkout must be told the total is.
  *
- * @param  array<string, int|string>  $line  product_id, variant_id (ints) and bucket (a string)
+ * @param  array<string, int|string>  $line  product_id (an int) and bucket (a string)
  * @return array{token: string, total: float}
  */
 function checkoutCart(string $code, array $line): array
@@ -70,9 +56,10 @@ function checkoutBody(float $total, array $extra = []): array
     return $extra + ['total' => $total, 'payment_method' => 'cash', 'address_line' => '12 Test Street, Nasr City', 'shipping_city_id' => V2_CHECKOUT_CITY, 'phone' => '01000000000', 'guest_name' => 'Test Buyer'];
 }
 
-it('takes a guest\'s cash order of a SIZE on Brand Fashion, end to end', function () {
-    $f = checkoutVariantFixture();
-    $cart = checkoutCart('brandfashion', ['product_id' => $f['product'], 'variant_id' => $f['variant'], 'bucket' => 'Express']);
+it('takes a guest\'s cash order on Brand Fashion, end to end', function () {
+    $product = checkoutPlainFixture(2);
+    $stock = T::int(DB::table('catalog_products')->where('id', $product)->value('stock_express'));
+    $cart = checkoutCart('brandfashion', ['product_id' => $product, 'bucket' => 'Express']);
 
     $res = postJson('/api/v2/brandfashion/orders', checkoutBody($cart['total']), ['X-Guest-Token' => $cart['token']])->assertCreated();
     $number = T::str($res->json('data.order_number'));
@@ -83,11 +70,11 @@ it('takes a guest\'s cash order of a SIZE on Brand Fashion, end to end', functio
         ->and(round(T::float($order->total_price_for_order), 2))->toBe($cart['total']);
 
     $line = T::row(DB::table('order_items')->where('order_id', $order->id)->first());
-    expect(T::int($line->variant_id))->toBe($f['variant'])->and(T::str($line->type_stock))->toBe('Express');
+    expect($line->variant_id)->toBeNull()->and(T::str($line->type_stock))->toBe('Express');
 
-    // The variant's OWN Express stock went down by one, and the ledger says so, for storefront 2.
-    expect(T::int(DB::table('catalog_product_variants')->where('id', $f['variant'])->value('stock_express')))->toBe($f['stock'] - 1);
-    $move = T::row(DB::table('inventory_movements')->where('reference_id', $order->id)->where('variant_id', $f['variant'])->first());
+    // Its Express stock went down by one, and the ledger says so, for storefront 2.
+    expect(T::int(DB::table('catalog_products')->where('id', $product)->value('stock_express')))->toBe($stock - 1);
+    $move = T::row(DB::table('inventory_movements')->where('reference_type', 'orders')->where('reference_id', $order->id)->where('product_id', $product)->first());
     expect(T::int($move->quantity_delta))->toBe(-1)->and(T::int($move->storefront_id))->toBe(2);
 
     // The cart is gone.
@@ -120,8 +107,8 @@ it('cannot write an order without a storefront: the writer refuses before anythi
 });
 
 it('refuses before writing: a card with no contract, a wrong total, an empty cart, a foreign address', function () {
-    $f = checkoutVariantFixture();
-    $cart = checkoutCart('brandfashion', ['product_id' => $f['product'], 'variant_id' => $f['variant'], 'bucket' => 'Express']);
+    $product = checkoutPlainFixture(2);
+    $cart = checkoutCart('brandfashion', ['product_id' => $product, 'bucket' => 'Express']);
     $orders = DB::table('orders')->count();
     $addresses = DB::table('addresses')->count();
     $guest = ['X-Guest-Token' => $cart['token']];

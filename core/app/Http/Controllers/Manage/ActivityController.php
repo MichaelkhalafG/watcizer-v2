@@ -531,6 +531,10 @@ final class ActivityController
             'core_reengagement_settings',
             // The brand and category page texts (M1y, 2026-10-30).
             'core_seo_texts',
+            // Product groups (2 Jan 2027).
+            'catalog_product_groups',
+            // The ad catalog (2 Jan 2027).
+            'storefront_ad_catalog_items', 'storefront_ad_catalog_rules', 'storefront_ad_catalog_settings',
         ];
     }
 
@@ -692,6 +696,10 @@ final class ActivityController
             'storefront_home_rails' => ManageText::t('activity.type_home_rail', 'شريط الصفحة الرئيسية'),
             'core_reengagement_settings' => ManageText::t('reengagement.title', 'رسائل العودة'),
             'core_seo_texts' => ManageText::t('activity.type_seo_text', 'نص صفحة'),
+            'catalog_product_groups' => ManageText::t('groups.activity', 'مجموعة منتجات'),
+            'storefront_ad_catalog_items' => ManageText::t('ad_catalog.activity_item', 'منتج في كتالوج الإعلانات'),
+            'storefront_ad_catalog_rules' => ManageText::t('ad_catalog.activity_rule', 'قاعدة كتالوج الإعلانات'),
+            'storefront_ad_catalog_settings' => ManageText::t('ad_catalog.activity_settings', 'إعداد كتالوج الإعلانات'),
             default => $type,
         };
     }

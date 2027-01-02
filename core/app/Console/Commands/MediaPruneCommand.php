@@ -101,6 +101,9 @@ final class MediaPruneCommand extends Command
             'storefront_addons' => ['image_path'],
             // a gift guide tile's picture (2026-11-29): an upload, or a catalogue photo named by its path
             'storefront_gift_tiles' => ['image_path'],
+            // a product group's photo and an ad catalogue item's (2 Jan 2027): a catalogue photo named by its path
+            'catalog_product_groups' => ['image_path'],
+            'storefront_ad_catalog_items' => ['image_path'],
         ],
         'legacy' => [
             'products' => ['image'],

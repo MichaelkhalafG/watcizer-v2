@@ -36,12 +36,6 @@ import {
     type SpecBlockDef,
     type SpecValues,
 } from "@/components/manage/SpecBlock";
-import {
-    VariantsPanel,
-    type VariantSummary,
-    type VariantRow,
-    type VariantState,
-} from "@/components/manage/VariantsPanel";
 import ManageLayout from "@/layouts/ManageLayout";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -261,9 +255,9 @@ interface Props {
     /** `list => id => {ar, en}` for genders, colours and materials — the SEO generator's other
      *  facts. Only the three lists that appear in a sentence somebody would click (item 5). */
     lookup_names: Record<string, Record<string, NamePair>>;
-    variants: { rows: VariantRow[]; state: VariantState; summary: VariantSummary };
+    /** Old options that held units when they were retired (2 Jan 2027); empty for every other product. */
+    retired_options: Array<{ label: string; sku: string | null; units: number }>;
     pre_switch: PreSwitchState;
-    pre_switch_variant: PreSwitchState;
     /** M1w: the History tab — the product's log rows and its stock movements, newest first. */
     history: HistoryEntry[];
 }
@@ -293,8 +287,8 @@ const EMPTY_PAIR: Pair = { ar: "", en: "" };
  *
  * ── Stock is not on this form ────────────────────────────────────────────────────────────────
  *
- * Deliberately. A quantity is a ledger event (`InventoryService`), so it lives in the variants
- * panel, which posts per row. For a product with no variants the current quantity is shown
+ * Deliberately. A quantity is a ledger event (`InventoryService`), so it lives in the
+ * stock screen. The current quantity is shown
  * read-only with a pointer to where it can be changed — a number that looks editable and is not is
  * worse than a number that does not.
  */
@@ -316,9 +310,8 @@ export default function ProductForm({
     brand_names,
     category_names,
     lookup_names,
-    variants,
+    retired_options,
     pre_switch,
-    pre_switch_variant,
     history,
 }: Props) {
     const t = useT();
@@ -393,13 +386,6 @@ export default function ProductForm({
             key: "images",
             label: t("gallery.title", "الصور"),
             fields: ["images"],
-        },
-        {
-            key: "variants",
-            label: t("variants.tab", "المقاسات والألوان"),
-            // The panel posts on its own and never through the product form, so the product's
-            // error bag has nothing of its own to count here.
-            fields: ["variants"],
         },
         {
             key: "seo",
@@ -970,12 +956,25 @@ export default function ProductForm({
                 </Alert>
             ) : null}
 
+            {retired_options.length > 0 ? (
+                <Alert tone="warning" title={t("products.retired_title", "لا تكتب مجموع الألوان أو المقاسات على هذا المنتج")}>
+                    <p>
+                        {t(
+                            "products.retired_what",
+                            "كان مخزون هذا المنتج موزعًا على خيارات قديمة وتم إيقافها، فصار مخزونه صفرًا. لو كتبت المجموع هنا لن يستطيع العميل اختيار اللون أو المقاس، ولن يظهر في الطلب أيّ واحد يريد. أدخل كل لون أو مقاس كمنتج مستقل، ثم اربطها من صفحة «الخيارات». هذا المنتج نفسه يمكن أن يكون واحدًا منها.",
+                        )}
+                    </p>
+                    <p className="mt-1">
+                        {retired_options.map((o) => `${o.label}: ${o.units}`).join(" · ")}
+                    </p>
+                </Alert>
+            ) : null}
+
             {/* ── The save bar is OUTSIDE the form, and that is deliberate (2026-10-05) ────
 
                 A `position: sticky` box only sticks inside its own parent. The bar used to be the
                 first child of `<form>`, so it stuck beautifully on seven tabs and vanished on the
-                eighth — the variants panel is rendered after `</form>` (pressing Enter in a
-                quantity box must not submit the PRODUCT), and once the page scrolled into it, the
+                eighth, which was rendered after `</form>`: once the page scrolled into it, the
                 form's box had ended and the bar went with it.
 
                 Out here its parent is the page, so it sticks across every tab. The button still
@@ -1069,8 +1068,7 @@ export default function ProductForm({
                                         #{product.id}
                                     </Badge>
                                     {/* Read-only on purpose: a quantity is a ledger event, so the
-                                place to change it is the variants panel (or 4C's stock
-                                screen for a product with no variants). */}
+                                place to change it is the stock screen. */}
                                     <span dir="ltr">
                                         Express {product.stock_express} /
                                         Market {product.stock_market}
@@ -1849,37 +1847,7 @@ export default function ProductForm({
                 </TabPanel>
             </form>
 
-            {/* ── Its own TAB, rendered outside the <form> (item 2, second pass, 2026-09-19) ────
-
-                It used to hang below everything, outside the tab structure — an orphan at the foot
-                of the page that read as an afterthought, which is exactly how it was reported.
-
-                It is switched by the same `tab` state as every other panel, so to the operator it
-                is simply the eighth tab. It is rendered AFTER `</form>` rather than inside a
-                `TabPanel`, and that is not tidiness: the panel posts each row on its own, because
-                a quantity is a ledger event and must never ride on a title validation. Inside the
-                product form, pressing Enter in a quantity box would submit the PRODUCT — a
-                surprise that writes. */}
-            {tab === "variants" ? (
-                <VariantsPanel
-                    productId={product === null ? null : product.id}
-                    rows={variants.rows}
-                    summary={variants.summary}
-                    // The SAVED images (Part 1, 1.2): a row claims pictures by id, and an upload
-                    // made in this session has none until the product is saved.
-                    images={product === null ? [] : product.images.map((image) => ({ id: image.id, url: image.url }))}
-                    // The panel already has a `may_convert` gate from wave 3.5; the pre-switch
-                    // block is a second, broader one, so the panel is told about both and shows
-                    // whichever applies.
-                    preSwitch={pre_switch_variant}
-                    state={variants.state}
-                    colors={lookups.colors ?? []}
-                    sizes={lookups.sizes ?? []}
-                    error={errors.variants ?? null}
-                />
-            ) : null}
-
-            {/* M1w: outside the <form> like the variants panel — it writes nothing */}
+            {/* M1w: outside the <form> — it writes nothing */}
             {tab === "history" && product !== null ? <ProductHistory entries={history} /> : null}
 
             {storefronts.length > 1 ? (

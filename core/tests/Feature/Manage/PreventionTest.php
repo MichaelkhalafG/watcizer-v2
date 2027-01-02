@@ -6,7 +6,6 @@ use Tests\Support\CatalogFixture;
 use Tests\Support\Props;
 use Tests\Support\Staff;
 use Tests\Support\T;
-use Tests\Support\VariantFixture;
 
 use function Pest\Laravel\actingAs;
 
@@ -256,44 +255,6 @@ it('ALLOWS the same slug on a DIFFERENT storefront, because that is what the sch
 
     expect(T::str(DB::table('storefront_product')->where('storefront_id', 1)->where('product_id', $productId)->value('slug')))->toBe('shared-across-sites')
         ->and(T::str(DB::table('storefront_product')->where('storefront_id', 2)->where('product_id', $productId)->value('slug')))->toBe('shared-across-sites');
-});
-
-it('REFUSES a variant that names neither a colour nor a size', function () {
-    CatalogFixture::assumeSwitched();
-    $productId = CatalogFixture::product();
-
-    actingAs(Staff::admin())->post("/manage/products/{$productId}/variants", [
-        'label' => 'بلا لون ولا مقاس',
-        'is_active' => true,
-    ])->assertSessionHasErrors('color_id');
-
-    expect(DB::table('catalog_product_variants')->where('product_id', $productId)->count())->toBe(0);
-    expect(T::err('color_id'))->toContain('لونًا أو مقاسًا');
-});
-
-it('SURFACES the delete refusal on the variant row instead of after the click', function () {
-    // The three refusals are wave 3.5's and are already enforced (AGENTS §2.22). What task 4.2
-    // adds is that the panel receives the reason per row, so the control is disabled and says why.
-    // `synthetic()` opens each variant's stock through `InventoryService`, so every row already
-    // has LEDGER MOVEMENTS — which is refusal number three (AGENTS §2.22) and the one that exists
-    // because `inventory_movements.variant_id` is ON DELETE SET NULL. No order line needed: that
-    // one is asserted in `VariantPanelTest`, and `order_items.product_id` points at the LEGACY
-    // products table, so a catalogue-only fixture could not carry one anyway.
-    $fixture = VariantFixture::synthetic();
-    $productId = T::int($fixture['product']);
-
-    $props = Props::of(actingAs(Staff::admin())->get("/manage/storefronts/1/products/{$productId}/edit")->assertOk());
-    $rows = T::arr(T::arr($props['variants'])['rows']);
-
-    $blocked = 0;
-    foreach ($rows as $raw) {
-        $row = T::arr($raw);
-        if ($row['may_delete'] === false) {
-            $blocked++;
-            expect(T::str($row['delete_blocked_reason'] ?? ''))->not->toBe('', 'a refusal with no reason is a dead end');
-        }
-    }
-    expect($blocked)->toBeGreaterThan(0);
 });
 
 it('never offers data-entry an action the server would refuse', function () {
