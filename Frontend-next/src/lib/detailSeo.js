@@ -4,7 +4,8 @@ import { buildListingParams } from '../utils/listingParams'
 import { localePath } from '../utils/localePath'
 import { brandPageOf } from './menuLinks'
 import { offerShippingDetails, offerReturnPolicy, offerWarranty } from './shopSchema'
-import { productTitle, productDescription, productMaterial } from './productWords'
+import { productTitle, productDescription, productMaterial, fitTitle } from './productWords'
+import { groupLd, groupMeta } from './productGroup'
 
 // Server-side SEO for the product/offer detail pages. Produces BOTH the Next
 // `metadata` object (→ generateMetadata, replacing the old <Helmet>) and the
@@ -216,6 +217,31 @@ export function buildProductSeo(product, { tables = null, lang = 'en', localized
     productLd: exposure === 'hidden' ? null : productLd,
     exposure,
     breadcrumbLd,
+  }
+}
+
+// ── Product group (2 Jan 2027) ─────────────────────────────────────────────
+/** `seos`: each product's own buildProductSeo answer, by id - its structured data goes inside the group's. */
+export function buildGroupSeo(group, lang, seos) {
+  const ar = lang === 'ar'
+  const name = group.title?.[lang] || group.title?.en || ''
+  const { title, description } = groupMeta(group, lang, (n) => `${ar ? '' : 'EGP '}${Math.round(n).toLocaleString('en-US')}${ar ? ' ج.م' : ''}`)
+  const path = productUrl({ slug: group.slug })
+  const at = (l) => `${SEO_DOMAIN}${localePath(path, l)}`
+  const first = seos.get(group.opens_on) || [...seos.values()][0]
+  const metadata = toMetadata({
+    title: fitTitle(title, ar ? 'واتشايزر' : 'Watchizer', 70),
+    seoDesc: description,
+    canonicalUrl: at(lang),
+    ogTitle: title,
+    ogImage: group.image?.src || `${SEO_DOMAIN}/og-image.jpg`,
+    languages: { en: at('en'), ar: at('ar'), 'x-default': at('en') },
+  })
+  const crumbs = (first?.breadcrumbLd.itemListElement || []).slice(0, 2)
+  return {
+    metadata: group.search === 'hidden' ? { ...metadata, robots: { index: false, follow: true } } : metadata,
+    productLd: groupLd({ group, lang, url: at(lang), name, description, images: group.image?.src ? [group.image.src] : [], ldOf: (p) => seos.get(p.id)?.productLd ?? null }),
+    breadcrumbLd: { '@context': 'https://schema.org/', '@type': 'BreadcrumbList', itemListElement: [...crumbs, { '@type': 'ListItem', position: crumbs.length + 1, name, item: at(lang) }] },
   }
 }
 

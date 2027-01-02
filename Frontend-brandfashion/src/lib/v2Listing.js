@@ -109,6 +109,8 @@ export function v2ListingRequest({ filters = {}, q = '', sort = 'default', page 
   if (Number(page) > 1) p.set('page', String(page))
   if (Number(perPage) !== PER_PAGE) p.set('per_page', String(perPage))
   p.set('facets', '1')
+  // the cards of product groups too (2 Jan 2027): one each, before the first of its products; core sends none unasked
+  p.set('groups', '1')
   return p.toString()
 }
 
@@ -232,6 +234,8 @@ export function fromV2Listing(page) {
     images: [],
     facets: legacyFacets(page?.facets),
     total: Number(meta.total) || 0,
+    // the group cards in the whole list, beside `total` (which counts products, and the pages are made of)
+    groups: Number(meta.groups) || 0,
     page: meta.page,
     per_page: meta.per_page,
     last_page: meta.last_page,

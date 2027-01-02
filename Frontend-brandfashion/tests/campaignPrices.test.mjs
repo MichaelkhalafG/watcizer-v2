@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liveFields, livePrice, livePrices, liveVariantPrice, rowPrice, slimCampaigns, slimPrices } from '../src/lib/campaign'
+import { liveFields, livePrice, livePrices, rowPrice, slimCampaigns, slimPrices } from '../src/lib/campaign'
 
 // Campaign prices on the storefront (2026-11-10, a twin): every price follows the campaigns answer to the second.
 
@@ -32,16 +32,12 @@ describe('campaign prices on a page', () => {
     expect(livePrice(REG, 8, live)).toBe(REG)
   })
 
-  it('does the same for the legacy rows the cards and the product page read, and shifts a variant by its own difference', () => {
+  it('does the same for the legacy rows the cards and the product page read', () => {
     const row = { id: 7, selling_price: 3000, sale_price_after_discount: 1500, percentage_discount: 50, price_regular: REG }
     expect(rowPrice(row)).toMatchObject({ amount: 3000, sale_amount: 1500, has_sale: true, regular: REG })
     expect(liveFields(row, {})).toMatchObject({ selling_price: 3000, sale_price_after_discount: 2150, percentage_discount: 28 })
     const plain = { id: 9, selling_price: 2000, sale_price_after_discount: 0, percentage_discount: 0 }
     expect(liveFields(plain, {})).toBe(plain)
     expect(liveFields(plain, { 9: { sale_amount: 1600, discount_pct: 20, presentation: 'flash_sale' } })).toMatchObject({ sale_price_after_discount: 1600, percentage_discount: 20 })
-    // a variant 200 dearer than the product
-    const variant = { amount: 3200, sale_amount: 1700, has_sale: true, discount_pct: 47 }
-    expect(liveVariantPrice(variant, BAKED, 7, {})).toMatchObject({ amount: 3200, sale_amount: 2350, has_sale: true, discount_pct: 27 })
-    expect(liveVariantPrice(variant, BAKED, 7, null)).toBe(variant)
   })
 })

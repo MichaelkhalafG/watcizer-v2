@@ -120,7 +120,10 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
   const chips = useMemo(() => categoryChips(all), [all])
   const steps = useMemo(() => discountSteps(all), [all])
   const shown = useMemo(() => arrangeDeals(all, { category, minDiscount, sort }), [all, category, minDiscount, sort])
-  const total = cards ? all.length : campaign?.count || all.length
+  // `page_count`: the products and the group cards this page draws (2 Jan 2027); `count` is the products alone
+  // what the banner says: products only, never a group's card
+  const products = cards ? all.filter((c) => !c.group).length : campaign?.count || all.length
+  const total = cards ? all.length : campaign?.page_count || campaign?.count || all.length
   const waiting = loadingCards && all.length === 0
   const places = placesLeft({ total, have: all.length, loading: loadingCards, filtered: category !== null || minDiscount > 0 })
 
@@ -207,7 +210,7 @@ export default function CampaignPage({ presentation, menu: menuFromPage = null }
           <p className="pm-hero__sub">{head.sub}</p>
           <dl className="pm-hero__stats">
             <div>
-              <dd>{total}</dd>
+              <dd>{products}</dd>
               <dt>{t.statCount}</dt>
             </div>
             {campaign.max_discount > 0 ? (

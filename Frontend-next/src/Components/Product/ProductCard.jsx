@@ -13,6 +13,7 @@ import { liveFields } from '../../lib/campaign'
 import OfferStrip, { offerClass } from '../Promo/OfferStrip'
 import { GiftPickTag } from '../Season/SeasonProduct'
 import GiftOfferBadge from '../Gifts/GiftOfferBadge'
+import GroupCard from './GroupCard'
 import './ProductCard.css'
 
 const NEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
@@ -304,4 +305,7 @@ const areEqual = (prev, next) => {
   )
 }
 
-export default memo(ProductCard, areEqual)
+// a product group's card (2 Jan 2027) stands in the same lists
+const Card = (props) => (props.product?.group ? <GroupCard {...props} /> : <ProductCard {...props} />)
+
+export default memo(Card, areEqual)

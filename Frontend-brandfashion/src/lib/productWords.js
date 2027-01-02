@@ -193,9 +193,8 @@ const VIEW_WORDS = {
  * 2", "… - image 3" — and Brand Fashion's photos after the first with alt=""). In this order, and only from the record:
  *  1. the team's own alt text for this photo, in the page's language (the dashboard's gallery);
  *  2. the product's name and what the photo shows ("Hugo Boss 1513477 Men's Chronograph Watch, on the wrist");
- *  3. the name and the colour of the variant the photo belongs to;
- *  4. the name alone for the first photo, then "photo 2 of 5".
- * `image` is one of v2's product images ({ alt_text, view, variant_id }); `product` is v2's product.
+ *  3. the name alone for the first photo, then "photo 2 of 5".
+ * `image` is one of v2's product images ({ alt_text, view }); `product` is v2's product.
  */
 export function imageAlt(product, image, index, total, lang) {
   const ar = lang === 'ar'
@@ -206,11 +205,7 @@ export function imageAlt(product, image, index, total, lang) {
   const sep = ar ? '، ' : ', '
   const view = VIEW_WORDS[image?.view]
   if (view) return `${name}${sep}${view[ar ? 1 : 0]}`
-  const variant = image?.variant_id != null ? (product?.variants || []).find((v) => v?.id === image.variant_id) : null
-  const colour = t(variant?.color?.name, lang)
-  // a photo's place, so two photos of one colour never share an alt (2026-11-14: three black ones did)
   const place = ar ? `صورة ${index + 1} من ${total}` : `photo ${index + 1} of ${total}`
-  if (colour) return [name, ar ? colour : colour.toLowerCase(), index ? place : ''].filter(Boolean).join(sep)
   return index ? `${name}${sep}${place}` : name
 }
 

@@ -23,6 +23,10 @@ function ScrollToTop() {
     // the Hot Deals and Flash Sale heroes started under the bar. `preventScroll` moves the focus and leaves the page
     // at the top. Back and Forward are untouched: the browser and the router restore the old position after this
     // runs (measured: the same scrollY as at the click).
+    //
+    // ANOTHER OPTION OF A PRODUCT GROUP (2 Jan 2027, GroupOptions.jsx) is another product's page in the same place: the
+    // option has the focus already (a child's effect runs before this one), and the page stays where the shopper is.
+    if (document.activeElement?.closest?.('.pg-opts')) return
     window.scrollTo(0, 0)
     const main = document.getElementById('main-content')
     if (main) main.focus({ preventScroll: true })

@@ -122,16 +122,11 @@ describe('the material (structured data)', () => {
 })
 
 describe("each photo's alt text (2026-11-14)", () => {
-  const product = {
-    ...grandPrix,
-    variants: [{ id: 7, color: { name: { en: 'Black', ar: 'أسود' } } }],
-  }
-  it("is the team's own, else the name and what the photo shows, else its colour, else photo N of M", () => {
+  const product = grandPrix
+  it("is the team's own, else the name and what the photo shows, else photo N of M", () => {
     expect(imageAlt(product, { alt_text: { en: 'On a wrist, steel bracelet' } }, 1, 4, 'en')).toBe('On a wrist, steel bracelet')
     expect(imageAlt(product, { view: 'wrist' }, 1, 4, 'en')).toBe("Hugo Boss Grand Prix 1513477 Men's Chronograph Watch, on the wrist")
     expect(imageAlt(product, { view: 'box' }, 2, 4, 'ar')).toBe('ساعة هوجو بوس جراند بري 1513477 كرونوغراف رجالي، العلبة والأوراق')
-    expect(imageAlt(product, { variant_id: 7 }, 0, 4, 'en')).toBe("Hugo Boss Grand Prix 1513477 Men's Chronograph Watch, black")
-    expect(imageAlt(product, { variant_id: 7 }, 2, 4, 'en')).toBe("Hugo Boss Grand Prix 1513477 Men's Chronograph Watch, black, photo 3 of 4")
     expect(imageAlt(product, {}, 0, 4, 'en')).toBe("Hugo Boss Grand Prix 1513477 Men's Chronograph Watch")
     expect(imageAlt(product, {}, 3, 4, 'ar')).toBe('ساعة هوجو بوس جراند بري 1513477 كرونوغراف رجالي، صورة 4 من 4')
   })

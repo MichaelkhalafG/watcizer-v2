@@ -76,7 +76,8 @@ describe('a product link from a product', () => {
     const src = readFileSync(join(root, ...ROUTE.split('/')), 'utf8')
     const ask = src.indexOf('await getServerV2Redirect(`/product/${decoded}`)')
     expect(ask).toBeGreaterThan(0)
-    expect(src).toContain('if (moved?.to) permanentRedirect(localePath(moved.to, ')
+    // permanent, but for a product group whose page is off for now (core says 302, 2 Jan 2027)
+    expect(src).toContain('if (moved?.to) (moved.status === 302 ? redirect : permanentRedirect)(localePath(moved.to, ')
     // the 404 report comes after the ask, and the ask is not wrapped in a try that would turn a failure into 404
     expect(src.indexOf('reportedNotFound({', ask)).toBeGreaterThan(ask)
     const before = src.slice(Math.max(0, ask - 120), ask)

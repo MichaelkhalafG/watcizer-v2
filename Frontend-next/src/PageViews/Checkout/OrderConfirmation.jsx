@@ -11,6 +11,7 @@ import { useOrderConfirmStore } from '../../Store/orderConfirmStore'
 import useCart from '../../Hooks/useCart'
 import http from '../../Context/api'
 import { inLang } from '../../lib/pickup'
+import { watchPayment } from '../../lib/paymentCheck'
 import './Checkout.css'
 
 // Delivery window from the governorate shipping tier (cost ≈ distance).
@@ -47,8 +48,8 @@ const deliveryWindow = (price) => {
  *            outcome with NO e-mail behind it, so this page is the only feedback that exists.
  *
  * What this page is NOT: it renders whatever the query says. It is a confirmation MESSAGE, not a
- * receipt and not proof of payment — it fetches nothing and verifies nothing, so a hand-typed URL
- * fools only its author. Support reads the ORDER, never this page. The Purchase for a PAID card
+ * receipt and not proof of payment — it verifies nothing (a pending page asks core one yes-or-no
+ * question, see CardLanding), so a hand-typed URL fools only its author. Support reads the ORDER, never this page. The Purchase for a PAID card
  * order fires from here too (2026-10-22): from the snapshot Checkout saved before the hand-off,
  * for the order number in the query only, with the event id the server's Conversions API purchase
  * carries — so Meta counts one sale, not two. See CardLanding.
@@ -67,6 +68,7 @@ function OrderConfirmation() {
   // The card landing: only when the store has nothing (a cash order never carries the query).
   const cardStatus = !state && CARD_STATUSES.includes(params.get('status')) ? params.get('status') : null
   const cardOrder = cardStatus ? (params.get('order') || '').trim() : ''
+  const cardTicket = cardStatus === 'pending' ? (params.get('r') || '').trim() : ''
   const clearOrderData = useOrderConfirmStore((s) => s.clearOrderData)
   useEffect(() => () => clearOrderData(), [clearOrderData])
   const { login } = useAuthStore()
@@ -185,7 +187,7 @@ function OrderConfirmation() {
   }, [orderNumber, total, subtotal, items, paymentMethod, shippingPrice, coupon, pickup])
 
   if (cardStatus) {
-    return <CardLanding status={cardStatus} orderNumber={cardOrder} t={t} isRTL={isRTL} router={router} />
+    return <CardLanding landed={cardStatus} orderNumber={cardOrder} ticket={cardTicket} t={t} isRTL={isRTL} router={router} />
   }
 
   return (
@@ -405,18 +407,35 @@ function OrderConfirmation() {
  *            back, and the Cart page's reconcile() rebuilds the server cart from them — the stale
  *            client cart IS the retry path. The recovery e-mail covers the shopper who closed the tab.
  */
-function CardLanding({ status, orderNumber, t, isRTL, router }) {
+function CardLanding({ landed, orderNumber, ticket, t, isRTL, router }) {
+  // `pending` asks core by itself whether the order is paid (2 Jan 2027, src/lib/paymentCheck.js) and becomes `paid` without
+  // a reload. Only ever pending -> paid: the page is never turned into "not completed". The address follows, so a reload
+  // shows the same, and the ticket leaves it.
+  const [confirmed, setConfirmed] = useState(false)
+  const status = confirmed ? 'paid' : landed
+  useEffect(() => {
+    if (landed !== 'pending' || !ticket) return undefined
+    return watchPayment(ticket, () => {
+      setConfirmed(true)
+      const url = new URL(window.location.href)
+      url.searchParams.set('status', 'paid')
+      url.searchParams.delete('r')
+      window.history.replaceState(window.history.state, '', url)
+    })
+  }, [landed, ticket])
   // The Purchase for a card order (2026-10-22): from the snapshot Checkout saved before the Paymob
   // hand-off, for a PAID landing and the same order number only. `pending` is not a sale yet — a
   // kiosk code the shopper has yet to pay, or a callback the policy could not settle — and
-  // `failed` never was; both just drop the snapshot (takePendingPurchase clears it either way).
+  // `failed` never was, and drops the snapshot. A `pending` page that can still learn of the payment keeps it (2 Jan 2027):
+  // when it turns to paid this effect runs again and the sale is told, once, as on a paid landing.
   // Meta's server event for the same order carries the same event id, so this is one sale, not
   // two; a reload does not repeat it (deduped per order number inside trackPurchase).
   useEffect(() => {
+    if (status === 'pending' && ticket) return
     const pending = takePendingPurchase()
     if (status !== 'paid' || !pending || !orderNumber || pending.orderNumber !== String(orderNumber)) return
     trackPurchase({ orderNumber, value: pending.value, shipping: pending.shipping, contents: pending.contents || [], coupon: pending.coupon || null, pickup: Boolean(pending.pickup) })
-  }, [status, orderNumber])
+  }, [status, orderNumber, ticket])
   const { clearCart } = useCart()
   useEffect(() => {
     if (status === 'failed') return

@@ -112,7 +112,7 @@ export const useCampaignProducts = (presentation, campaign) =>
     queryFn: async () => {
       const out = []
       for (let page = 1; page <= 4; page += 1) {
-        const { data } = await publicHttp.get(`v2/${STOREFRONT_CODE}/products?campaign=${presentation}&per_page=96&page=${page}`)
+        const { data } = await publicHttp.get(`v2/${STOREFRONT_CODE}/products?campaign=${presentation}&per_page=96&page=${page}&groups=1`)
         out.push(...(Array.isArray(data?.data) ? data.data : []))
         if (page >= (Number(data?.meta?.last_page) || 1)) break
       }

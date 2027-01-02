@@ -25,15 +25,6 @@ export function cardColours(product) {
   return all.filter((x, i, a) => x?.hex && a.findIndex((y) => y.id === x.id) === i)
 }
 
-/**
- * The SELECTABLE options a row carries (`catalog_product_variants`, active rows): `[{id, color, size,
- * in_stock}]`. Zero rows on every real product today (spec §11.5); the 33 demo products have them. A picker —
- * the card's or the PDP's — is built on these and on nothing else.
- */
-export function cardVariants(product) {
-  return Array.isArray(product?.variants) ? product.variants.filter((v) => v && (v.color || v.size)) : []
-}
-
 /** Watchizer's "New" rule (Frontend-next ProductCard.jsx:13): created within the last 30 days. Inherited, not redesigned. */
 export const NEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
 export function isNewProduct(createdAt, nowMs = Date.now()) {
@@ -65,7 +56,6 @@ export function fromLegacyCard(row, lang = 'en') {
     price: { amount: selling, sale_amount: hasSale ? sale : null, has_sale: hasSale, discount_pct: hasSale ? Math.round((1 - sale / selling) * 100) : 0, currency: 'EGP', regular: row.price_regular ?? null },
     stock: { express, market, in_stock: typeof row.in_stock === 'boolean' ? row.in_stock : express > 0 || market > 0 },
     colors: Array.isArray(row.colors) ? row.colors : [],
-    variants: Array.isArray(row.variants) ? row.variants : [],
     rating: { avg: row.ratings_avg ?? null, count: row.ratings_count ?? 0 },
     created_at: row.created_at,
   }

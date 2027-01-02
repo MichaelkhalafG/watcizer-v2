@@ -1,5 +1,4 @@
 import { legacyRow } from './v2Listing'
-import { colourCount } from './variantGallery'
 
 // ONE product from core's v2 API — `/api/v2/{storefront}/products/{slug}` — adapted to the shape the product
 // page and ProductDetailClient already read (2026-10-23, slice 1's second half).
@@ -21,7 +20,7 @@ import { colourCount } from './variantGallery'
 //   • `specs[]` arrives already built and labelled by core: `{key, label:{en,ar}, value, unit}`. It is passed
 //     through RAW, not localized here, because the shopper can switch language without a refetch and the
 //     component holds that state.
-//   • `variants[]`, `breadcrumb[]` and `meta` come with it.
+//   • `breadcrumb[]` and `meta` come with it.
 
 /** A v2 unit block (or a bare code) as the suffix to print after a value. */
 const unitText = (unit, lang) => {
@@ -105,13 +104,8 @@ export function specRowsIn(specs, lang, product = null) {
   if (!product) return out
   const colors = product.attributes?.colors || {}
   add(isAr ? 'لون الميناء' : 'Dial Colour', refText(colors.dial, l))
-  // the band/material colour describes ONE row when the product's rows carry several colours (Part 1, 1.5,
-  // 2026-11-04): "BAND COLOR: Brown" sat directly above a picker offering red. Hidden then; a single-colour
-  // product keeps both lines as they were
-  if (colourCount(product.variants) <= 1) {
-    add(isAr ? 'لون السوار' : 'Band Colour', refText(colors.band, l))
-    add(isAr ? 'اللون' : 'Colour', refText(colors.main, l))
-  }
+  add(isAr ? 'لون السوار' : 'Band Colour', refText(colors.band, l))
+  add(isAr ? 'اللون' : 'Colour', refText(colors.main, l))
   add(isAr ? 'بلد المنشأ' : 'Country', refText(product.country, l))
   add(isAr ? 'الحجر' : 'Stone', refText(product.stone, l))
   if (warrantyText(product.warranty_years, isAr)) add(isAr ? 'الضمان' : 'Warranty', warrantyText(product.warranty_years, isAr, product.warranty_provider))
@@ -216,7 +210,6 @@ export function fromV2Product(page) {
     payload: { products: [row], ratings: [], images: gallery, meta: p.meta || null },
     // and what only v2 carries
     specs: p.specs || [],
-    variants: p.variants || [],
     breadcrumb: p.breadcrumb || [],
     related: (page.related || []).map(legacyRow),
     v2: page,

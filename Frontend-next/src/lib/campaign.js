@@ -9,6 +9,8 @@
 //     (a snapshot at activation) and the units the stock ledger says were sold since. No snapshot → no bar.
 //     Nothing is derived from a discount, a rating or a guess.
 
+import { withGroups } from './groupOrder.js'
+
 /** Where each presentation's own page lives (English path; Arabic is the same under /ar). */
 export const CAMPAIGN_PATH = { flash_sale: '/flash-sale', hot_deals: '/hot-deals' }
 
@@ -159,7 +161,7 @@ export function categoryChips(cards) {
   const map = new Map()
   for (const card of cards || []) {
     const top = card.primary_category?.path?.split('/')[0]
-    if (!top) continue
+    if (!top || card.group) continue // a product group's card is not one more product
     const hit = map.get(top)
     if (hit) hit.count += 1
     else map.set(top, { key: top, name: card.primary_category.depth === 1 ? card.primary_category.name : null, count: 1 })
@@ -169,7 +171,7 @@ export function categoryChips(cards) {
 
 /** The discount steps worth offering: only the ones at least one card reaches, and not when every card does. */
 export function discountSteps(cards, steps = [20, 30, 40, 50]) {
-  const list = cards || []
+  const list = (cards || []).filter((c) => !c.group)
   return steps.filter((step) => {
     const n = list.filter((c) => (c.price?.discount_pct || 0) >= step).length
     return n > 0 && n < list.length
@@ -181,6 +183,7 @@ export const DEAL_SORTS = ['discount', 'price_asc', 'price_desc', 'ending']
 /** Filter by top-level category and minimum discount, then sort. `ending` = the fewest units left first. */
 export function arrangeDeals(cards, { category = null, minDiscount = 0, sort = 'discount' } = {}) {
   const out = (cards || []).filter((c) => {
+    if (c.group) return false
     if (category && c.primary_category?.path?.split('/')[0] !== category) return false
     if (minDiscount > 0 && (c.price?.discount_pct || 0) < minDiscount) return false
     return true
@@ -193,7 +196,9 @@ export function arrangeDeals(cards, { category = null, minDiscount = 0, sort = '
     // in stock first, then the scarcest: a sold-out card is not "ending", it has ended
     ending: (a, b) => (stock(a) === 0) - (stock(b) === 0) || stock(a) - stock(b) || a.id - b.id,
   }
-  return out.sort(by[sort] || by.discount)
+  // a group's card (2 Jan 2027) has no discount or stock of its own: it stands before the first of its products
+  const groups = (cards || []).filter((c) => c.group)
+  return withGroups(out.sort(by[sort] || by.discount), groups)
 }
 
 /**
@@ -224,6 +229,17 @@ export function firstPageCards(campaign) {
 // price, a rating, one picture and its sold bar: `slimCampaigns` keeps exactly that — and the picture ladder only
 // up to 640 px, the widest a card is drawn. The browser's own request goes through the same function, so the
 // server's copy and the browser's cannot differ in shape.
+const slimImage = (i) => (i ? { src: i.src, srcset: (i.srcset || []).filter((s) => s.width <= 320) } : null)
+// a group's card on the campaign page: its products' price, stock and options
+const slimGroup = (g) => ({
+  id: g.id,
+  slug: g.slug,
+  by: g.by,
+  other_name: g.other_name,
+  opens_on: g.opens_on,
+  from: g.from,
+  members: (g.members || []).map((m) => ({ id: m.id, slug: m.slug, price: m.price, stock: m.stock, image: slimImage(m.image), options: m.options })),
+})
 const slimCard = (c) => ({
   id: c.id,
   slug: c.slug,
@@ -238,6 +254,7 @@ const slimCard = (c) => ({
   family: c.family,
   rating: c.rating,
   campaign: c.campaign,
+  ...(c.group ? { group: slimGroup(c.group) } : {}),
 })
 // `page_ids` + `page_cards` (option A, Michael 30 Nov): the campaign PAGE's first twelve, which core sorts as the page
 // does (the slider's `cards` keep the team's order): their ids, and the rows of only those the slider does not carry.
@@ -247,7 +264,7 @@ const slimCampaign = (c) =>
     ? {
         ...c,
         cards: (c.cards || []).map(slimCard),
-        page_ids: Array.isArray(c.page_ids) ? c.page_ids.map(Number).filter(Number.isFinite) : null,
+        page_ids: Array.isArray(c.page_ids) ? c.page_ids.map((id) => (/^g\d+$/.test(id) ? id : Number(id))).filter((id) => typeof id === 'string' || Number.isFinite(id)) : null,
         page_cards: Array.isArray(c.page_cards) ? c.page_cards.map(slimCard) : null,
       }
     : null
@@ -328,18 +345,6 @@ export function liveFields(row, prices) {
   if (now === price) return row
   const has = Boolean(now.has_sale) && Number(now.sale_amount) > 0 && Number(now.sale_amount) < Number(now.amount)
   return { ...row, selling_price: Number(now.amount), sale_price_after_discount: has ? Number(now.sale_amount) : 0, percentage_discount: has ? Number(now.discount_pct) || 0 : 0 }
-}
-
-/** A variant's price as it holds NOW: the product's live price, shifted by the variant's own difference. */
-export function liveVariantPrice(variantPrice, productPrice, productId, prices) {
-  if (!variantPrice || !productPrice || prices == null) return variantPrice
-  const now = livePrice(productPrice, productId, prices)
-  if (now === productPrice) return variantPrice // nothing differs from what core priced the variant with
-  const delta = Number(variantPrice.amount) - Number(productPrice.amount)
-  const amount = Number(now.amount) + delta
-  const sale = now.has_sale && now.sale_amount != null ? Number(now.sale_amount) + delta : null
-  const has = sale !== null && sale > 0 && sale < amount
-  return { ...variantPrice, amount, sale_amount: has ? sale : null, has_sale: has, discount_pct: has ? Math.round(((amount - sale) / amount) * 100) : 0 }
 }
 
 // ── when a held copy of the campaigns stops being true (the follow-up of 2026-11-06) ─────────────────────

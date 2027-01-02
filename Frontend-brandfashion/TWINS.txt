@@ -170,7 +170,6 @@ tests/v2Product.test.mjs
 src/utils/afterPaint.js
 tests/coreReadRetry.test.mjs
 tests/articleImageSize.test.mjs
-tests/variantGallery.test.mjs
 tests/picture.test.mjs
 tests/facetRedirect.test.mjs
 tests/fixtures/v2-product-440.json
@@ -218,7 +217,6 @@ src/lib/serverV2.js
 src/lib/socialNonce.js
 src/lib/v2Listing.js
 src/lib/v2Product.js
-src/lib/variantGallery.js
 src/lib/freeShipping.js
 src/lib/storesJsonLd.js
 src/lib/coupon.js
@@ -635,3 +633,13 @@ src/Components/Checkout/CheckoutWait.css
 tests/cartRead.test.mjs
 # 2026-12-29: the stand-in font for the Arabic letters (app/globals.css of each shop) has one test, the same in both shops.
 tests/arabicFallbackFont.test.mjs
+# 2027-01-02: the payment return page. paymentCheck.js (the order's own answer after MyFatoorah or Paymob, asked again while it is being confirmed) and its test.
+src/lib/paymentCheck.js
+tests/paymentCheck.test.mjs
+# 2027-01-02: PRODUCT GROUPS (one page for products that differ by colour, size or a label of the team's). variantGallery.js and its test are GONE from both shops (the old colour and size options are retired). Each shop draws its own card (src/Components/Product/GroupCard.jsx, NOT a twin) and its own page (Watchizer: GroupProduct.jsx, Brand Fashion: BfProductPage.jsx); what they share is here.
+src/lib/productGroup.js
+src/lib/groupOrder.js
+src/Components/Group/GroupOptions.jsx
+src/Components/Group/GroupPhotos.jsx
+src/Components/Group/group.css
+tests/productGroup.test.mjs

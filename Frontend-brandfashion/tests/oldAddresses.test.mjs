@@ -75,7 +75,7 @@ describe('(b) a gone address answers 410', () => {
     expect(product).toContain("import { markGone } from '@/src/lib/goneMark'")
     expect(product).toMatch(/if \(noSlug\(slug\)\) \{\s+markGone\(`\/product\/\$\{slug\}`\)\s+notFound\(\)/)
     // a gone answer is never followed as a redirect
-    expect(product).toContain('if (moved?.to) permanentRedirect(')
+    expect(product).toContain('if (moved?.to) (moved.status === 302 ? redirect : permanentRedirect)(')
     expect(product).not.toMatch(/if \(moved\) permanentRedirect/)
     const nf = read('src/lib/notFoundReport.js')
     expect(nf).toContain('if (moved?.gone) markGone(address)')

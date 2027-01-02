@@ -22,7 +22,8 @@ import BackToTop from '../BackToTop/BackToTop'
 import { specRowsIn, warrantyText } from '../../lib/v2Product'
 import { DEALER_LABEL } from '../../lib/dealers'
 import { imageAlt } from '../../lib/productWords'
-import { defaultColorId, galleryFor, swatchFor } from '../../lib/variantGallery'
+import { firstPhotoOf, galleryOf } from '../../lib/productGroup'
+import GroupOptions, { GroupChosen } from '../Group/GroupOptions'
 import useGalleryKeys, { imagePosition } from '../../Hooks/useGalleryKeys'
 import { trackViewContent } from '../../scripts/pixels'
 import { finishBackground } from '../../utils/finish'
@@ -34,7 +35,7 @@ import { brandPageOf } from '../../lib/menuLinks'
 import http from '../../Context/api'
 import StockAlertForm from './StockAlertForm'
 import { useLivePrices, useProductOffer } from '../../Hooks/queries/usePromo'
-import { liveFields, liveVariantPrice, rowPrice } from '../../lib/campaign'
+import { liveFields } from '../../lib/campaign'
 import { OfferNote, offerClass } from '../Promo/OfferStrip'
 import ProductTabs from './ProductTabs'
 import ReviewStarLine from '../Reviews/ReviewStarLine'
@@ -139,7 +140,12 @@ function FinishRow({ label, colors, isRTL }) {
 // `searchClass` (2026-11-14, core's SearchExposure): `hidden` / `restricted` / null — a matched product's page carries no
 // authenticity badge or wording; every other product keeps them. `pickup` (click & collect, 2026-11-14): the page's
 // server read of the shop's pickup offer.
-function ProductDetailClient({ param, isOffer = false, productPayload = null, v2Specs = null, v2Product = null, searchClass = null, pickup = null }) {
+//
+// `group` (2 Jan 2027, product groups): the group this product is in, or null. On the product's own page its options are
+// links to the group's other products. On the GROUP'S page (`group.page`; GroupProduct.jsx holds which product is chosen
+// and passes that product's own record) the title is the group's, the gallery holds every product's photos, and
+// `onPick(id)` shows another product in place. The cart, the price, the stock and the events are always the product's.
+function ProductDetailClient({ param, isOffer = false, productPayload = null, v2Specs = null, v2Product = null, searchClass = null, pickup = null, group = null, onPick = null }) {
   const router = useRouter()
 
   // Server data from the shared TanStack Query cache.
@@ -274,129 +280,17 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   const isLoading = !item && fetchState !== 'notfound' && fetchState !== 'error' && !grace
   const notFound = !item && (fetchState === 'notfound' || fetchState === 'error' || grace)
 
-  /*
-   * ── THE VARIANT PICKER (Addition B, 2026-10-23) ──────────────────────────────────────────────
-   *
-   * v2's product detail carries `variants[]`: one row per sellable combination, each with its own colour,
-   * size, price and stock. A product sells EITHER as itself or through these rows, never both.
-   *
-   * Everything below is inert when there are none, which is the case for 981 of Watchizer's 1,014 visible
-   * products (measured 2026-10-23) - `variantRows` is empty, no picker is drawn, and every derived value
-   * falls through to the product's own. It is also inert on the two OFFER routes, which have no variants to
-   * choose and are still on compat.
-   *
-   * The AXES are derived from the rows rather than declared, so a product with colours only, sizes only, or
-   * both is the same code path and not three.
-   */
-  const variantRows = useMemo(
-    () => (!isOffer && Array.isArray(v2Product?.variants) ? v2Product.variants : []),
-    [isOffer, v2Product],
-  )
-  /*
-   * The colour the picker OPENS on (Part 1, 1.4, 2026-11-04): the product's own colour - core names its row as
-   * `base_variant_id` - else the first colour with a row in stock. The brown wallet's page used to read "Not
-   * chosen" over a row offering only red: the brown the shopper had opened was not an option at all. The rule
-   * and its fallbacks are src/lib/variantGallery.js (a twin, unit-tested).
-   */
-  const defaultVariantColour = useMemo(
-    () => defaultColorId(variantRows, v2Product?.base_variant_id ?? null),
-    [variantRows, v2Product],
-  )
-  const [variantColorId, setVariantColorId] = useState(defaultVariantColour)
-  const [variantSizeId, setVariantSizeId] = useState(null)
-  // a different product means a different set of rows: never carry a selection across
-  useEffect(() => {
-    // Resetting the picker when the URL changes is the whole purpose of this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVariantColorId(defaultVariantColour)
-    setVariantSizeId(null)
-  }, [param, defaultVariantColour])
-
-  /** A v2 `{en, ar}` name in the shopper's language — the picker's labels come straight from core. */
-  const getLocalized = useCallback(
-    (name) => (name ? (isRTL ? (name.ar ?? name.en ?? '') : (name.en ?? name.ar ?? '')) : ''),
-    [isRTL],
-  )
-
-  const variantColours = useMemo(() => {
-    const seen = new Map()
-    for (const v of variantRows) if (v?.color?.id != null && !seen.has(v.color.id)) seen.set(v.color.id, v.color)
-    return [...seen.values()]
-  }, [variantRows])
-  const variantSizes = useMemo(() => {
-    const seen = new Map()
-    for (const v of variantRows) if (v?.size?.id != null && !seen.has(v.size.id)) seen.set(v.size.id, v.size)
-    // the dashboard's own order (S, M, L - not alphabetical, which would read L, M, S)
-    return [...seen.values()].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
-  }, [variantRows])
-  const hasColourAxis = variantColours.length > 0
-  const hasSizeAxis = variantSizes.length > 0
-
-  /** The rows matching a (colour, size) selection; null on an axis means "any". */
-  const variantsMatching = useCallback(
-    (colourId, sizeId) =>
-      variantRows.filter(
-        (v) =>
-          (colourId == null || v?.color?.id === colourId) && (sizeId == null || v?.size?.id === sizeId),
-      ),
-    [variantRows],
-  )
-
-  /*
-   * A chip is OFFERABLE when some row with that value, consistent with the OTHER axis's current choice, is
-   * in stock. So picking Black greys out the sizes Black has sold out of, rather than greying nothing and
-   * failing at the button. A sold-out value is still drawn - struck through - because hiding it tells the
-   * shopper the size does not exist when it does.
-   */
-  const colourOfferable = useCallback(
-    (colourId) => variantsMatching(colourId, hasSizeAxis ? variantSizeId : null).some((v) => v?.stock?.in_stock),
-    [variantsMatching, hasSizeAxis, variantSizeId],
-  )
-  const sizeOfferable = useCallback(
-    (sizeId) => variantsMatching(hasColourAxis ? variantColorId : null, sizeId).some((v) => v?.stock?.in_stock),
-    [variantsMatching, hasColourAxis, variantColorId],
-  )
-
-  /** The ONE row the shopper has settled on, or null while an axis is still open. */
-  const chosenVariant = useMemo(() => {
-    if (!variantRows.length) return null
-    if (hasColourAxis && variantColorId == null) return null
-    if (hasSizeAxis && variantSizeId == null) return null
-    const rows = variantsMatching(hasColourAxis ? variantColorId : null, hasSizeAxis ? variantSizeId : null)
-    return rows.length === 1 ? rows[0] : null
-  }, [variantRows, hasColourAxis, hasSizeAxis, variantColorId, variantSizeId, variantsMatching])
-
-  /** What the shopper still has to do, in their language - printed under the picker, not in a toast. */
-  const variantNeeds = useMemo(() => {
-    if (!variantRows.length || chosenVariant) return null
-    const both = hasColourAxis && hasSizeAxis
-    if (both && variantColorId == null && variantSizeId == null) return isRTL ? 'اختر اللون والمقاس' : 'Choose a colour and a size'
-    if (hasColourAxis && variantColorId == null) return isRTL ? 'اختر اللون' : 'Choose a colour'
-    if (hasSizeAxis && variantSizeId == null) return isRTL ? 'اختر المقاس' : 'Choose a size'
-    return isRTL ? 'هذا الاختيار غير متاح' : 'That combination is not available'
-  }, [variantRows, chosenVariant, hasColourAxis, hasSizeAxis, variantColorId, variantSizeId, isRTL])
+  // the group's own page, or null (see the note above)
+  const whole = !isOffer && group?.page ? group : null
 
   // ── Derived display data ────────────────────────────────────────────────
-  const name = getName(item, language)
+  const name = (whole && (whole.title?.[isRTL ? 'ar' : 'en'] || whole.title?.en)) || getName(item, language)
   const brandLabel = isOffer ? '' : getBrand(product, language)
 
-  /*
-   * The chosen variant's price and stock REPLACE the product's (Addition B). A variant carries its own
-   * amount and its own two stock buckets, so once a combination is settled the page must be quoting that
-   * row and not the product's headline - otherwise the shopper is shown one price and charged another.
-   * Before anything is chosen the product's own figures stand, which is what the card linked to.
-   */
-  // …and both as they hold NOW: a campaign price follows its campaign to the second (2026-11-10)
+  // the price as it holds NOW: a campaign price follows its campaign to the second (2026-11-10)
   const liveItem = isOffer ? item : liveFields(item, livePriceMap)
-  const variantPrice = chosenVariant && !isOffer ? liveVariantPrice(chosenVariant.price, rowPrice(item), item?.id, livePriceMap) : chosenVariant?.price
-  const price = Number(chosenVariant ? (variantPrice?.amount ?? 0) : liveItem?.selling_price || 0)
-  const salePrice = Number(
-    chosenVariant
-      ? variantPrice?.has_sale
-        ? (variantPrice?.sale_amount ?? 0)
-        : 0
-      : liveItem?.sale_price_after_discount || 0,
-  )
+  const price = Number(liveItem?.selling_price || 0)
+  const salePrice = Number(liveItem?.sale_price_after_discount || 0)
   const hasSale = salePrice > 0 && salePrice < price
   const finalPrice = hasSale ? salePrice : price
   const discount = hasSale ? Math.round((1 - salePrice / price) * 100) : 0
@@ -411,19 +305,10 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   const season = useSeason()
   const seasonPrice = (amount) => `${fmt(amount)} ${currency}`
 
-  const expressStock = Number(chosenVariant ? (chosenVariant.stock?.express ?? 0) : product?.stock || 0)
-  const marketStock = Number(chosenVariant ? (chosenVariant.stock?.market ?? 0) : product?.market_stock || 0)
+  const expressStock = Number(product?.stock || 0)
+  const marketStock = Number(product?.market_stock || 0)
   const offerStock = Number(offer?.stock || 0)
-  /*
-   * A product that sells through variants is only addable once ONE row is settled: the add button stays
-   * disabled while an axis is open, and `variantNeeds` says which. Without this the button would be live
-   * while the page still showed the product's headline stock, and the add would be refused by core.
-   */
-  const inStock = isOffer
-    ? offerStock > 0
-    : variantRows.length && !chosenVariant
-      ? false
-      : expressStock > 0 || marketStock > 0
+  const inStock = isOffer ? offerStock > 0 : expressStock > 0 || marketStock > 0
   const maxStock = isOffer ? offerStock : expressStock > 0 ? expressStock : marketStock
 
   const ratingValue = isOffer
@@ -455,7 +340,10 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
     [isOffer, offerProduct, product],
   )
 
+  // on a group's page: every product's photos in one gallery
+  const groupPhotos = useMemo(() => (whole ? galleryOf(whole) : null), [whole])
   const images = useMemo(() => {
+    if (groupPhotos?.length) return groupPhotos.map((i) => getImageUrl(i.src)).filter(Boolean)
     const list = []
     const push = (v) => {
       const u = getImageUrl(typeof v === 'string' ? v : v?.image)
@@ -464,45 +352,38 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
     if (item?.images?.length) item.images.forEach(push)
     if (item?.image) push(item.image)
     if (isOffer && offerProduct?.image) push(offerProduct.image)
-    /*
-     * The gallery FOLLOWS the chosen colour (Part 1, 1.2): that colour's own photos - v2's `images[]` carry
-     * `variant_id`, its rows `image_ids` - or the product's general photos when the colour owns none. The urls
-     * are v2's own `src`, which is what the list above holds for a v2 page, so the two agree by construction.
-     */
-    const chosenGallery =
-      !isOffer && hasColourAxis && variantColorId != null
-        ? galleryFor(v2Product?.images, variantRows, variantColorId).map((i) => getImageUrl(i.src)).filter(Boolean)
-        : []
-    const uniq = [...new Set((chosenGallery.length ? chosenGallery : list).filter(Boolean))]
+    const uniq = [...new Set(list.filter(Boolean))]
     // Empty gallery → show the reliable catalog image, then the placeholder.
     return uniq.length ? uniq : [catalogImg || PLACEHOLDER_IMG]
-  }, [item, offerProduct, isOffer, catalogImg, hasColourAxis, variantColorId, v2Product, variantRows])
+  }, [item, offerProduct, isOffer, catalogImg, groupPhotos])
 
   // EACH photo's alt text (2026-11-14, SEO Phase 1 item 9; productWords.js imageAlt): the team's, else the name and
-  // what the photo shows, else its colour, else "photo 2 of 5" — found by the photo's address, which is v2's own
+  // what the photo shows, else "photo 2 of 5" — found by the photo's address, which is v2's own
   // `src` on a v2 page. A page without v2's record (the compat ladder, an offer) keeps the old words.
   const altOf = useMemo(() => {
     const list = !isOffer && Array.isArray(v2Product?.images) ? v2Product.images : []
     const byUrl = new Map()
+    // on a group's page a photo is named by the product it shows
+    for (const im of groupPhotos || []) byUrl.set(getImageUrl(im.src), imageAlt(im.owner, im, im.at, im.of, isRTL ? 'ar' : 'en'))
     list.forEach((im, i) => {
       const url = getImageUrl(im?.src)
       if (url && !byUrl.has(url)) byUrl.set(url, imageAlt(v2Product, im, i, list.length, isRTL ? 'ar' : 'en'))
     })
     return (url, i) => byUrl.get(url) || (i ? `${name} - image ${i + 1}` : name)
-  }, [isOffer, v2Product, isRTL, name])
+  }, [isOffer, v2Product, isRTL, name, groupPhotos])
 
   // The RECORDED renditions of a gallery url (2026-10-22): the transform keys each gallery row's `srcset` by
   // its url and carries the cover's as `image_srcset`. A url with none gets no <picture> — the plain image,
   // as before. Nothing here derives a URL from a filename.
   const srcsetOf = useCallback(
     (url) => {
-      const own = item?.images_srcset?.[url]
+      const own = groupPhotos ? groupPhotos.find((i) => getImageUrl(i.src) === url)?.srcset : item?.images_srcset?.[url]
       if (hasRenditions(own)) return own
       if (url && url === getImageUrl(item?.image, 'Product') && hasRenditions(item?.image_srcset)) return item.image_srcset
       if (isOffer && url && url === catalogImg && hasRenditions(offerProduct?.image_srcset)) return offerProduct.image_srcset
       return null
     },
-    [item, isOffer, offerProduct, catalogImg],
+    [item, isOffer, offerProduct, catalogImg, groupPhotos],
   )
   /** A <picture> for a gallery url, or null when it records no renditions. */
   const picture = (url, sizes, imgProps) => {
@@ -548,9 +429,9 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   )
 
   const [activeImg, setActiveImg] = useState(0)
-  // Reset gallery to the first image on route change, and when the chosen colour swaps the pictures — intentional.
+  // Reset gallery to the first image on route change — intentional.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setActiveImg(0), [param, isOffer, variantColorId])
+  useEffect(() => setActiveImg(0), [param, isOffer])
   // Horizontal-swipe gallery on mouse/touch. (Zoom itself is handled in-place by
   // the custom ImageZoom component below — hover on desktop, touch-drag on mobile.)
   const touchX = useRef(null)
@@ -625,6 +506,14 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   useEffect(() => setQuantity(1), [param, isOffer])
   const changeQty = (d) => setQuantity((q) => Math.max(1, Math.min(q + d, maxStock || 1)))
 
+  // another product of the group, in place: its photos, and a quantity of one again
+  const choose = (id) => {
+    onPick(id)
+    setQuantity(1)
+    const at = firstPhotoOf(groupPhotos || [], whole, id)
+    if (at !== activeImg) goToImage(at)
+  }
+
   const [isAdding, setIsAdding] = useState(false)
   // THE TAP PAINTS FIRST (2026-11-28, Watchizer's phone INP: Add to cart took 112-208 ms on a 4x-throttled phone): the
   // busy state is a transition and the cart write waits one frame, so the browser paints the pressed button before the
@@ -650,21 +539,12 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
             name: getName(item, 'en'), // analytics only
           })
       } else {
-        /*
-         * The key now carries the VARIANT (slice 3, 2026-10-21), so this is an ordinary lookup again.
-         *
-         * Addition B had to refuse to merge whenever a variant was chosen, because the key was the product
-         * alone and a second size would have found the first line and incremented it — the wrong size,
-         * silently. That workaround is gone: two sizes are two keys and two lines, here and on the server,
-         * and re-adding the SAME size correctly finds its line and adds to it.
-         */
-        const key = getItemKey({ product_id: product.id, variant_id: chosenVariant?.id ?? null })
+        const key = getItemKey({ product_id: product.id })
         const existing = cart?.cart_item?.find((i) => getItemKey(i) === key)
         if (existing) result = await updateQuantity(key, existing.quantity + quantity)
         else
           result = await addItem({
             product_id: product.id,
-            ...(chosenVariant ? { variant_id: chosenVariant.id } : {}),
             quantity,
             piece_price: finalPrice,
             type_stock: expressStock > 0 ? 'Express' : 'Market',
@@ -686,7 +566,6 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   }, [
     inStock,
     isOffer,
-    chosenVariant,
     offer,
     product,
     item, // getName(item) for the AddToCart pixel event
@@ -993,7 +872,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   // product to ask about; only one of the two paths is ever enabled.
   const onV2 = !!v2Specs && !isOffer
   const { data: v2Rails, isError: v2RailsFailed } = useV2Related(
-    { slug: param, exclude: inCart },
+    { slug: param, exclude: inCart }, // a group's address too: core suggests what its products' do, never themselves
     { enabled: showRelated && onV2 },
   )
   const { data: addOnsPayload } = useRelated(
@@ -1070,7 +949,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
   // ── Share ──
   const handleShare = useCallback(async () => {
     const url = window.location.href
-    const title = getName(isOffer ? offer : product, language)
+    const title = name
     if (navigator.share) {
       try {
         await navigator.share({ title, url })
@@ -1085,7 +964,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
         /* clipboard blocked */
       }
     }
-  }, [isOffer, offer, product, language, getName, showToast, isRTL])
+  }, [name, showToast, isRTL])
 
   // ── Render: the product fetch failed (a network error, not a 404) and nothing is on screen →
   //    inline error + retry, shown immediately instead of a skeleton that decays into a wrong
@@ -1244,6 +1123,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
         <div className="wz-pd-mobile-summary" dir={isRTL ? 'rtl' : 'ltr'}>
           {brandLabel && <p className="wz-pd-ms-brand">{brandLabel}</p>}
           <h1 className="wz-pd-ms-name">{name}</h1>
+          {whole ? <GroupChosen group={whole} selected={product?.id} lang={isRTL ? 'ar' : 'en'} /> : null}
           {v2Reviews ? <ReviewStarLine reviews={v2Reviews} lang={isRTL ? 'ar' : 'en'} onOpen={openReviews} /> : null}
           <div className="wz-pd-ms-price">
             <span className={hasSale ? 'wz-pd-ms-sale' : 'wz-pd-ms-regular'}>
@@ -1390,6 +1270,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
                 </span>
               ))}
             <h2 className="wz-pd-name wz-pd-hide-mobile">{name}</h2>
+            {whole ? <div className="wz-pd-hide-mobile"><GroupChosen group={whole} selected={product?.id} lang={isRTL ? 'ar' : 'en'} /></div> : null}
             {season ? (
               // the season's line at the end of the review row: one row of the star line's own height, so nothing below moves
               <div className="ssn-starrow wz-pd-hide-mobile">
@@ -1461,109 +1342,8 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
               />
             )}
 
-            {/*
-              ── THE PICKER (Addition B, 2026-10-23) ──────────────────────────────────────────────
-              Designed for THIS page, not copied from Brand Fashion's (which is circular hex swatches and
-              rounded pills). It borrows the page's own two habits instead: the spec table's label/value
-              pair, and the quantity stepper's hairline 6px control. So each axis reads as a spec row whose
-              value you can change - the label on one side, the current choice on the other - over a row of
-              hairline chips. The chosen chip takes the add button's ink fill, so "selected" and "what the
-              button will act on" are one visual statement rather than two.
-
-              A colour chip carries its swatch AND its name: a watch buyer picks "Navy", and a word is also
-              what a screen reader and a translation can carry, where a bare circle is not. A sold-out value
-              is struck through rather than hidden, because hiding it says the size does not exist.
-            */}
-            {variantRows.length > 0 && (
-              <div className="wz-pd-opts">
-                {hasColourAxis && (
-                  <div className="wz-pd-opt">
-                    <div className="wz-pd-opt-head">
-                      <span className="wz-pd-opt-label">{isRTL ? 'اللون' : 'Colour'}</span>
-                      <span className="wz-pd-opt-value">
-                        {variantColorId == null
-                          ? isRTL
-                            ? 'لم يتم الاختيار'
-                            : 'Not chosen'
-                          : getLocalized(variantColours.find((c) => c.id === variantColorId)?.name)}
-                      </span>
-                    </div>
-                    <div className="wz-pd-opt-row" role="radiogroup" aria-label={isRTL ? 'اللون' : 'Colour'}>
-                      {variantColours.map((c) => {
-                        const sold = !colourOfferable(c.id)
-                        const on = variantColorId === c.id
-                        // the chip carries the row's OWN photo where the dashboard marked one (Part 1), the hex otherwise
-                        const photo = swatchFor(v2Product?.images, variantRows, c.id)
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            aria-disabled={sold || undefined}
-                            className={`wz-pd-chip${photo ? ' wz-pd-chip--photo' : ''}${on ? ' is-on' : ''}${sold ? ' is-sold' : ''}`}
-                            onClick={() => {
-                              if (sold) return
-                              setVariantColorId(on ? null : c.id)
-                            }}
-                          >
-                            {photo ? (
-                              <img className="wz-pd-chip-photo" src={photo.src} alt="" loading="lazy" decoding="async" draggable={false} />
-                            ) : (
-                              <span className="wz-pd-chip-swatch" style={{ background: c.hex || 'transparent' }} />
-                            )}
-                            <span className="wz-pd-chip-text">{getLocalized(c.name)}</span>
-                            {sold && (
-                              <span className="wz-pd-sr">{isRTL ? 'غير متاح' : 'Sold out'}</span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-                {hasSizeAxis && (
-                  <div className="wz-pd-opt">
-                    <div className="wz-pd-opt-head">
-                      <span className="wz-pd-opt-label">{isRTL ? 'المقاس' : 'Size'}</span>
-                      <span className="wz-pd-opt-value">
-                        {variantSizeId == null
-                          ? isRTL
-                            ? 'لم يتم الاختيار'
-                            : 'Not chosen'
-                          : getLocalized(variantSizes.find((s) => s.id === variantSizeId)?.name)}
-                      </span>
-                    </div>
-                    <div className="wz-pd-opt-row" role="radiogroup" aria-label={isRTL ? 'المقاس' : 'Size'}>
-                      {variantSizes.map((s) => {
-                        const sold = !sizeOfferable(s.id)
-                        const on = variantSizeId === s.id
-                        return (
-                          <button
-                            key={s.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            aria-disabled={sold || undefined}
-                            className={`wz-pd-chip wz-pd-chip--text${on ? ' is-on' : ''}${sold ? ' is-sold' : ''}`}
-                            onClick={() => {
-                              if (sold) return
-                              setVariantSizeId(on ? null : s.id)
-                            }}
-                          >
-                            <span className="wz-pd-chip-text">{getLocalized(s.name)}</span>
-                            {sold && (
-                              <span className="wz-pd-sr">{isRTL ? 'غير متاح' : 'Sold out'}</span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-                {variantNeeds && <p className="wz-pd-opt-need">{variantNeeds}</p>}
-              </div>
-            )}
+            {/* the other products of its group (2 Jan 2027) */}
+            {group && product?.id ? <GroupOptions group={group} selected={product.id} onPick={whole ? choose : null} lang={isRTL ? 'ar' : 'en'} /> : null}
 
             {/* Quantity + actions */}
             <div className="wz-pd-actions">
@@ -1609,10 +1389,12 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
 
             {/* Out of stock: the page still shows everything, and here the shopper can ask to be
                 e-mailed when it's back — one tap when signed in (2026-10-01). */}
-            {!inStock && !isOffer && product?.id ? <StockAlertForm productId={product.id} isRTL={isRTL} /> : null}
+            {!inStock && !isOffer && product?.id ? <StockAlertForm key={product.id} productId={product.id} isRTL={isRTL} /> : null}
 
             {/* Short description */}
-            {(item?.short_description ||
+            {whole?.description?.[isRTL ? 'ar' : 'en'] ? (
+              <p className="wz-pd-short">{whole.description[isRTL ? 'ar' : 'en']}</p>
+            ) : (item?.short_description ||
               item?.short_description_en ||
               item?.short_description_ar) && (
               <p className="wz-pd-short">
@@ -1656,7 +1438,7 @@ function ProductDetailClient({ param, isOffer = false, productPayload = null, v2
             {
               id: 'reviews',
               label: `${isRTL ? 'التقييمات' : 'Reviews'}${reviewTotal > 0 ? ` (${reviewTotal})` : ''}`,
-              panel: <ReviewsPanel reviews={v2Reviews} form={v2Product?.review_form} productId={v2Product?.id ?? product?.id} lang={lang} />,
+              panel: <ReviewsPanel key={v2Product?.id ?? product?.id} reviews={v2Reviews} form={v2Product?.review_form} productId={v2Product?.id ?? product?.id} lang={lang} />,
             },
           ]
           return (

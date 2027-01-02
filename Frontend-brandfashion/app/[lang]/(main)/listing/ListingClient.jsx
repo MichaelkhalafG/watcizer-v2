@@ -187,8 +187,9 @@ export default function ListingClient({ seedParams = null, heading = null, lead 
   const listingData = useDeferredValue(answered)
   const displayedProducts = useCardsOf(listingData, language)
   const facets = listingData?.facets
-  const resultCount = listingData?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(resultCount / PAGE_SIZE))
+  // the pages are made of products; a group's card (2 Jan 2027) comes beside them and is one more result
+  const totalPages = Math.max(1, Math.ceil((listingData?.total ?? 0) / PAGE_SIZE))
+  const resultCount = (listingData?.total ?? 0) + (listingData?.groups ?? 0)
 
   // ── Sort dropdown (writes to URL directly) ──
   const handleSort = useCallback(
@@ -354,14 +355,16 @@ export default function ListingClient({ seedParams = null, heading = null, lead 
 
   // GA4 view_item_list (2026-10-22): once per result set — the page, the sort, the filters — the cards in the
   // order they are drawn (the first 50). Keyed by the ids: the array is a new object on every render.
-  const listKey = displayedProducts.map((p) => p.id).join(',')
+  // real products only: a group's card is not one, and its products are in the same list
+  const listedProducts = displayedProducts.filter((p) => !p.group)
+  const listKey = listedProducts.map((p) => p.id).join(',')
   useEffect(() => {
-    if (!displayedProducts.length) return
+    if (!listedProducts.length) return
     const q = urlSearchParams?.toString()
     trackViewItemList({
       listId: `${pathname}${q ? `?${q}` : ''}`,
       listName: crumb,
-      contents: displayedProducts.map((p) => {
+      contents: listedProducts.map((p) => {
         const selling = Number(p.selling_price) || 0
         const sale = Number(p.sale_price) || 0
         return { id: p.id, name: p.product_title || p.name, price: sale > 0 && sale < selling ? sale : selling }

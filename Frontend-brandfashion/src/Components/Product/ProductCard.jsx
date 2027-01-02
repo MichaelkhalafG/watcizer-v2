@@ -7,6 +7,7 @@ import { localizeHref } from '../../utils/localePath'
 import { productUrl, productPath } from '../../utils/productUrl'
 import { fromLegacyCard } from '../../lib/cardData'
 import BfProductCard from './BfProductCard'
+import GroupCard from './GroupCard'
 
 /*
  * Brand Fashion — DIVERGED from Frontend-next on 2026-10-18 (the visual reset, Part 1b). Watchizer's listing
@@ -70,4 +71,11 @@ const areEqual = (prev, next) => {
   )
 }
 
-export default memo(ProductCard, areEqual)
+// a product group's card (2 Jan 2027) stands in the same lists
+function Card(props) {
+  const language = useUIStore((s) => s.language)
+  const lang = language === 'ar' ? 'ar' : 'en'
+  return props.product?.group ? <GroupCard card={fromLegacyCard(props.product, lang)} lang={lang} eager={props.eager} first={props.first} /> : <ProductCard {...props} />
+}
+
+export default memo(Card, areEqual)

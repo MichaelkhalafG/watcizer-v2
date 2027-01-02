@@ -8,6 +8,7 @@ import { getImageUrl, handleImgError, PLACEHOLDER_IMG } from '../../../utils/ima
 import { productUrl } from '../../../utils/productUrl'
 import { useLivePrices } from '../../../Hooks/queries/usePromo'
 import { liveFields } from '../../../lib/campaign'
+import { countText, fromText, groupPrice } from '../../../lib/productGroup'
 import { money } from '../../../lib/cardData'
 
 const MAX_RESULTS = 6
@@ -46,7 +47,7 @@ function SearchBox() {
   // Still typing (the debounce has not caught up), or this text's answer not back yet.
   const waiting = !tooShort && (typed !== term || (!data && !isError))
   const results = useCardsOf(!tooShort && !waiting ? data : null, language)
-  const total = !tooShort && !waiting ? data?.total ?? 0 : 0
+  const total = !tooShort && !waiting ? (data?.total ?? 0) + (data?.groups ?? 0) : 0
 
   const handleSearch = () => {
     if (searchTerm.trim() !== '') {
@@ -122,7 +123,12 @@ function SearchBox() {
                     <span className="wz-search-result-info">
                       <span className="wz-search-result-name">{product.product_title}</span>
                       <span className="wz-search-result-price">
-                        {hasDiscount ? (
+                        {product.group ? (
+                          // a product group: what it covers and its lowest price (2 Jan 2027)
+                          <span className="wz-search-price-sale">
+                            {countText(product.group, isRTL ? 'ar' : 'en')} · {fromText(groupPrice(product.group, livePriceMap), isRTL ? 'ar' : 'en', price)}
+                          </span>
+                        ) : hasDiscount ? (
                           <>
                             <span className="wz-search-price-sale">
                               {price(product.sale_price_after_discount)}

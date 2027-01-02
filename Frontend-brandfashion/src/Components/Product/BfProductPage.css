@@ -74,32 +74,6 @@
 .bf-bucket--express::before { background: var(--wz-ok); }
 .bf-bucket--market::before { background: var(--wz-alert); }
 
-/* the variant picker (§17.5 matrix rule): colour swatches 24 radius 2 (role=radio) · sizes 44×44 radius 8 gap 8.
-   Its OWN namespace, bf-opt: the card's picker is bf-pick (BfProductCard.css) and both stylesheets load on this page
-   (its rails draw cards) — sharing class names put the card's overlay rules on this picker (round 4, 2026-10-18). */
-.bf-opt { margin-block-end: 12px; }
-.bf-opt__label { font-size: 12px; color: var(--wz-ink-2); margin-block-end: 6px; display: flex; gap: 6px; }
-.bf-opt__label b { color: var(--wz-ink); font-weight: 600; }
-.bf-opt__colours { display: flex; gap: 10px; flex-wrap: wrap; }
-.bf-opt__swatch { width: 24px; height: 24px; border-radius: var(--wz-r-swatch); border: 0; padding: 0; cursor: pointer; box-shadow: inset 0 0 0 1px var(--wz-edge); position: relative; }
-.bf-opt__swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--wz-ink); }
-.bf-opt__swatch.is-dead::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--wz-ink-3), transparent calc(50% + 1px)); }
-.bf-opt__swatch .bf-swatch__hit { position: absolute; inset: -10px; }
-/* colour chosen by image (Part 1, 2026-11-04): a swatch that is the row's own photo — large enough to read as the product */
-.bf-opt__swatch--photo { width: 56px; height: 56px; border-radius: var(--wz-r-input); overflow: hidden; background: var(--wz-page); }
-.bf-opt__swatch--photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.bf-opt__swatch--photo[aria-checked='true'] { box-shadow: 0 0 0 2px var(--wz-ink); }
-.bf-opt__sizes { display: flex; gap: 8px; flex-wrap: wrap; }
-.bf-opt__size {
-  min-width: 44px; height: 44px; padding-inline: 8px; border-radius: var(--wz-r-input); border: 1px solid var(--wz-edge); background: var(--wz-page); color: var(--wz-ink);
-  font: inherit; font-size: 14px; cursor: pointer; position: relative; display: inline-flex; align-items: center; justify-content: center;
-}
-@media (hover: hover) { .bf-opt__size:hover { border-color: var(--wz-ink); } }
-.bf-opt__size[aria-checked='true'] { border: 2px solid var(--wz-ink); font-weight: 600; }
-.bf-opt__size.is-out { color: var(--wz-ink-3); }
-.bf-opt__size.is-out::after { content: ''; position: absolute; inset: 6px; background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--wz-ink-3), transparent calc(50% + 0.5px)); pointer-events: none; }
-.bf-opt__size.is-absent { display: none; }
-.bf-opt__hint { font-size: 12px; color: var(--wz-ink-2); margin-block-start: 6px; }
 
 /* CTA: primary 48 full width; secondary outline; disabled per §7.1; the notify-me form (the twin StockAlertForm) in its place when sold out */
 .bf-buy__cta { margin-block: 12px; scroll-margin-top: 120px; }

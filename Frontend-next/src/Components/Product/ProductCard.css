@@ -398,3 +398,23 @@
     background: #f5f5f5;
   }
 }
+
+/* ── A product group's card (2 Jan 2027) ─────── */
+.wz-pc__badge--group {
+  inset-inline-start: 10px;
+  background: #fff;
+  color: var(--pc-ink);
+  border: 1px solid var(--pc-ink);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.wz-pc__photos {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+.wz-pc__choose {
+  background: #fff;
+  border: 1px solid var(--pc-ink);
+  box-sizing: border-box;
+}

@@ -1,4 +1,4 @@
-import { permanentRedirect, notFound } from 'next/navigation'
+import { permanentRedirect, redirect, notFound } from 'next/navigation'
 import { noSlug } from '@/src/utils/productUrl'
 import { markGone } from '@/src/lib/goneMark'
 import { reportedNotFound } from '@/src/lib/notFoundReport'
@@ -7,9 +7,11 @@ import { getServerV2Pickup, getServerV2Product, getServerV2Redirect, getServerSh
 import { fromV2Product } from '@/src/lib/v2Product'
 import { transformProductData } from '@/src/utils/transformProduct'
 import { requestLang, localePath } from '@/src/lib/requestLang'
-import { buildProductSeo } from '@/src/lib/detailSeo'
+import { buildGroupSeo, buildProductSeo, SEO_DOMAIN } from '@/src/lib/detailSeo'
+import { inGroupLd, memberOf } from '@/src/lib/productGroup'
 import { toSlug, brandSlug } from '@/src/utils/slugs'
 import ProductDetailClient from '@/src/Components/Product/ProductDetailClient'
+import GroupProduct from '@/src/Components/Product/GroupProduct'
 import { safeJsonLd } from '@/src/lib/safeJsonLd'
 
 // ISR: server-render the PDP (with product data + JSON-LD in the HTML for SEO),
@@ -37,6 +39,10 @@ export function generateStaticParams() {
 async function resolveFromV2(param) {
   const page = await getServerV2Product(param)
   if (!page) return null
+  return adaptV2(page)
+}
+
+async function adaptV2(page) {
   const adapted = fromV2Product(page)
   if (!adapted) return null
   let tables = {}
@@ -51,7 +57,7 @@ async function resolveFromV2(param) {
   if (!product) return null
   // `specs` being present is also what tells ProductDetailClient the full record is already here, so the
   // browser makes no second call for it.
-  return { product, ratings: [], tables, payload: adapted.payload, specs: adapted.specs, related: adapted.related, v2Product: page.product }
+  return { product, ratings: [], tables, payload: adapted.payload, specs: adapted.specs, related: adapted.related, v2Product: page.product, group: page.group ?? null }
 }
 
 async function resolveProduct(param) {
@@ -112,6 +118,29 @@ async function resolveProduct(param) {
   return { product: byName, ratings: [], tables: null, payload: null }
 }
 
+/** A product's SEO from its resolved record: its page's, and on a group's page each product's own. */
+const seoOf = (resolved, lang, fees = null) =>
+  buildProductSeo(resolved.product, {
+    ratings: resolved.ratings,
+    tables: resolved.tables,
+    lang,
+    localized: localizedProduct(resolved, lang),
+    meta: resolved.payload?.meta,
+    // the catalogue's record, for the title and description built from it (2026-11-14)
+    v2: resolved.v2Product ?? null,
+    fees,
+  })
+
+/** A product GROUP's page (2 Jan 2027): its own title, address and structured data, with each product's inside. */
+async function groupSeo(group, lang, fees = null) {
+  const lds = new Map()
+  for (const m of group.members) {
+    const one = group.details?.[m.id] ? await adaptV2({ product: group.details[m.id] }) : null
+    if (one) lds.set(m.id, seoOf(one, lang, fees))
+  }
+  return buildGroupSeo(group, lang, lds)
+}
+
 // An unresolved RAW TITLE (2026-10-09, 404 map): an old link to a product title that no longer exists —
 // "/product/Michael Kors Women's Silver Stainless Steel Watch MK5626" — goes to its brand's page (308)
 // instead of a 404, when the title STARTS with a brand that has products on this storefront (the
@@ -128,7 +157,8 @@ async function notFoundOrBrand(param, urlLang) {
   // core's redirect map FIRST (2026-12-06, the Tissot ads): an old slug, or a URL built from an old title, leads to
   // the stored slug in one permanent redirect. A failure to ask throws (500): a lookup failure is never a 404.
   const moved = await getServerV2Redirect(`/product/${decoded}`)
-  if (moved?.to) permanentRedirect(localePath(moved.to, urlLang))
+  // a product group whose page is off for now (2 Jan 2027: 302) leads to its product and is asked again next time
+  if (moved?.to) (moved.status === 302 ? redirect : permanentRedirect)(localePath(moved.to, urlLang))
   if (/[\s'’A-Z]|[^\x00-\x7F]/.test(decoded)) {
     const slug = toSlug(decoded)
     const [tables, nav] = await Promise.all([getServerTables(), getServerNav()])
@@ -163,15 +193,13 @@ export async function generateMetadata({ params }) {
   // JSON-LD, self-canonical, with hreflang to the English page.
   const { urlLang } = await requestLang()
   if (!resolved) await notFoundOrBrand(slug, urlLang)
-  return buildProductSeo(resolved.product, {
-    ratings: resolved.ratings,
-    tables: resolved.tables,
-    lang: urlLang,
-    localized: localizedProduct(resolved, urlLang),
-    meta: resolved.payload?.meta,
-    // the catalogue's record, for the title and description built from it (2026-11-14)
-    v2: resolved.v2Product ?? null,
-  }).metadata
+  if (resolved.group?.page) return (await groupSeo(resolved.group, urlLang)).metadata
+  const { metadata } = seoOf(resolved, urlLang)
+  // products of a group that differ only by size are near copies: core names the one address Google keeps (2 Jan 2027)
+  const kept = memberOf(resolved.group, resolved.v2Product?.id)?.canonical
+  if (!kept) return metadata
+  const at = (l) => `${SEO_DOMAIN}${localePath(`/product/${kept}`, l)}`
+  return { ...metadata, alternates: { canonical: at(urlLang), languages: { en: at('en'), ar: at('ar'), 'x-default': at('en') } } }
 }
 
 export default async function ProductPage({ params }) {
@@ -185,20 +213,24 @@ export default async function ProductPage({ params }) {
   const { urlLang } = await requestLang()
   if (!resolved) await notFoundOrBrand(slug, urlLang)
 
-  const { product, ratings, tables, payload } = resolved
+  const { payload, group } = resolved
   // the dashboard's delivery fees, for the offer's shipping details — never the page's failure
   const fees = await getServerShippingFees().catch(() => null)
   // pick up in store (click & collect, 2026-11-14): held 30 s, never the page's failure
   const pickup = await getServerV2Pickup().then((body) => body || null, () => null)
-  const { canonicalPath, productLd, breadcrumbLd, exposure } = buildProductSeo(product, {
-    ratings,
-    tables,
-    lang: urlLang,
-    localized: localizedProduct(resolved, urlLang),
-    meta: payload?.meta,
-    v2: resolved.v2Product ?? null,
-    fees,
-  })
+  if (group?.page) {
+    const seo = await groupSeo(group, urlLang, fees)
+    return (
+      <>
+        <meta property="og:type" content="product" />
+        {seo.productLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(seo.productLd) }} /> : null}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(seo.breadcrumbLd) }} />
+        <GroupProduct group={group} pickup={pickup} />
+      </>
+    )
+  }
+  const { canonicalPath, productLd: ownLd, breadcrumbLd, exposure } = seoOf(resolved, urlLang, fees)
+  const productLd = ownLd && group ? { ...ownLd, ...inGroupLd({ group, id: resolved.v2Product.id, lang: urlLang, url: `${SEO_DOMAIN}${localePath(`/product/${group.slug}`, urlLang)}` }) } : ownLd
 
   // Canonical redirect (replaces ProductDetail's client-side <Navigate>): any
   // non-canonical URL — numeric id, legacy raw title — 308s to /product/{slug},
@@ -239,6 +271,7 @@ export default async function ProductPage({ params }) {
         v2Product={resolved.v2Product ?? null}
         searchClass={exposure}
         pickup={pickup}
+        group={group}
       />
       {/* the reviews and the form to write one are the Reviews tab of ProductDetailClient since 2026-11-18 (the list in
           the server HTML there; nothing below the related products any more) */}

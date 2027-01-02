@@ -663,6 +663,8 @@ function Checkout({ initialPickup = null, initialFulfilment = 'delivery' }) {
       payment_method_id: methodId,
       note: notes,
       total: sentTotal,
+      // the language of this page: an online payment brings the shopper back to it (core: ReturnTicket, 2 Jan 2027)
+      language: isRTL ? 'ar' : 'en',
       // the code the cart showed (M1u): core prices it again, and refuses the order if it no longer applies
       ...(sentCoupon ? { coupon: sentCoupon } : {}),
       // Meta's browser and click ids, for core's server-side events (src/lib/metaIds.js)

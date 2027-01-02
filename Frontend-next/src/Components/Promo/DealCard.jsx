@@ -6,6 +6,8 @@ import { useLivePrices } from '../../Hooks/queries/usePromo'
 import { useSeasonLayer, isGiftPick } from '../../Hooks/useSeason'
 import { productPath } from '../../utils/productUrl'
 import GiftOfferBadge from '../Gifts/GiftOfferBadge'
+import GroupPhotos from '../Group/GroupPhotos'
+import { countText, fromText, groupPrice } from '../../lib/productGroup'
 
 // One product of a campaign (Part 2, 2026-11-05). A TWIN: it draws core's v2 card and nothing else, so both
 // shops use the same file and take their look from the --pm-* tokens in their own globals.css.
@@ -54,13 +56,16 @@ export default function DealCard({ card, lang = 'en', blend = false, sizes = '(m
   // the price as it holds now: a campaign price follows its campaign to the second (2026-11-10)
   const livePriceMap = useLivePrices()
   const price = livePrice(card.price || {}, card.id, livePriceMap) || {}
-  const pay = payOf(price)
+  // a product group's card (2 Jan 2027): its lowest price now, never a crossed-out one; its products are on this page too
+  const group = card.group || null
+  const from = group ? groupPrice(group, livePriceMap) : null
+  const pay = from ? from.amount : payOf(price)
   // the season's "Gift pick" tag, on the products the team flagged (2026-11-29); never with no season
   const season = useSeasonLayer()
   const pick = isGiftPick(season, card.id)
   const saved = savedOn(price)
   const bar = barOf(card.campaign)
-  const inStock = card.stock?.in_stock !== false
+  const inStock = from ? from.inStock : card.stock?.in_stock !== false
   const rating = Number(card.rating?.count) > 0 ? card.rating : null
   const sources = pictureSources(card.image?.srcset, CARD_MAX)
   // no recorded rendition: the optimiser's copy at the card's size, never the 1200 px master
@@ -102,6 +107,8 @@ export default function DealCard({ card, lang = 'en', blend = false, sizes = '(m
             </span>
           ) : null}
           <span className="pm-card__title">{title}</span>
+          {group ? <span className="pm-card__brand">{countText(group, lang)}</span> : null}
+          {group ? <GroupPhotos group={group} lang={lang} /> : null}
           {rating ? (
             <span className="pm-card__rating" role="img" aria-label={t.rated(Number(rating.avg).toFixed(1), rating.count)}>
               <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true">
@@ -113,11 +120,13 @@ export default function DealCard({ card, lang = 'en', blend = false, sizes = '(m
             </span>
           ) : null}
           <span className="pm-card__price">
-            <span className="pm-card__now">{money(pay, lang)}</span>
+            <span className="pm-card__now">{from ? fromText(from, lang, (n) => money(n, lang)) : money(pay, lang)}</span>
             {price.has_sale ? <s className="pm-card__was">{money(price.amount, lang)}</s> : null}
           </span>
           {saved > 0 ? <span className="pm-card__save">{t.save(money(saved, lang))}</span> : null}
-          {line.kind === 'new' ? (
+          {group ? (
+            inStock ? null : <span className="pm-card__gone">{t.soldOut}</span>
+          ) : line.kind === 'new' ? (
             // the bar's own frame: its track's room kept empty, the badge in the caption's place
             <span className="pm-bar pm-bar--new" role="img" aria-label={lowText ? `${t.fresh}, ${lowText}` : t.fresh}>
               <span className="pm-bar__track pm-bar__track--room" aria-hidden="true" />
